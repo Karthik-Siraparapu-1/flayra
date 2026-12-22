@@ -13,7 +13,7 @@ Built exclusively for `.edu`, `.ac.in`, and `.edu.in` campuses.
   <img src="https://img.shields.io/badge/MongoDB-Mongoose%209-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
   <img src="https://img.shields.io/badge/Socket.IO-4-010101?style=for-the-badge&logo=socketdotio&logoColor=white" alt="Socket.IO" />
   <img src="https://img.shields.io/badge/Expo-54%20%7C%20RN%200.81-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo 54" />
-  <img src="https://img.shields.io/badge/Tests-13%2F13%20Passing-10B981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-15%2F15%20Passing-10B981?style=for-the-badge" alt="Tests Passing" />
 </p>
 
 [Features](#-features) • [Showcase](#-product-showcase) • [Architecture](#-system-architecture) • [Workflows](#-core-workflows) • [Setup](#-getting-started) • [API](#-api-overview)
@@ -214,7 +214,7 @@ flowchart LR
 
     subgraph BE["backend-ci.yml"]
         BE_CI --> BE_LINT["npm run lint (ESLint)"]
-        BE_LINT --> BE_TEST["npm test (node:test — 13/13)"]
+        BE_LINT --> BE_TEST["npm test (node:test — 15/15)"]
         BE_TEST --> BE_DEPLOY["Trigger Render Deploy (main only)"]
     end
 

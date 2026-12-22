@@ -1,5 +1,13 @@
 const User = require('../models/User');
 const Report = require('../models/Report');
+const Match = require('../models/Match');
+const Message = require('../models/Message');
+const Swipe = require('../models/Swipe');
+const Reel = require('../models/Reel');
+const CrushhVote = require('../models/CrushhVote');
+const HangoutPing = require('../models/HangoutPing');
+const BlindDateMatch = require('../models/BlindDateMatch');
+const Community = require('../models/Community');
 const SecurityService = require('../services/SecurityService');
 const CacheService = require('../services/CacheService');
 const SpatialService = require('../services/SpatialService');
@@ -196,5 +204,69 @@ exports.getProfileAnalytics = async (req, res) => {
   } catch (err) {
     console.error('Error fetching analytics:', err);
     res.status(500).json({ error: 'Server error fetching analytics' });
+  }
+};
+
+// POST /user/block
+exports.blockUser = async (req, res) => {
+  try {
+    const { blockedUserId } = req.body;
+    const userId = req.user._id;
+
+    if (!blockedUserId) {
+      return res.status(400).json({ error: 'blockedUserId is required' });
+    }
+    if (blockedUserId.toString() === userId.toString()) {
+      return res.status(400).json({ error: 'You cannot block yourself' });
+    }
+
+    await User.findByIdAndUpdate(userId, {
+      $addToSet: { blockedUsers: blockedUserId }
+    });
+
+    // Remove any existing match and its messages so the blocked user cannot contact them
+    const matches = await Match.find({ users: { $all: [userId, blockedUserId] } }).select('_id');
+    const matchIds = matches.map(m => m._id);
+    if (matchIds.length > 0) {
+      await Message.deleteMany({ matchId: { $in: matchIds } });
+      await Match.deleteMany({ _id: { $in: matchIds } });
+    }
+
+    res.status(200).json({ message: 'User blocked successfully' });
+  } catch (err) {
+    console.error('Error blocking user:', err);
+    res.status(500).json({ error: 'Server error blocking user' });
+  }
+};
+
+// DELETE /user/account
+exports.deleteAccount = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    const userMatches = await Match.find({ users: userId }).select('_id');
+    const matchIds = userMatches.map(m => m._id);
+
+    await Promise.all([
+      matchIds.length > 0 ? Message.deleteMany({ matchId: { $in: matchIds } }) : Promise.resolve(),
+      Match.deleteMany({ users: userId }),
+      Swipe.deleteMany({ $or: [{ swiperId: userId }, { swipedOnId: userId }] }),
+      Reel.deleteMany({ userId }),
+      CrushhVote.deleteMany({ $or: [{ voter: userId }, { target: userId }] }),
+      HangoutPing.deleteMany({ creator: userId }),
+      BlindDateMatch.deleteMany({ users: userId }),
+      Community.updateMany({ members: userId }, { $pull: { members: userId } }),
+      User.updateMany({ blockedUsers: userId }, { $pull: { blockedUsers: userId } }),
+    ]);
+
+    const deleted = await User.findByIdAndDelete(userId);
+    if (!deleted) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    res.status(200).json({ message: 'Account and associated data deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting account:', err);
+    res.status(500).json({ error: 'Server error deleting account' });
   }
 };

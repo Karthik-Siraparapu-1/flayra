@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Image, Dimensions, ImageBackground } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Image, Dimensions, ImageBackground, Alert, Linking } from 'react-native';
 import useAuthStore from '../../store/authStore';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { COLORS, SHADOWS, TYPOGRAPHY, SPACING, SIZES, ANIMATION } from '../../theme/designSystem';
@@ -314,6 +314,45 @@ export default function ProfileScreen({ navigation }) {
                <Icon name="log-out-outline" size={20} color="#fca5a5" style={{marginRight: 8}} />
                <Text style={styles.logoutText}>Logout</Text>
             </TouchableOpacity>
+
+            <View style={styles.legalRow}>
+              <TouchableOpacity onPress={() => Linking.openURL('https://karthik-siraparapu-1.github.io/flayra/privacy.html')}>
+                <Text style={styles.legalLink}>Privacy Policy</Text>
+              </TouchableOpacity>
+              <Text style={styles.legalDot}>•</Text>
+              <TouchableOpacity onPress={() => Linking.openURL('https://karthik-siraparapu-1.github.io/flayra/terms.html')}>
+                <Text style={styles.legalLink}>Terms of Service</Text>
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={styles.deleteAccountBtn}
+              onPress={() => {
+                Alert.alert(
+                  'Delete Account',
+                  'This will permanently delete your profile, matches, messages, reels, and votes. This action cannot be undone.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Delete Forever',
+                      style: 'destructive',
+                      onPress: async () => {
+                        try {
+                          await api.delete('/user/account');
+                          logout();
+                        } catch {
+                          Alert.alert('Error', 'Could not delete account right now. Please try again.');
+                        }
+                      }
+                    }
+                  ]
+                );
+              }}
+            >
+              <Icon name="trash-outline" size={16} color={COLORS.textMuted} style={{ marginRight: 6 }} />
+              <Text style={styles.deleteAccountText}>Delete Account</Text>
+            </TouchableOpacity>
           </ScrollView>
         </ImageBackground>
       </MotiView>
@@ -372,6 +411,11 @@ const styles = StyleSheet.create({
   infoItem: { flexDirection: 'row', alignItems: 'center' },
   infoLabel: { fontSize: 10, fontWeight: '800', color: COLORS.textMuted, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 },
   infoValue: { fontSize: 14, fontWeight: '700', color: COLORS.white },
-  logoutButton: { height: 55, flexDirection: 'row', backgroundColor: 'rgba(244,63,94,0.1)', borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginTop: SPACING.xl, marginBottom: SPACING.xl, borderWidth: 1, borderColor: 'rgba(244,63,94,0.2)' },
-  logoutText: { color: '#fca5a5', fontSize: 15, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 }
+  logoutButton: { height: 55, flexDirection: 'row', backgroundColor: 'rgba(244,63,94,0.1)', borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginTop: SPACING.xl, marginBottom: SPACING.md, borderWidth: 1, borderColor: 'rgba(244,63,94,0.2)' },
+  logoutText: { color: '#fca5a5', fontSize: 15, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 },
+  legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: SPACING.sm, marginBottom: SPACING.md },
+  legalLink: { color: COLORS.goldLight, fontSize: 12, fontWeight: '700' },
+  legalDot: { color: COLORS.textMuted, fontSize: 12 },
+  deleteAccountBtn: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: 12, marginBottom: SPACING.xl },
+  deleteAccountText: { color: COLORS.textMuted, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' }
 });

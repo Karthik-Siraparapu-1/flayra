@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator, Image, ImageBackground } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator, Image, ImageBackground, Alert } from 'react-native';
 import { createAuthedSocket } from '../../services/socketService';
 import api from '../../config/api';
 import useAuthStore from '../../store/authStore';
@@ -235,6 +235,45 @@ export default function ChatRoomScreen({ route, navigation }) {
                   <Text style={styles.headerStatus}>CONFIDENTIAL SALON</Text>
                 </View>
              </View>
+             <TouchableOpacity
+               style={styles.safetyBtn}
+               onPress={() => {
+                 const targetId = otherUser?._id || otherUser?.id;
+                 if (!targetId) return;
+                 Alert.alert(
+                   'Safety Options',
+                   `Manage interaction with ${otherUser?.firstName || 'this user'}`,
+                   [
+                     { text: 'Cancel', style: 'cancel' },
+                     {
+                       text: 'Report User',
+                       onPress: async () => {
+                         try {
+                           await api.post('/user/report', { reportedUserId: targetId, reason: 'Inappropriate chat behavior' });
+                           Alert.alert('Reported', 'Thank you. Our team will review this report.');
+                         } catch {
+                           Alert.alert('Error', 'Could not submit report.');
+                         }
+                       }
+                     },
+                     {
+                       text: 'Block & Remove Match',
+                       style: 'destructive',
+                       onPress: async () => {
+                         try {
+                           await api.post('/user/block', { blockedUserId: targetId });
+                           navigation.goBack();
+                         } catch {
+                           Alert.alert('Error', 'Could not block user.');
+                         }
+                       }
+                     }
+                   ]
+                 );
+               }}
+             >
+               <Icon name="shield-outline" size={22} color={COLORS.gold} />
+             </TouchableOpacity>
           </AnimatedGlassCard>
 
           <FlatList
@@ -356,4 +395,5 @@ const styles = StyleSheet.create({
   attachBtn: { padding: 8 },
   input: { flex: 1, ...TYPOGRAPHY.body, color: COLORS.white, paddingHorizontal: 10, maxHeight: 100, paddingTop: 10, paddingBottom: 10, fontSize: 15 },
   sendButton: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginLeft: 4, overflow: 'hidden', ...SHADOWS.glowGold },
+  safetyBtn: { marginLeft: 'auto', padding: 8 },
 });

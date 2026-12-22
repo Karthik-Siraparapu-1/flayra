@@ -103,7 +103,8 @@ const UserSchema = new mongoose.Schema({
   },
   crushhVotes: { type: Number, default: 0 },
   isPrivateProfile: { type: Boolean, default: false },
-  profileCompleted: { type: Boolean, default: false }
+  profileCompleted: { type: Boolean, default: false },
+  blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
 }, { timestamps: true });
 
 // GeoJSON index for location-based queries

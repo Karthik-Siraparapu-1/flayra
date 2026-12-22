@@ -12,9 +12,15 @@ const BlindDateMatch = require('../models/BlindDateMatch');
 const Report = require('../models/Report');
 const HangoutPing = require('../models/HangoutPing');
 const Reel = require('../models/Reel');
+const Match = require('../models/Match');
+const Message = require('../models/Message');
+const Swipe = require('../models/Swipe');
+const CrushhVote = require('../models/CrushhVote');
+const Community = require('../models/Community');
 const blindDateController = require('../controllers/blindDateController');
 const hangoutController = require('../controllers/hangoutController');
 const reelsController = require('../controllers/reelsController');
+const userController = require('../controllers/userController');
 
 const createMockRes = () => {
   const res = {
@@ -251,5 +257,82 @@ test('reelsController.uploadReel accepts JSON videoUrl payload', async () => {
     assert.equal(res.body.reel.caption, 'Campus sunset');
   } finally {
     Reel.prototype.save = origSave;
+  }
+});
+
+test('userController.blockUser rejects self-block and removes existing matches', async () => {
+  const origUpdate = User.findByIdAndUpdate;
+  const origMatchFind = Match.find;
+  const origMsgDelete = Message.deleteMany;
+  const origMatchDelete = Match.deleteMany;
+  let updatedArgs = null;
+  let deletedMatches = false;
+
+  User.findByIdAndUpdate = async (...args) => { updatedArgs = args; };
+  Match.find = () => ({ select: async () => [{ _id: 'm1' }] });
+  Message.deleteMany = async () => {};
+  Match.deleteMany = async () => { deletedMatches = true; };
+
+  try {
+    const selfRes = createMockRes();
+    await userController.blockUser({ user: { _id: 'u1' }, body: { blockedUserId: 'u1' } }, selfRes);
+    assert.equal(selfRes.statusCode, 400);
+
+    const okRes = createMockRes();
+    await userController.blockUser({ user: { _id: 'u1' }, body: { blockedUserId: 'u2' } }, okRes);
+    assert.equal(okRes.statusCode, 200);
+    assert.deepEqual(updatedArgs[1], { $addToSet: { blockedUsers: 'u2' } });
+    assert.equal(deletedMatches, true);
+  } finally {
+    User.findByIdAndUpdate = origUpdate;
+    Match.find = origMatchFind;
+    Message.deleteMany = origMsgDelete;
+    Match.deleteMany = origMatchDelete;
+  }
+});
+
+test('userController.deleteAccount removes user and cleans up related records', async () => {
+  const origFind = Match.find;
+  const origDeleteUser = User.findByIdAndDelete;
+  const origUpdateMany = User.updateMany;
+  const origDelMatches = Match.deleteMany;
+  const origDelMessages = Message.deleteMany;
+  const origDelSwipes = Swipe.deleteMany;
+  const origDelReels = Reel.deleteMany;
+  const origDelCrush = CrushhVote.deleteMany;
+  const origDelHangout = HangoutPing.deleteMany;
+  const origDelBlind = BlindDateMatch.deleteMany;
+  const origCommUpdate = Community.updateMany;
+  const calls = [];
+
+  Match.find = () => ({ select: async () => [{ _id: 'm1' }] });
+  Message.deleteMany = async () => { calls.push('messages'); };
+  Match.deleteMany = async () => { calls.push('matches'); };
+  Swipe.deleteMany = async () => { calls.push('swipes'); };
+  Reel.deleteMany = async () => { calls.push('reels'); };
+  CrushhVote.deleteMany = async () => { calls.push('crushh'); };
+  HangoutPing.deleteMany = async () => { calls.push('hangouts'); };
+  BlindDateMatch.deleteMany = async () => { calls.push('blindDate'); };
+  Community.updateMany = async () => { calls.push('community'); };
+  User.updateMany = async () => { calls.push('blockedRefs'); };
+  User.findByIdAndDelete = async (id) => ({ _id: id });
+
+  try {
+    const res = createMockRes();
+    await userController.deleteAccount({ user: { _id: 'u_del' } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(calls.length, 9);
+  } finally {
+    Match.find = origFind;
+    User.findByIdAndDelete = origDeleteUser;
+    User.updateMany = origUpdateMany;
+    Match.deleteMany = origDelMatches;
+    Message.deleteMany = origDelMessages;
+    Swipe.deleteMany = origDelSwipes;
+    Reel.deleteMany = origDelReels;
+    CrushhVote.deleteMany = origDelCrush;
+    HangoutPing.deleteMany = origDelHangout;
+    BlindDateMatch.deleteMany = origDelBlind;
+    Community.updateMany = origCommUpdate;
   }
 });

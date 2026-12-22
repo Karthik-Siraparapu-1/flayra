@@ -19,13 +19,17 @@ exports.getDiscoverUsers = async (req, res) => {
     // but the Bloom Filter can be used to further refine or verify if needed.
     // For pure elite performance, we now use the Bloom Filter to reduce the DB load.
     const previousSwipes = await Swipe.find({ swiperId: currentUserId }).select('swipedOnId');
-    const swipedIds = previousSwipes.map(s => s.swipedOnId);
-    swipedIds.push(currentUserId); // Exclude self
+    const excludedIds = previousSwipes.map(s => s.swipedOnId);
+    excludedIds.push(currentUserId); // Exclude self
+    if (Array.isArray(currentUser.blockedUsers) && currentUser.blockedUsers.length > 0) {
+      excludedIds.push(...currentUser.blockedUsers);
+    }
 
     const { mode, genderPref, minAge, maxAge, intent } = req.query;
 
     let query = {
-      _id: { $nin: swipedIds }
+      _id: { $nin: excludedIds },
+      blockedUsers: { $ne: currentUserId }
     };
 
     // Filter by campus mode (same university)

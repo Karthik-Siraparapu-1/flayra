@@ -9,5 +9,7 @@ router.get('/nearby', protect, userController.getNearbyUsers);
 router.get('/rankings', protect, userController.getRankings);
 router.get('/analytics', protect, userController.getProfileAnalytics);
 router.post('/report', protect, userController.reportUser);
+router.post('/block', protect, userController.blockUser);
+router.delete('/account', protect, userController.deleteAccount);
 
 module.exports = router;
