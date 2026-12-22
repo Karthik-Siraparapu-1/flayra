@@ -37,7 +37,9 @@
             "backgroundColor": "#000000"
           }
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker",
+      "expo-video"
     ],
     "experiments": {
       "reactCompiler": true

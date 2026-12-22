@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const communityController = require('../controllers/communityController');
-const auth = require('../middleware/auth'); // Assuming auth middleware exists
+const { protect: auth } = require('../middleware/authMiddleware'); // Assuming auth middleware exists
 
 router.post('/', auth, communityController.createCommunity);
 router.get('/', auth, communityController.getCommunities);

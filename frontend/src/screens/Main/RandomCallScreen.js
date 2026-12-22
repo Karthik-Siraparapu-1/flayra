@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { RTCPeerConnection, RTCIceCandidate, RTCSessionDescription, mediaDevices, RTCView } from 'react-native-webrtc';
-import io from 'socket.io-client';
+import { createAuthedSocket } from '../../services/socketService';
 import useAuthStore from '../../store/authStore';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { COLORS, SHADOWS, TYPOGRAPHY, SPACING } from '../../theme/designSystem';
@@ -9,9 +9,18 @@ import GlassCard from '../../components/ui/GlassCard';
 import { LinearGradient } from 'expo-linear-gradient';
 import VibrantButton from '../../components/ui/VibrantButton';
 
-const BASE_URL = Platform.OS === 'android' ? 'http://10.0.2.2:5001' : 'http://localhost:5001';
-
-const configuration = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+const configuration = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    ...(process.env.EXPO_PUBLIC_TURN_URL
+      ? [{
+          urls: process.env.EXPO_PUBLIC_TURN_URL,
+          username: process.env.EXPO_PUBLIC_TURN_USERNAME,
+          credential: process.env.EXPO_PUBLIC_TURN_CREDENTIAL,
+        }]
+      : []),
+  ],
+};
 
 export default function RandomCallScreen({ navigation }) {
   const { user } = useAuthStore();
@@ -24,49 +33,60 @@ export default function RandomCallScreen({ navigation }) {
   const peerConnectionRef = useRef(null);
 
   useEffect(() => {
-    socketRef.current = io(BASE_URL);
-
-    socketRef.current.on('webrtc_paired', async ({ peerId, initiator }) => {
-      setCallStatus('Connecting...');
-      initiateWebRTCConfig(initiator);
-    });
-
-    socketRef.current.on('webrtc_offer', async (data) => {
-      if (!peerConnectionRef.current) return;
-      try {
-        await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(data.sdp));
-        const answer = await peerConnectionRef.current.createAnswer();
-        await peerConnectionRef.current.setLocalDescription(answer);
-        socketRef.current.emit('webrtc_answer', { sdp: answer });
-      } catch (err) {
-        console.error('Error handling offer', err);
+    let active = true;
+    const initSocket = async () => {
+      const socket = await createAuthedSocket();
+      if (!active) {
+        socket.disconnect();
+        return;
       }
-    });
+      socketRef.current = socket;
 
-    socketRef.current.on('webrtc_answer', async (data) => {
-      if (!peerConnectionRef.current) return;
-      try {
-        await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(data.sdp));
-      } catch (err) {
-        console.error('Error handling answer', err);
-      }
-    });
+      socket.on('webrtc_paired', async ({ initiator }) => {
+        setCallStatus('Connecting...');
+        initiateWebRTCConfig(initiator);
+      });
 
-    socketRef.current.on('webrtc_ice_candidate', async (data) => {
-      if (!peerConnectionRef.current) return;
-      try {
-        await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(data.candidate));
-      } catch (err) {
-        console.error('Error adding ICE candidate', err);
-      }
-    });
+      socket.on('webrtc_offer', async (data) => {
+        if (!peerConnectionRef.current) return;
+        try {
+          await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          const answer = await peerConnectionRef.current.createAnswer();
+          await peerConnectionRef.current.setLocalDescription(answer);
+          socket.emit('webrtc_answer', { sdp: answer });
+        } catch (err) {
+          console.error('Error handling offer', err);
+        }
+      });
 
-    socketRef.current.on('webrtc_peer_left', () => {
-      setCallStatus('Peer left the call.');
-      cleanupCall();
-    });
+      socket.on('webrtc_answer', async (data) => {
+        if (!peerConnectionRef.current) return;
+        try {
+          await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        } catch (err) {
+          console.error('Error handling answer', err);
+        }
+      });
+
+      socket.on('webrtc_ice_candidate', async (data) => {
+        if (!peerConnectionRef.current) return;
+        try {
+          await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(data.candidate));
+        } catch (err) {
+          console.error('Error adding ICE candidate', err);
+        }
+      });
+
+      socket.on('webrtc_peer_left', () => {
+        setCallStatus('Peer left the call.');
+        cleanupCall();
+      });
+    };
+
+    initSocket();
 
     return () => {
+      active = false;
       cleanupCall();
       if (socketRef.current) socketRef.current.disconnect();
     };

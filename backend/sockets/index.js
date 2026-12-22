@@ -1,3 +1,5 @@
+const jwt = require('jsonwebtoken');
+const { getJwtSecret } = require('../middleware/authMiddleware');
 const Message = require('../models/Message');
 const Match = require('../models/Match');
 const Community = require('../models/Community');
@@ -9,8 +11,25 @@ let waitingQueue = [];
 let activeCalls = new Map(); // Map socket.id -> peer socket.id
 
 module.exports = (io) => {
+  // Authenticate Socket.IO connections via JWT token
+  io.use((socket, next) => {
+    try {
+      const token = socket.handshake.auth?.token || socket.handshake.headers?.authorization?.split(' ')[1];
+      if (!token) {
+        return next(new Error('Authentication token required'));
+      }
+      const decoded = jwt.verify(token, getJwtSecret());
+      socket.userId = decoded.id;
+      return next();
+    } catch {
+      return next(new Error('Invalid authentication token'));
+    }
+  });
+
   io.on('connection', (socket) => {
-    console.log(`User connected: ${socket.id}`);
+    console.log(`User connected: ${socket.id} (user: ${socket.userId})`);
+    // Join a personal room for targeted real-time notifications (e.g. hangout pings)
+    socket.join(`user_${socket.userId}`);
 
     // User joins a specific match chat room
     socket.on('join_room', (matchId) => {
@@ -20,7 +39,8 @@ module.exports = (io) => {
 
     // Handle incoming messages
     socket.on('send_message', async (data) => {
-      const { matchId, senderId, text } = data;
+      const { matchId, text } = data;
+      const senderId = socket.userId;
       
       try {
         const sanitizedText = SecurityService.filterText(text);
@@ -73,10 +93,17 @@ module.exports = (io) => {
 
     // Handle Read Receipts
     socket.on('message_read', async (data) => {
-      const { matchId, userId } = data;
-      // In a real app, we would update the Message model's read status here
-      // For now, we just broadcast to the other user
-      socket.to(matchId).emit('messages_marked_read', { userId });
+      const { matchId } = data;
+      const userId = socket.userId;
+      try {
+        await Message.updateMany(
+          { matchId, senderId: { $ne: userId }, read: false },
+          { $set: { read: true } }
+        );
+        socket.to(matchId).emit('messages_marked_read', { userId });
+      } catch (err) {
+        console.error('Error marking messages as read:', err);
+      }
     });
 
     // --- COMMUNITY SOCKETS ---
@@ -89,7 +116,8 @@ module.exports = (io) => {
 
     // Handle community messaging
     socket.on('send_community_message', async (data) => {
-       const { communityId, senderId, text, imageUrl } = data;
+       const { communityId, text, imageUrl } = data;
+       const senderId = socket.userId;
        
        try {
           const sanitizedText = SecurityService.filterText(text);
@@ -190,7 +218,10 @@ module.exports = (io) => {
           const community = await Community.findById(communityId);
           if (!community) return;
 
-          if (community.activeStage.hostId.toString() === userId.toString() || community.admin.toString() === userId.toString()) {
+          if (
+            community.activeStage?.hostId?.toString() === socket.userId.toString() ||
+            community.admin?.toString() === socket.userId.toString()
+          ) {
              community.activeStage.isActive = false;
              await community.save();
              io.to(`comm_${communityId}`).emit('voice_stage_ended', { communityId });

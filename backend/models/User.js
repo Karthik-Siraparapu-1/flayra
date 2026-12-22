@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 
 const UserSchema = new mongoose.Schema({
   email: {
@@ -70,6 +69,41 @@ const UserSchema = new mongoose.Schema({
     default: 'Campus Soulmate'
   },
   globalScore: { type: Number, default: 0 },
+  isBannedFromBlindDate: { type: Boolean, default: false },
+  blindDateProfile: {
+    isEnrolled: { type: Boolean, default: false },
+    scope: {
+      type: String,
+      enum: ['Local', 'National', 'Worldwide'],
+      default: 'Local'
+    },
+    answers: {
+      interests: [String],
+      thoughts: String,
+      styles: String,
+      thinking: String,
+      behaviour: String,
+      ideas: String,
+      likes: [String],
+      dislikes: [String],
+      favouriteLocations: [String],
+      favouriteFood: [String],
+      cultures: [String],
+      fantasies: String,
+      otherFavourites: String
+    },
+    availability: [{
+      start: Date,
+      end: Date
+    }],
+    preferredLocationTypes: [{
+      type: String,
+      enum: ['Cafe', 'Mall', 'Park', 'Restaurant', 'Library', 'Campus Spot']
+    }]
+  },
+  crushhVotes: { type: Number, default: 0 },
+  isPrivateProfile: { type: Boolean, default: false },
+  profileCompleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
 // GeoJSON index for location-based queries

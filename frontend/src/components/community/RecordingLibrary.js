@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import api from '../../config/api';
 import { COLORS, SHADOWS, SPACING } from '../../theme/designSystem';
+import { DEFAULT_AVATAR } from '../../config/constants';
 import GlassCard from '../ui/GlassCard';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -65,7 +66,7 @@ export default function RecordingLibrary({ communityId, onPlay }) {
             {item.speakers && item.speakers.slice(0, 3).map((speaker, idx) => (
               <Image 
                 key={speaker._id} 
-                source={{ uri: speaker.profilePhotos?.[0] || 'https://via.placeholder.com/100' }} 
+                source={speaker.profilePhotos?.[0] ? { uri: speaker.profilePhotos[0] } : DEFAULT_AVATAR} 
                 style={[styles.speakerAvatar, { marginLeft: idx === 0 ? 0 : -10 }]} 
               />
             ))}

@@ -30,8 +30,13 @@ const ReelSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  rankingScore: {
+    type: Number,
+    default: 0,
+  },
 }, { timestamps: true });
 
 ReelSchema.index({ createdAt: -1 }); // Fast sorting by newest
+ReelSchema.index({ rankingScore: -1 });
 
 module.exports = mongoose.model('Reel', ReelSchema);

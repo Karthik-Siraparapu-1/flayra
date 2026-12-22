@@ -6,6 +6,7 @@ import { CLOUDINARY_VIDEO_UPLOAD_URL, CLOUDINARY_UPLOAD_PRESET } from '../../con
 import useAuthStore from '../../store/authStore';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { COLORS, SHADOWS, TYPOGRAPHY } from '../../theme/designSystem';
+import api from '../../config/api';
 import GlassCard from '../../components/ui/GlassCard';
 import VibrantButton from '../../components/ui/VibrantButton';
 import PremiumInput from '../../components/ui/PremiumInput';
@@ -35,11 +36,12 @@ export default function ReelsUploadScreen({ navigation }) {
 
     setUploading(true);
     try {
+      const userId = user?._id || user?.id || 'anon';
       const data = new FormData();
       data.append('file', {
         uri: videoUri,
         type: 'video/mp4',
-        name: `reel_${user.uid}_${Date.now()}.mp4`
+        name: `reel_${userId}_${Date.now()}.mp4`
       });
       data.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
@@ -56,8 +58,10 @@ export default function ReelsUploadScreen({ navigation }) {
       const cloudinaryResponse = await res.json();
       
       if (cloudinaryResponse.secure_url) {
-         // TODO: Save to custom Node.js backend instead of Firestore
-         console.log('Would save reel to custom backend:', cloudinaryResponse.secure_url);
+         await api.post('/reels/upload', {
+           videoUrl: cloudinaryResponse.secure_url,
+           caption: caption.trim(),
+         });
 
          Alert.alert('Success', 'Your reel is now live!');
          navigation.goBack();

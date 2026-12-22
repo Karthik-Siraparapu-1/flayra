@@ -32,19 +32,24 @@ User.find({ mapVisibility: true }).then(users => {
 const app = express();
 const server = http.createServer(app);
 
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
+  : '*';
+
 // Middleware
-app.use(cors());
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 // Socket.IO Setup
 const io = new Server(server, {
   cors: {
-    origin: '*', // For development
+    origin: allowedOrigins,
     methods: ['GET', 'POST']
   }
 });
 
 require('./sockets')(io);
+app.set('io', io);
 
 // Routes
 app.use('/auth', require('./routes/auth'));
@@ -56,12 +61,15 @@ app.use('/message', require('./routes/message'));
 app.use('/reels', require('./routes/reels'));
 app.use('/community', require('./routes/community'));
 app.use('/recording', require('./routes/recording'));
+app.use('/blind-date', require('./routes/blindDate'));
+app.use('/crushh', require('./routes/crushh'));
+app.use('/hangout', require('./routes/hangout'));
 
 app.get('/', (req, res) => {
   res.send('Flayra API is running...');
 });
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

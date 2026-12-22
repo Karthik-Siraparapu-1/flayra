@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import useAuthStore from '../../store/authStore';
+import api from '../../config/api';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { COLORS, SHADOWS, TYPOGRAPHY, SPACING } from '../../theme/designSystem';
 import GlassCard from '../../components/ui/GlassCard';
@@ -62,46 +63,32 @@ export default function ProfileSetupScreen({ navigation }) {
       
       let photoUrl = '';
       if (photo) {
-         photoUrl = await uploadProfilePhoto(photo, user.uid);
+         photoUrl = await uploadProfilePhoto(photo, user?.id || user?._id);
       }
 
-      const domain = user?.email?.split('@')[1] || '';
       const interestsArray = formData.interests.split(',').map(i => i.trim()).filter(i => i);
       
-      const userProfile = {
-        id: user.uid || user.id || 'temp-id',
-        email: user.email,
-        universityDomain: domain,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        nickname: formData.nickname,
+      const payload = {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        nickname: formData.nickname.trim(),
         age: parseInt(formData.age, 10),
         gender: formData.gender,
-        university: domain,
-        branch: formData.branch,
-        year: formData.year,
+        branch: formData.branch.trim(),
+        academicYear: formData.year.trim(),
         interests: interestsArray,
-        hobbies: interestsArray, // keeping same as interests for simplicity
-        hometown: formData.hometown,
-        bio: formData.bio,
+        hobbies: interestsArray,
+        hometown: formData.hometown.trim(),
+        bio: formData.bio.trim(),
         profilePhotos: photoUrl ? [photoUrl] : [],
-        socialLinks: {},
-        stats: {
-          followers: 0,
-          reelLikes: 0,
-          profileViews: 0,
-          matches: 0
-        },
         mapVisibility: true,
         profileCompleted: true,
-        createdAt: new Date().toISOString()
       };
 
-      // TODO: Save to custom Node js backend
-      console.log('Would save profile to custom backend', userProfile);
+      const { data: updatedUser } = await api.put('/user/update', payload);
       
       // Update global Zustand state, triggers App.js to load MainTabNavigator
-      updateUser({ ...userProfile });
+      updateUser({ ...updatedUser, profileCompleted: true });
     } catch (error) {
       console.error(error);
       Alert.alert('Setup Failed', 'Could not save profile details. Please try again.');

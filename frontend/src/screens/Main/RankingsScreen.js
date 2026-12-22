@@ -7,6 +7,7 @@ import { COLORS, SHADOWS, TYPOGRAPHY, SPACING } from '../../theme/designSystem';
 import GlassCard from '../../components/ui/GlassCard';
 import { LinearGradient } from 'expo-linear-gradient';
 import useAuthStore from '../../store/authStore';
+import { DEFAULT_AVATAR } from '../../config/constants';
 
 export default function RankingsScreen() {
   const { user: currentUser } = useAuthStore();
@@ -74,7 +75,7 @@ export default function RankingsScreen() {
         </View>
         
         <View style={styles.avatarWrapper}>
-          <Image source={{ uri: item.profilePhotos?.[0] || 'https://via.placeholder.com/100' }} style={[styles.avatar, isTop3 && { borderColor: rankColors[index][0], borderWidth: 3 }]} />
+          <Image source={item.profilePhotos?.[0] ? { uri: item.profilePhotos[0] } : DEFAULT_AVATAR} style={[styles.avatar, isTop3 && { borderColor: rankColors[index][0], borderWidth: 3 }]} />
           {isMe && <View style={styles.meIndicator}><Text style={styles.meIndicatorText}>YOU</Text></View>}
         </View>
 

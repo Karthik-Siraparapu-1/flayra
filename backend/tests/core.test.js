@@ -1,0 +1,255 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const jwt = require('jsonwebtoken');
+
+const RecommendationService = require('../services/RecommendationService');
+const SecurityService = require('../services/SecurityService');
+const BloomFilterService = require('../services/BloomFilterService');
+const SpatialService = require('../services/SpatialService');
+const { protect, getJwtSecret } = require('../middleware/authMiddleware');
+const User = require('../models/User');
+const BlindDateMatch = require('../models/BlindDateMatch');
+const Report = require('../models/Report');
+const HangoutPing = require('../models/HangoutPing');
+const Reel = require('../models/Reel');
+const blindDateController = require('../controllers/blindDateController');
+const hangoutController = require('../controllers/hangoutController');
+const reelsController = require('../controllers/reelsController');
+
+const createMockRes = () => {
+  const res = {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.body = payload;
+      return this;
+    },
+  };
+  return res;
+};
+
+test('RecommendationService.calculateAuraChemistry handles missing intent and aura safely', () => {
+  const result = RecommendationService.calculateAuraChemistry(
+    { interests: ['coding', 'music'], hobbies: ['chess'], bio: 'love coding' },
+    { interests: ['coding'], hobbies: ['chess'], bio: 'coding all day' }
+  );
+  assert.ok(result.score > 0 && result.score <= 1);
+  assert.ok(result.factors.some((f) => f.toLowerCase().includes('coding')));
+});
+
+test('RecommendationService.calculateAuraChemistry rewards matching intent and aura', () => {
+  const matching = RecommendationService.calculateAuraChemistry(
+    { romanticIntent: 'Campus Soulmate', auraType: 'Midnight Gold', interests: ['art'] },
+    { romanticIntent: 'Campus Soulmate', auraType: 'Midnight Gold', interests: ['art'] }
+  );
+  const different = RecommendationService.calculateAuraChemistry(
+    { romanticIntent: 'Campus Soulmate', auraType: 'Midnight Gold', interests: ['art'] },
+    { romanticIntent: 'Casual Connections', auraType: 'Electric Violet', interests: ['sports'] }
+  );
+  assert.ok(matching.score > different.score);
+  assert.ok(matching.factors.some((f) => f.includes('campus soulmate')));
+});
+
+test('RecommendationService.findOverlap finds overlaps >= 30 minutes', () => {
+  const overlaps = RecommendationService.findOverlap(
+    [{ start: '2026-12-23T10:00:00Z', end: '2026-12-23T12:00:00Z' }],
+    [
+      { start: '2026-12-23T11:00:00Z', end: '2026-12-23T11:45:00Z' },
+      { start: '2026-12-23T11:50:00Z', end: '2026-12-23T12:10:00Z' },
+    ]
+  );
+  assert.equal(overlaps.length, 1);
+});
+
+test('RecommendationService.generateMeetingLocation computes midpoint coordinates', () => {
+  const loc = RecommendationService.generateMeetingLocation([70, 22], [72, 24], ['Cafe']);
+  assert.equal(loc.placeType, 'Cafe');
+  assert.deepEqual(loc.coordinates.coordinates, [71, 23]);
+});
+
+test('SecurityService filters toxic regex and trie words', () => {
+  const filtered = SecurityService.filterText('avoid spam and fuck');
+  assert.equal(filtered.includes('spam'), false);
+  assert.equal(filtered.includes('fuck'), false);
+  assert.equal(SecurityService.isToxic('this is a scam'), true);
+  assert.equal(SecurityService.isToxic('grabbing coffee on campus'), false);
+});
+
+test('BloomFilterService tracks added swipes accurately', () => {
+  BloomFilterService.addSwipe('user_alpha_1', 'user_beta_2');
+  assert.equal(BloomFilterService.possiblySwiped('user_alpha_1', 'user_beta_2'), true);
+  assert.equal(BloomFilterService.possiblySwiped('user_alpha_1', 'never_swiped_999'), false);
+});
+
+test('SpatialService rebuilds quadtree and queries nearby points', () => {
+  SpatialService.rebuildTree([
+    { _id: 'u1', firstName: 'Asha', age: 20, location: { coordinates: [70.83, 22.38] } },
+    { _id: 'u2', firstName: 'Rohan', age: 21, location: { coordinates: [75.0, 26.0] } },
+  ]);
+  const nearby = SpatialService.queryNearby(70.83, 22.38, 0.1, 0.1);
+  assert.equal(nearby.length, 1);
+  assert.equal(nearby[0].userData.userId, 'u1');
+});
+
+test('authMiddleware.getJwtSecret refuses missing secret in production', () => {
+  const prevEnv = process.env.NODE_ENV;
+  const prevSecret = process.env.JWT_SECRET;
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.JWT_SECRET;
+    assert.throws(() => getJwtSecret(), /JWT_SECRET must be configured/);
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+    if (prevSecret !== undefined) process.env.JWT_SECRET = prevSecret;
+  }
+});
+
+test('authMiddleware.protect rejects missing token and deleted users', async () => {
+  const origFindById = User.findById;
+  try {
+    // Missing token
+    const req1 = { headers: {} };
+    const res1 = createMockRes();
+    let nextCalled = false;
+    await protect(req1, res1, () => { nextCalled = true; });
+    assert.equal(res1.statusCode, 401);
+    assert.equal(nextCalled, false);
+
+    // Valid token for deleted user
+    process.env.JWT_SECRET = 'test_secret_123';
+    const token = jwt.sign({ id: 'deleted_user' }, process.env.JWT_SECRET);
+    User.findById = () => ({ select: async () => null });
+
+    const req2 = { headers: { authorization: `Bearer ${token}` } };
+    const res2 = createMockRes();
+    await protect(req2, res2, () => { nextCalled = true; });
+    assert.equal(res2.statusCode, 401);
+    assert.equal(nextCalled, false);
+  } finally {
+    User.findById = origFindById;
+  }
+});
+
+test('blindDateController.confirmDate requires both users to confirm', async () => {
+  const origFindOne = BlindDateMatch.findOne;
+  const match = {
+    users: ['u1', 'u2'],
+    status: 'Pending',
+    confirmedBy: [],
+    saved: 0,
+    async save() { this.saved += 1; },
+  };
+  BlindDateMatch.findOne = async () => match;
+  try {
+    const res1 = createMockRes();
+    await blindDateController.confirmDate({ user: { id: 'u1' } }, res1);
+    assert.equal(res1.statusCode, 200);
+    assert.equal(match.status, 'Pending');
+
+    const res2 = createMockRes();
+    await blindDateController.confirmDate({ user: { id: 'u2' } }, res2);
+    assert.equal(res2.statusCode, 200);
+    assert.equal(match.status, 'Confirmed');
+  } finally {
+    BlindDateMatch.findOne = origFindOne;
+  }
+});
+
+test('blindDateController.reportUser cancels match and creates moderation Report instead of auto-banning', async () => {
+  const origFindOne = BlindDateMatch.findOne;
+  const origCreate = Report.create;
+  let reportPayload = null;
+  const match = {
+    users: ['reporter', 'reported'],
+    status: 'Confirmed',
+    reportedBy: [],
+    async save() {},
+  };
+  BlindDateMatch.findOne = async () => match;
+  Report.create = async (payload) => { reportPayload = payload; return payload; };
+  try {
+    const res = createMockRes();
+    await blindDateController.reportUser({ user: { id: 'reporter' }, body: { reason: 'Harassment' } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(match.status, 'Cancelled');
+    assert.equal(reportPayload.reportedUserId, 'reported');
+    assert.match(reportPayload.reason, /BlindDate/);
+  } finally {
+    BlindDateMatch.findOne = origFindOne;
+    Report.create = origCreate;
+  }
+});
+
+test('hangoutController.createPing emits only to nearby user rooms without coordinates', async () => {
+  const origFindById = User.findById;
+  const origSave = HangoutPing.prototype.save;
+  const emitted = [];
+
+  SpatialService.rebuildTree([
+    { _id: 'creator', firstName: 'Maya', age: 20, location: { coordinates: [70.83, 22.38] } },
+    { _id: 'near1', firstName: 'Dev', age: 21, location: { coordinates: [70.84, 22.38] } },
+    { _id: 'far1', firstName: 'Zara', age: 22, location: { coordinates: [76.0, 25.0] } },
+  ]);
+  User.findById = async () => ({
+    _id: 'creator',
+    firstName: 'Maya',
+    profilePhotos: [],
+    age: 20,
+    location: { type: 'Point', coordinates: [70.83, 22.38] },
+  });
+  HangoutPing.prototype.save = async function save() {
+    this._id = 'ping_1';
+    return this;
+  };
+
+  const io = {
+    emit() { throw new Error('Global io.emit should not be used for hangout pings'); },
+    to(room) {
+      return {
+        emit(event, payload) {
+          emitted.push({ room, event, payload });
+        },
+      };
+    },
+  };
+
+  try {
+    const req = {
+      user: { id: 'creator' },
+      body: { activityType: 'Cafe', durationMinutes: 30 },
+      app: { get: () => io },
+    };
+    const res = createMockRes();
+    await hangoutController.createPing(req, res);
+    assert.equal(res.statusCode, 201);
+    assert.equal(emitted.length, 1);
+    assert.equal(emitted[0].room, 'user_near1');
+    assert.equal(emitted[0].event, 'new_hangout_ping');
+    assert.equal(emitted[0].payload.location, undefined);
+  } finally {
+    User.findById = origFindById;
+    HangoutPing.prototype.save = origSave;
+  }
+});
+
+test('reelsController.uploadReel accepts JSON videoUrl payload', async () => {
+  const origSave = Reel.prototype.save;
+  Reel.prototype.save = async function save() { return this; };
+  try {
+    const req = {
+      user: { _id: 'u_reel' },
+      body: { videoUrl: 'https://res.cloudinary.com/demo/video/upload/sample.mp4', caption: 'Campus sunset' },
+    };
+    const res = createMockRes();
+    await reelsController.uploadReel(req, res);
+    assert.equal(res.statusCode, 201);
+    assert.equal(res.body.reel.videoUrl, 'https://res.cloudinary.com/demo/video/upload/sample.mp4');
+    assert.equal(res.body.reel.caption, 'Campus sunset');
+  } finally {
+    Reel.prototype.save = origSave;
+  }
+});

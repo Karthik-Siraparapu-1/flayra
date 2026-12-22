@@ -1,25 +1,44 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Image, Dimensions, ImageBackground } from 'react-native';
 import useAuthStore from '../../store/authStore';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { COLORS, SHADOWS, TYPOGRAPHY, SPACING, SIZES } from '../../theme/designSystem';
+import { COLORS, SHADOWS, TYPOGRAPHY, SPACING, SIZES, ANIMATION } from '../../theme/designSystem';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import GlassCard from '../../components/ui/GlassCard';
+import { MotiView, AnimatePresence } from 'moti';
+import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
+import RoyalBadge from '../../components/ui/RoyalBadge';
+import ParticleBackground from '../../components/ui/ParticleBackground';
+import PulseRing from '../../components/ui/PulseRing';
+import SoundService from '../../services/SoundService';
 import api from '../../config/api';
+import HapticService from '../../services/HapticService';
+
+const { width, height } = Dimensions.get('window');
 
 export default function ProfileScreen({ navigation }) {
   const { user, logout, updateUser } = useAuthStore();
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isEditingVibe, setIsEditingVibe] = useState(false);
-  const [tempAura, setTempAura] = useState(user?.auraType || 'Classic Purple');
+  const [tempAura, setTempAura] = useState(user?.auraType || 'Midnight Gold');
   const [tempIntent, setTempIntent] = useState(user?.romanticIntent || 'Campus Soulmate');
 
   const AURA_TYPES = ['Radiant Rose', 'Midnight Gold', 'Electric Violet', 'Classic Purple'];
   const INTENTS = ['Deep Conversations', 'Campus Soulmate', 'Late Night Vibes', 'Casual Connections', 'Not Sure Yet'];
 
   useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const response = await api.get('/user/profile');
+        if(response.data) updateUser(response.data);
+      } catch (err) {
+        console.error("Failed to fetch latest profile data", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStats();
     fetchAnalytics();
   }, []);
 
@@ -37,12 +56,14 @@ export default function ProfileScreen({ navigation }) {
 
   const handleSaveVibe = async () => {
     try {
+      HapticService.heavyImpact();
+      SoundService.playTap();
       setLoading(true);
       const res = await api.put('/user/update', {
         auraType: tempAura,
         romanticIntent: tempIntent
       });
-      if(updateUser) updateUser(res.data); // If zustand supports this
+      if(updateUser) updateUser(res.data);
       setIsEditingVibe(false);
     } catch (e) {
       console.error('Failed to update vibe:', e);
@@ -56,196 +77,246 @@ export default function ProfileScreen({ navigation }) {
       <TouchableOpacity 
         style={styles.closeArea} 
         activeOpacity={1} 
-        onPress={() => navigation.goBack()}
+        onPress={() => { SoundService.playTap(); navigation.goBack(); }}
        >
-        <BlurView intensity={20} tint="dark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
       </TouchableOpacity>
       
-      <View style={styles.drawerContainer}>
-        <LinearGradient
-          colors={[COLORS.secondary, '#1e1b4b', '#2e1065', COLORS.secondary]}
-          style={StyleSheet.absoluteFill}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        />
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.drawerCloseBtn}>
-             <Icon name="chevron-forward" size={24} color={COLORS.white} />
-          </TouchableOpacity>
-
-          <View style={styles.header}>
-            <View style={styles.avatarWrapper}>
+      <MotiView 
+        from={{ translateX: width }}
+        animate={{ translateX: 0 }}
+        transition={{ type: 'spring', damping: 22, stiffness: 120 }}
+        style={styles.drawerContainer}
+      >
+        <ImageBackground
+          source={require('../../../assets/images/profile_hero_bg.jpg')}
+          style={StyleSheet.absoluteFillObject}
+          resizeMode="cover"
+        >
           <LinearGradient
-            colors={[COLORS.primary, COLORS.accent]}
-            style={styles.avatarGlow}
+            colors={['rgba(19, 16, 28, 0.85)', 'rgba(7, 7, 9, 0.95)', '#070709']}
+            style={StyleSheet.absoluteFillObject}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
           />
-          <View style={styles.avatarContainer}>
-            {user?.profilePhoto ? (
-               <Image source={{ uri: user.profilePhoto }} style={styles.avatarImage} />
-            ) : (
-               <Text style={styles.avatarText}>{user?.firstName?.charAt(0)}</Text>
-            )}
-          </View>
-          <TouchableOpacity style={styles.editIconBtn}>
-             <Icon name="pencil" size={14} color={COLORS.white} />
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.name}>{user?.firstName} {user?.lastName}</Text>
-        <View style={styles.uniBadge}>
-           <Icon name="sparkles" size={12} color={COLORS.accent} style={{marginRight: 4}} />
-           <Text style={styles.university}>{user?.university || 'University Elite'}</Text>
-        </View>
-      </View>
+          <ParticleBackground count={12} color={COLORS.gold} />
 
-      <View style={styles.content}>
-        {/* Core Stats Bar */}
-        <GlassCard style={styles.infoRow} intensity={30}>
-           <View style={styles.statBox}>
-              <Text style={styles.statValue}>{analytics?.stats?.totalFollowers || 0}</Text>
-              <Text style={styles.statLabel}>Followers</Text>
-           </View>
-           <View style={styles.statDivider} />
-           <View style={styles.statBox}>
-              <Text style={styles.statValue}>{analytics?.stats?.totalLikes || 0}</Text>
-              <Text style={styles.statLabel}>Total Likes</Text>
-           </View>
-           <View style={styles.statDivider} />
-           <View style={styles.statBox}>
-              <Text style={styles.statValue}>{analytics?.impactScore || 0}</Text>
-              <Text style={styles.statLabel}>Impact Score</Text>
-           </View>
-        </GlassCard>
-
-        {/* Elite Social Insights Section */}
-        <View style={styles.sectionHeader}>
-           <Text style={styles.sectionTitle}>Elite Social Insights</Text>
-           <View style={styles.tierBadge}>
-              <Text style={styles.tierText}>{analytics?.socialTier || 'Elite User'}</Text>
-           </View>
-        </View>
-
-        {loading ? (
-          <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 20 }} />
-        ) : (
-          <GlassCard style={styles.insightsCard} intensity={25}>
-            <View style={styles.insightRow}>
-               <View style={styles.insightItem}>
-                  <Icon name="trending-up" size={20} color={COLORS.success} />
-                  <Text style={styles.insightValue}>{analytics?.stats?.discoveryRate || '0%'}</Text>
-                  <Text style={styles.insightLabel}>Discovery Rate</Text>
-               </View>
-               <View style={styles.insightItem}>
-                  <Icon name="shield-checkmark" size={20} color={COLORS.primary} />
-                  <Text style={styles.insightValue}>{analytics?.stats?.matchQuality || 'N/A'}</Text>
-                  <Text style={styles.insightLabel}>Match Quality</Text>
-               </View>
-            </View>
-            
-            <View style={styles.divider} />
-            
-            <Text style={styles.recTitle}>AI Optimization Tips</Text>
-            {analytics?.recommendations?.map((rec, i) => (
-              <View key={i} style={styles.recItem}>
-                 <Icon name="sparkles" size={14} color="#FFD700" style={{marginRight: 8}} />
-                 <Text style={styles.recText}>{rec}</Text>
-              </View>
-            ))}
-          </GlassCard>
-        )}
-
-        {/* Aura Vibe Section */}
-        <View style={styles.sectionHeader}>
-           <Text style={styles.sectionTitle}>Personal Aura Vibe</Text>
-           <TouchableOpacity onPress={() => setIsEditingVibe(!isEditingVibe)} style={styles.editVibeBtn}>
-              <Text style={styles.editVibeText}>{isEditingVibe ? "Cancel" : "Edit Vibe"}</Text>
-           </TouchableOpacity>
-        </View>
-
-        {isEditingVibe ? (
-          <GlassCard style={styles.vibeCard} intensity={30}>
-            <Text style={styles.editLabel}>SELECT YOUR AURA</Text>
-            <View style={styles.editGrid}>
-               {AURA_TYPES.map(aura => (
-                 <TouchableOpacity 
-                   key={aura} 
-                   style={[styles.editTag, tempAura === aura && styles.editTagActive]}
-                   onPress={() => setTempAura(aura)}
-                 >
-                   <Text style={[styles.editTagText, tempAura === aura && styles.editTagTextActive]}>{aura}</Text>
-                 </TouchableOpacity>
-               ))}
-            </View>
-
-            <Text style={[styles.editLabel, { marginTop: 15 }]}>RELATIONSHIP INTENT</Text>
-            <View style={styles.editGrid}>
-               {INTENTS.map(intent => (
-                 <TouchableOpacity 
-                   key={intent} 
-                   style={[styles.editTag, tempIntent === intent && styles.editTagActive]}
-                   onPress={() => setTempIntent(intent)}
-                 >
-                   <Text style={[styles.editTagText, tempIntent === intent && styles.editTagTextActive]}>{intent}</Text>
-                 </TouchableOpacity>
-               ))}
-            </View>
-
-            <TouchableOpacity style={styles.saveVibeBtn} onPress={handleSaveVibe}>
-               <Text style={styles.saveVibeText}>Spark My Profile</Text>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            <TouchableOpacity onPress={() => { SoundService.playTap(); navigation.goBack(); }} style={styles.drawerCloseBtn}>
+               <Icon name="chevron-forward" size={24} color={COLORS.gold} />
             </TouchableOpacity>
-          </GlassCard>
-        ) : (
-          <GlassCard style={styles.vibeCard} intensity={20}>
-             <View style={styles.vibeContainer}>
-                {user?.auraType && (
-                  <View style={[styles.vibeTag, { borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,0.1)' }]}>
-                     <Icon name="color-palette" size={12} color="#fbbf24" style={{marginRight: 4}} />
-                     <Text style={[styles.vibeTagText, { color: '#fbbf24' }]}>{user.auraType}</Text>
+
+            <View style={styles.header}>
+              <PulseRing size={110} color={COLORS.gold} duration={2400}>
+                {user?.profilePhotos?.[0] ? (
+                  <Image source={{ uri: user.profilePhotos[0] }} style={styles.avatarImage} />
+                ) : (
+                  <View style={styles.avatarFallback}>
+                     <Text style={styles.avatarInitial}>{user?.firstName?.charAt(0)}</Text>
                   </View>
                 )}
-                {user?.romanticIntent && (
-                  <View style={[styles.vibeTag, { borderColor: '#fb7185', backgroundColor: 'rgba(251,113,133,0.1)' }]}>
-                     <Icon name="heart-half" size={12} color="#fb7185" style={{marginRight: 4}} />
-                     <Text style={[styles.vibeTagText, { color: '#fb7185' }]}>{user.romanticIntent}</Text>
+                <TouchableOpacity style={styles.editAvatarBtn} onPress={() => { HapticService.lightImpact(); SoundService.playTap(); }}>
+                  <Icon name="camera" size={14} color="#070709" />
+                </TouchableOpacity>
+              </PulseRing>
+              <Text style={styles.name}>{user?.firstName} {user?.lastName}</Text>
+              <Text style={styles.userBio}>@{user?.nickname || 'noble_student'}</Text>
+              <RoyalBadge 
+                title={user?.university || 'University Elite'} 
+                icon="sparkles" 
+                variant="gold" 
+                size="small" 
+                style={{ marginTop: 6 }} 
+              />
+            </View>
+
+            {/* Stats Section */}
+            <AnimatedGlassCard delay={100} style={styles.statsCard} variant="royal">
+              <View style={styles.statItem}>
+                 <Text style={[styles.statValue, { color: COLORS.gold }]}>{user?.crushhVotes || 0}</Text>
+                 <Text style={styles.statLabel}>Crushh Votes</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                 <Text style={styles.statValue}>{user?.blindDatesCompleted || 0}</Text>
+                 <Text style={styles.statLabel}>Blind Dates</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                 <Text style={styles.statValue}>{user?.mutualCount || 0}</Text>
+                 <Text style={styles.statLabel}>Mutuals</Text>
+              </View>
+            </AnimatedGlassCard>
+
+            {/* Crushh Secret Button */}
+            <MotiView from={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 180, ...ANIMATION.spring.royal }}>
+              <TouchableOpacity 
+                style={styles.crushhListBtn} 
+                onPress={() => {
+                  HapticService.mediumImpact();
+                  SoundService.playTap();
+                  navigation.navigate('MyCrushhList');
+                }}
+                activeOpacity={0.85}
+              >
+                <LinearGradient colors={['rgba(212, 175, 55, 0.18)', 'rgba(255, 42, 94, 0.15)']} style={StyleSheet.absoluteFill} borderRadius={16} />
+                <Icon name="lock-closed" size={20} color={COLORS.gold} />
+                <Text style={styles.crushhListBtnText}>My Secret Crushh Enclave</Text>
+                <Icon name="chevron-forward" size={18} color={COLORS.gold} style={{ marginLeft: 'auto' }} />
+              </TouchableOpacity>
+            </MotiView>
+
+            <View style={styles.content}>
+              {/* Elite Social Insights Section */}
+              <View style={styles.sectionHeader}>
+                 <Text style={styles.sectionTitle}>Royal Social Insights</Text>
+                 <RoyalBadge title={analytics?.socialTier || 'Elite Order'} icon="trophy" variant="crown" size="small" />
+              </View>
+
+              {loading ? (
+                <ActivityIndicator color={COLORS.gold} style={{ marginVertical: 20 }} />
+              ) : (
+                <AnimatedGlassCard delay={260} style={styles.insightsCard} variant="royal">
+                  <View style={styles.insightRow}>
+                     <View style={styles.insightItem}>
+                        <Icon name="trending-up" size={20} color={COLORS.success} />
+                        <Text style={styles.insightValue}>{analytics?.stats?.discoveryRate || '0%'}</Text>
+                        <Text style={styles.insightLabel}>Discovery Rate</Text>
+                     </View>
+                     <View style={styles.insightItem}>
+                        <Icon name="shield-checkmark" size={20} color={COLORS.primary} />
+                        <Text style={styles.insightValue}>{analytics?.stats?.matchQuality || 'N/A'}</Text>
+                        <Text style={styles.insightLabel}>Match Quality</Text>
+                     </View>
                   </View>
+                  
+                  <View style={styles.divider} />
+                  
+                  <Text style={styles.recTitle}>AI Optimization Tips</Text>
+                  {analytics?.recommendations?.map((rec, i) => (
+                    <View key={i} style={styles.recItem}>
+                       <Icon name="sparkles" size={14} color={COLORS.accentPurple} style={{marginRight: 8}} />
+                       <Text style={styles.recText}>{rec}</Text>
+                    </View>
+                  ))}
+                </AnimatedGlassCard>
+              )}
+
+              {/* Aura Vibe Section */}
+              <View style={styles.sectionHeader}>
+                 <Text style={styles.sectionTitle}>Personal Aura Vibe</Text>
+                 <TouchableOpacity onPress={() => { SoundService.playTap(); setIsEditingVibe(!isEditingVibe); }} style={styles.editVibeBtn}>
+                    <Text style={styles.editVibeText}>{isEditingVibe ? "Cancel" : "Edit Vibe"}</Text>
+                 </TouchableOpacity>
+              </View>
+
+              <AnimatePresence>
+                {isEditingVibe ? (
+                  <MotiView
+                    key="edit"
+                    from={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                  >
+                    <AnimatedGlassCard style={styles.vibeCard}>
+                      <Text style={styles.editLabel}>SELECT YOUR AURA</Text>
+                      <View style={styles.editGrid}>
+                         {AURA_TYPES.map(aura => (
+                           <TouchableOpacity 
+                             key={aura} 
+                             style={[styles.editTag, tempAura === aura && styles.editTagActive]}
+                             onPress={() => { HapticService.lightImpact(); SoundService.playTap(); setTempAura(aura); }}
+                           >
+                             <Text style={[styles.editTagText, tempAura === aura && styles.editTagTextActive]}>{aura}</Text>
+                           </TouchableOpacity>
+                         ))}
+                      </View>
+
+                      <Text style={[styles.editLabel, { marginTop: 15 }]}>RELATIONSHIP INTENT</Text>
+                      <View style={styles.editGrid}>
+                         {INTENTS.map(intent => (
+                           <TouchableOpacity 
+                             key={intent} 
+                             style={[styles.editTag, tempIntent === intent && styles.editTagActive]}
+                             onPress={() => { HapticService.lightImpact(); SoundService.playTap(); setTempIntent(intent); }}
+                           >
+                             <Text style={[styles.editTagText, tempIntent === intent && styles.editTagTextActive]}>{intent}</Text>
+                           </TouchableOpacity>
+                         ))}
+                      </View>
+
+                      <TouchableOpacity style={styles.saveVibeBtn} onPress={handleSaveVibe}>
+                         <LinearGradient colors={[COLORS.primary, COLORS.primaryDark]} style={StyleSheet.absoluteFill} borderRadius={12} />
+                         <Text style={styles.saveVibeText}>Spark My Profile</Text>
+                      </TouchableOpacity>
+                    </AnimatedGlassCard>
+                  </MotiView>
+                ) : (
+                  <MotiView
+                    key="view"
+                    from={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                  >
+                    <AnimatedGlassCard style={styles.vibeCard}>
+                       <View style={styles.vibeContainer}>
+                          {user?.auraType && (
+                            <View style={[styles.vibeTag, { borderColor: COLORS.accentPurple, backgroundColor: 'rgba(176, 38, 255, 0.1)' }]}>
+                               <Icon name="color-palette" size={12} color={COLORS.accentPurple} style={{marginRight: 4}} />
+                               <Text style={[styles.vibeTagText, { color: COLORS.accentPurple }]}>{user.auraType}</Text>
+                            </View>
+                          )}
+                          {user?.romanticIntent && (
+                            <View style={[styles.vibeTag, { borderColor: COLORS.accentPink, backgroundColor: 'rgba(255, 42, 85, 0.1)' }]}>
+                               <Icon name="heart-half" size={12} color={COLORS.accentPink} style={{marginRight: 4}} />
+                               <Text style={[styles.vibeTagText, { color: COLORS.accentPink }]}>{user.romanticIntent}</Text>
+                            </View>
+                          )}
+                          {!user?.auraType && !user?.romanticIntent && ['Romantic', 'Elite', 'Ambitious'].map((vibe, idx) => (
+                            <View key={idx} style={[styles.vibeTag, { borderColor: COLORS.primary, backgroundColor: 'rgba(10, 132, 255, 0.1)' }]}>
+                               <Text style={[styles.vibeTagText, { color: COLORS.primary }]}>{vibe}</Text>
+                            </View>
+                          ))}
+                       </View>
+                    </AnimatedGlassCard>
+                  </MotiView>
                 )}
-                {!user?.auraType && !user?.romanticIntent && ['Romantic', 'Elite', 'Ambitious'].map((vibe, idx) => (
-                  <View key={idx} style={styles.vibeTag}>
-                     <Text style={styles.vibeTagText}>{vibe}</Text>
+              </AnimatePresence>
+
+              <View style={styles.detailsSection}>
+                <AnimatedGlassCard delay={400} style={styles.infoCard}>
+                  <View style={styles.infoItem}>
+                    <Icon name="at-circle-outline" size={20} color={COLORS.textMuted} style={{marginRight: 12}} />
+                    <View>
+                      <Text style={styles.infoLabel}>Username</Text>
+                      <Text style={styles.infoValue}>@{user?.nickname || user?.username || 'not_set'}</Text>
+                    </View>
                   </View>
-                ))}
-             </View>
-          </GlassCard>
-        )}
+                </AnimatedGlassCard>
 
-        <View style={styles.detailsSection}>
-          <GlassCard style={styles.infoCard} intensity={20}>
-            <View style={styles.infoItem}>
-              <Icon name="at-circle-outline" size={20} color={COLORS.gray} style={{marginRight: 12}} />
-              <View>
-                <Text style={styles.infoLabel}>Username</Text>
-                <Text style={styles.infoValue}>@{user?.nickname || user?.username || 'not_set'}</Text>
+                <AnimatedGlassCard delay={500} style={styles.infoCard}>
+                  <View style={styles.infoItem}>
+                    <Icon name="mail-outline" size={20} color={COLORS.textMuted} style={{marginRight: 12}} />
+                    <View>
+                      <Text style={styles.infoLabel}>Email Address</Text>
+                      <Text style={styles.infoValue}>{user?.email}</Text>
+                    </View>
+                  </View>
+                </AnimatedGlassCard>
               </View>
             </View>
-          </GlassCard>
 
-          <GlassCard style={styles.infoCard} intensity={20}>
-            <View style={styles.infoItem}>
-              <Icon name="mail-outline" size={20} color={COLORS.gray} style={{marginRight: 12}} />
-              <View>
-                <Text style={styles.infoLabel}>Email Address</Text>
-                <Text style={styles.infoValue}>{user?.email}</Text>
-              </View>
-            </View>
-          </GlassCard>
-        </View>
-      </View>
-
-      <TouchableOpacity activeOpacity={0.7} style={styles.logoutButton} onPress={logout}>
-         <Icon name="log-out-outline" size={20} color="#fca5a5" style={{marginRight: 8}} />
-         <Text style={styles.logoutText}>Logout</Text>
-      </TouchableOpacity>
-      </ScrollView>
-      </View>
+            <TouchableOpacity 
+              activeOpacity={0.7} 
+              style={styles.logoutButton} 
+              onPress={() => { SoundService.playTap(); logout(); }}
+            >
+               <Icon name="log-out-outline" size={20} color="#fca5a5" style={{marginRight: 8}} />
+               <Text style={styles.logoutText}>Logout</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </ImageBackground>
+      </MotiView>
     </View>
   );
 }
@@ -253,57 +324,54 @@ export default function ProfileScreen({ navigation }) {
 const styles = StyleSheet.create({
   modalOverlay: { flex: 1, flexDirection: 'row', backgroundColor: 'transparent' },
   closeArea: { flex: 0.2, height: '100%' },
-  drawerContainer: { flex: 0.8, height: '100%', backgroundColor: COLORS.secondary, ...SHADOWS.heavy, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.1)' },
+  drawerContainer: { flex: 0.8, height: '100%', backgroundColor: COLORS.background, ...SHADOWS.royalCard, borderLeftWidth: 1, borderLeftColor: COLORS.goldBorder, overflow: 'hidden' },
   drawerCloseBtn: { position: 'absolute', top: 60, left: 10, zIndex: 10, padding: 10 },
-  scrollContent: { paddingHorizontal: 20, paddingBottom: 40, paddingTop: 60 },
+  scrollContent: { paddingHorizontal: SPACING.lg, paddingBottom: 40, paddingTop: 60 },
   header: { alignItems: 'center', marginTop: 40, marginBottom: 30 },
-  avatarWrapper: { position: 'relative', marginBottom: 20, justifyContent: 'center', alignItems: 'center' },
-  avatarGlow: { position: 'absolute', width: 125, height: 125, borderRadius: 65, opacity: 0.4 },
-  avatarContainer: { width: 110, height: 110, borderRadius: 55, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center', ...SHADOWS.heavy, borderWidth: 3, borderColor: 'rgba(255,255,255,0.3)' },
-  avatarImage: { width: 110, height: 110, borderRadius: 55 },
-  avatarText: { fontSize: 44, fontWeight: '900', color: COLORS.white, textShadowColor: 'rgba(0,0,0,0.1)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 },
-  editIconBtn: { position: 'absolute', bottom: 5, right: 5, backgroundColor: COLORS.primary, width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: COLORS.white, ...SHADOWS.light },
-  name: { fontSize: 24, fontWeight: '900', color: COLORS.white, marginBottom: 8, letterSpacing: 0.5 },
-  uniBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  university: { fontSize: 11, color: COLORS.accent, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1 },
+  avatarImage: { width: 100, height: 100, borderRadius: 50 },
+  avatarFallback: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  avatarInitial: { fontSize: 44, fontWeight: '900', color: COLORS.gold },
+  editAvatarBtn: { position: 'absolute', bottom: 0, right: 0, backgroundColor: COLORS.gold, width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: COLORS.background },
+  name: { ...TYPOGRAPHY.h2, color: COLORS.white, marginTop: SPACING.md, marginBottom: 4 },
+  userBio: { ...TYPOGRAPHY.body, color: COLORS.goldLight, marginBottom: SPACING.xs },
+  statsCard: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: SPACING.md, marginBottom: SPACING.lg, borderWidth: 1, borderColor: COLORS.goldBorder },
+  statItem: { alignItems: 'center', flex: 1 },
+  statValue: { fontSize: 20, fontWeight: '900', color: COLORS.white },
+  statLabel: { fontSize: 10, color: COLORS.textMuted, fontWeight: '700', marginTop: 4, textTransform: 'uppercase' },
+  statDivider: { width: 1, height: '50%', backgroundColor: COLORS.goldBorder },
+  crushhListBtn: { flexDirection: 'row', alignItems: 'center', padding: SPACING.md, borderRadius: SIZES.radiusMedium, marginBottom: SPACING.lg, borderWidth: 1, borderColor: COLORS.goldBorder, overflow: 'hidden' },
+  crushhListBtnText: { color: COLORS.goldLight, fontSize: 15, fontWeight: '800', marginLeft: 10, letterSpacing: 0.5 },
   content: { flex: 1 },
-  infoRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 20, marginBottom: 30, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.05)' },
-  statBox: { alignItems: 'center' },
-  statValue: { fontSize: 18, fontWeight: '900', color: COLORS.white },
-  statLabel: { fontSize: 10, color: 'rgba(255,255,255,0.5)', fontWeight: '700', marginTop: 4, textTransform: 'uppercase' },
-  statDivider: { width: 1, height: '40%', backgroundColor: 'rgba(255,255,255,0.1)' },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.md },
   sectionTitle: { fontSize: 16, fontWeight: '900', color: COLORS.white, letterSpacing: 0.5 },
-  tierBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: 'rgba(253, 230, 138, 0.15)', borderWidth: 1, borderColor: 'rgba(253, 230, 138, 0.3)' },
-  tierText: { fontSize: 9, fontWeight: '900', color: COLORS.accent, textTransform: 'uppercase', letterSpacing: 1 },
-  insightsCard: { padding: 15, marginBottom: 20 },
+  insightsCard: { padding: SPACING.md, marginBottom: SPACING.lg, borderWidth: 1, borderColor: COLORS.goldBorder },
   insightRow: { flexDirection: 'row', justifyContent: 'space-around' },
   insightItem: { alignItems: 'center' },
   insightValue: { fontSize: 16, fontWeight: '900', color: COLORS.white, marginVertical: 4 },
-  insightLabel: { fontSize: 9, color: 'rgba(255,255,255,0.5)', fontWeight: '800', textTransform: 'uppercase' },
-  divider: { height: 1, backgroundColor: 'rgba(255,255,255,0.1)', marginVertical: 12 },
+  insightLabel: { fontSize: 10, color: COLORS.textMuted, fontWeight: '800', textTransform: 'uppercase' },
+  divider: { height: 1, backgroundColor: COLORS.glassBorder, marginVertical: SPACING.md },
   recTitle: { fontSize: 13, fontWeight: '900', color: COLORS.white, marginBottom: 8 },
   recItem: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
-  recText: { fontSize: 12, color: 'rgba(255,255,255,0.7)', fontWeight: '600' },
-  vibeCard: { padding: 15, marginBottom: 20 },
+  recText: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '600' },
+  vibeCard: { padding: SPACING.md, marginBottom: SPACING.lg, overflow: 'hidden' },
   vibeContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  vibeTag: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(251, 113, 133, 0.15)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(251, 113, 133, 0.3)' },
-  vibeTagText: { color: COLORS.white, fontWeight: '700', fontSize: 11 },
-  editVibeBtn: { backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
-  editVibeText: { color: COLORS.white, fontSize: 10, fontWeight: '700' },
-  editLabel: { fontSize: 10, fontWeight: '900', color: 'rgba(255,255,255,0.5)', letterSpacing: 1, marginBottom: 10 },
-  editGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  editTag: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'transparent' },
-  editTagActive: { borderColor: COLORS.accent, backgroundColor: 'rgba(236,72,153,0.2)' },
-  editTagText: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '600' },
+  vibeTag: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1 },
+  vibeTagText: { fontWeight: '700', fontSize: 11 },
+  editVibeBtn: { backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
+  editVibeText: { color: COLORS.white, fontSize: 10, fontWeight: '800' },
+  editLabel: { fontSize: 10, fontWeight: '900', color: COLORS.textMuted, letterSpacing: 1, marginBottom: 10 },
+  editGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: SPACING.md },
+  editTag: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: COLORS.glassBorder, backgroundColor: 'rgba(255,255,255,0.05)' },
+  editTagActive: { borderColor: COLORS.primary, backgroundColor: 'rgba(10, 132, 255, 0.2)' },
+  editTagText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
   editTagTextActive: { color: COLORS.white, fontWeight: 'bold' },
-  saveVibeBtn: { marginTop: 20, backgroundColor: COLORS.accent, paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
+  saveVibeBtn: { marginTop: SPACING.sm, paddingVertical: 14, borderRadius: 12, alignItems: 'center', overflow: 'hidden' },
   saveVibeText: { color: COLORS.white, fontWeight: '900', fontSize: 14, letterSpacing: 0.5 },
-  detailsSection: { gap: 12 },
-  infoCard: { padding: 15 },
+  detailsSection: { gap: SPACING.sm },
+  infoCard: { padding: SPACING.md },
   infoItem: { flexDirection: 'row', alignItems: 'center' },
-  infoLabel: { fontSize: 9, fontWeight: '800', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 },
+  infoLabel: { fontSize: 10, fontWeight: '800', color: COLORS.textMuted, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 },
   infoValue: { fontSize: 14, fontWeight: '700', color: COLORS.white },
-  logoutButton: { height: 55, flexDirection: 'row', backgroundColor: 'rgba(244,63,94,0.1)', borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginTop: 20, marginBottom: 20, borderWidth: 1, borderColor: 'rgba(244,63,94,0.2)' },
+  logoutButton: { height: 55, flexDirection: 'row', backgroundColor: 'rgba(244,63,94,0.1)', borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginTop: SPACING.xl, marginBottom: SPACING.xl, borderWidth: 1, borderColor: 'rgba(244,63,94,0.2)' },
   logoutText: { color: '#fca5a5', fontSize: 15, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 }
 });

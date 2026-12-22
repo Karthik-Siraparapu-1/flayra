@@ -2,19 +2,61 @@ import { Dimensions } from 'react-native';
 
 const { width, height } = Dimensions.get('window');
 
+// ----------------------------------------------------------------------------
+// FLAYRA ROYAL LUXURY AESTHETIC DESIGN SYSTEM (ROYAL OBSIDIAN & CHAMPAGNE GOLD)
+// ----------------------------------------------------------------------------
+
 export const COLORS = {
-  primary: '#FB7185', // Rose Flame
-  primaryDark: '#BE123C', // Ruby Aura
-  primaryLight: '#FDA4AF', // Soft Flame
-  secondary: '#2E1065', // Deep Aura Purple
-  accent: '#FDE68A', // Golden Aura Glow
-  glass: 'rgba(255, 255, 255, 0.70)', 
-  glassDark: 'rgba(30, 10, 60, 0.45)', // Tinted with Aura Purple
+  // Brand / Royal Flame & Velvet Rose
+  primary: '#FF2A5E',          // Royal Velvet Flame
+  primaryDark: '#B31238',      // Deep Royal Crimson
+  primaryLight: '#FFA0B4',     // Rose Dust
+  rose: '#FF2A5E',
+  roseDark: '#9E0E31',
+  roseGlow: 'rgba(255, 42, 94, 0.4)',
+  accentPink: '#FF2A5E',       // Compatibility alias
+  
+  // Royal Champagne & Imperial Gold
+  gold: '#D4AF37',             // Imperial Champagne Gold
+  goldLight: '#F5E298',        // Gilded Highlights
+  goldDark: '#96781E',         // Rich Antique Gold
+  goldMuted: 'rgba(212, 175, 55, 0.65)',
+  goldGlow: 'rgba(212, 175, 55, 0.45)',
+  
+  // Base / Royal Velvet Obsidian & Onyx Surfaces
+  background: '#070709',       // Deep Royal Obsidian
+  surface: '#111016',          // Velvet Onyx
+  surfaceElevated: '#1A1924',  // Elevated Crystal Charcoal
+  surfaceCard: '#15141E',      // Card Surface
+  secondary: '#111016',        // Compatibility fallback
+  gray: '#71717A',             // Compatibility fallback
+  lightGray: '#A1A1AA',        // Compatibility fallback
+  text: '#FFFFFF',             // Compatibility fallback
+  
+  // Accents
+  accent: '#00FFD1',           // Cyber Cyan Glow
+  accentPurple: '#8B5CF6',     // Royal Amethyst Aura
+  accentEmerald: '#10B981',    // Imperial Emerald
+  
+  // Luxury Glassmorphism
+  glass: 'rgba(255, 255, 255, 0.04)',        // Diamond frost
+  glassDiamond: 'rgba(255, 255, 255, 0.08)', // Frosted diamond glass
+  glassGold: 'rgba(212, 175, 55, 0.08)',      // Subtle gilded frost
+  glassDark: 'rgba(7, 7, 9, 0.78)',          // Heavy obsidian blur tint
+  glassBorder: 'rgba(255, 255, 255, 0.08)',  // Precision hairline border
+  goldBorder: 'rgba(212, 175, 55, 0.28)',    // Gilded metallic hairline
+  roseBorder: 'rgba(255, 42, 94, 0.3)',      // Rose hairline border
+  
+  // Typography
+  textPrimary: '#FFFFFF',
+  textSecondary: '#D4D4D8',    // Soft platinum
+  textMuted: '#71717A',        // Zinc 500
+  textGold: '#F5E298',         // Royal text highlight
+
+  // Standard Status
   white: '#FFFFFF',
   black: '#000000',
-  gray: '#94A3B8',
-  lightGray: '#F1F5F9',
-  error: '#F43F5E',
+  error: '#EF4444',
   success: '#10B981',
   warning: '#F59E0B',
 };
@@ -26,46 +68,120 @@ export const SPACING = {
   lg: 24,
   xl: 32,
   xxl: 48,
+  xxxl: 64,
 };
 
 export const SIZES = {
   width,
   height,
-  radiusSmall: 10,
-  radiusMedium: 20,
-  radiusLarge: 32, // Smoother, premium radius
-  radiusExtraLarge: 48,
+  radiusSmall: 8,
+  radiusMedium: 16,
+  radiusLarge: 28,      // Soft squircle
+  radiusExtraLarge: 40,
+  radiusMax: 9999,      // Pill shape
 };
 
 export const SHADOWS = {
-  light: {
-    shadowColor: COLORS.secondary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  medium: {
-    shadowColor: COLORS.primary,
+  // Premium subtle drop shadows
+  soft: {
+    shadowColor: COLORS.black,
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.5,
     shadowRadius: 20,
     elevation: 10,
   },
-  heavy: {
-    shadowColor: COLORS.secondary,
-    shadowOffset: { width: 0, height: 16 },
+  light: {
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
-    shadowRadius: 32,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  medium: {
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    elevation: 8,
+  },
+  royalCard: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.65,
+    shadowRadius: 30,
     elevation: 20,
   },
+  heavy: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.65,
+    shadowRadius: 30,
+    elevation: 20,
+  },
+  // Vibrant Royal Glows for interactable elements
+  glowPrimary: {
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.65,
+    shadowRadius: 24,
+    elevation: 16,
+  },
+  glowGold: {
+    shadowColor: COLORS.gold,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.55,
+    shadowRadius: 22,
+    elevation: 16,
+  },
+  glowRose: {
+    shadowColor: COLORS.rose,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 24,
+    elevation: 16,
+  },
+  glowAccent: {
+    shadowColor: COLORS.accent,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 15,
+  },
+  glowPurple: {
+    shadowColor: COLORS.accentPurple,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.7,
+    shadowRadius: 30,
+    elevation: 20,
+  }
 };
 
 export const TYPOGRAPHY = {
-  h1: { fontSize: 32, fontWeight: '800' },
-  h2: { fontSize: 24, fontWeight: '700' },
-  h3: { fontSize: 20, fontWeight: '700' },
-  body: { fontSize: 16, fontWeight: '400' },
-  bodySmall: { fontSize: 14, fontWeight: '400' },
-  label: { fontSize: 14, fontWeight: '600' },
+  h1: { fontSize: 36, fontWeight: '900', letterSpacing: -0.5, color: COLORS.textPrimary },
+  h2: { fontSize: 26, fontWeight: '800', letterSpacing: -0.3, color: COLORS.textPrimary },
+  h3: { fontSize: 20, fontWeight: '700', letterSpacing: 0, color: COLORS.textPrimary },
+  h4: { fontSize: 18, fontWeight: '700', letterSpacing: 0, color: COLORS.textPrimary },
+  subtitle: { fontSize: 16, fontWeight: '600', color: COLORS.textSecondary },
+  caption: { fontSize: 12, fontWeight: '500', color: COLORS.textMuted },
+  royalTitle: { fontSize: 30, fontWeight: '900', letterSpacing: 1.5, color: COLORS.white, textTransform: 'uppercase' },
+  body: { fontSize: 16, fontWeight: '500', color: COLORS.textSecondary, lineHeight: 24 },
+  bodySmall: { fontSize: 14, fontWeight: '500', color: COLORS.textMuted },
+  label: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1.5, color: COLORS.textSecondary },
+  royalLabel: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 2, color: COLORS.gold },
+};
+
+// Moti / Reanimated Animation Configurations
+export const ANIMATION = {
+  spring: {
+    stiff: { type: 'spring', stiffness: 300, damping: 20 },
+    bouncy: { type: 'spring', stiffness: 200, damping: 10 },
+    fluid: { type: 'spring', stiffness: 150, damping: 20, mass: 0.5 },
+    royal: { type: 'spring', stiffness: 120, damping: 18, mass: 0.8 },
+  },
+  timing: {
+    fast: { type: 'timing', duration: 150 },
+    medium: { type: 'timing', duration: 300 },
+    slow: { type: 'timing', duration: 600 },
+    ambient: { type: 'timing', duration: 4000 },
+  }
 };

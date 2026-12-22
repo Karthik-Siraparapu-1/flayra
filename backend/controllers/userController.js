@@ -11,7 +11,7 @@ exports.getProfile = async (req, res) => {
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ error: 'User not found' });
     res.json(user);
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Server error fetching profile' });
   }
 };
@@ -25,6 +25,10 @@ exports.updateProfile = async (req, res) => {
     // Allow updates to editable fields
     // Non-editable: email, firstName, lastName, age, gender (usually)
     const {
+      firstName,
+      lastName,
+      age,
+      gender,
       nickname,
       country,
       state,
@@ -40,8 +44,17 @@ exports.updateProfile = async (req, res) => {
       location,
       mapVisibility,
       auraType,
-      romanticIntent
+      romanticIntent,
+      profileCompleted
     } = req.body;
+
+    // Allow setting identity fields during initial profile setup
+    if (!user.profileCompleted) {
+      if (firstName !== undefined) user.firstName = firstName;
+      if (lastName !== undefined) user.lastName = lastName;
+      if (age !== undefined) user.age = age;
+      if (gender !== undefined) user.gender = gender;
+    }
 
     if (nickname) user.nickname = SecurityService.filterText(nickname);
     if (country !== undefined) user.country = country;
@@ -57,7 +70,8 @@ exports.updateProfile = async (req, res) => {
     if (profilePhotos) user.profilePhotos = profilePhotos;
     if (auraType) user.auraType = auraType;
     if (romanticIntent) user.romanticIntent = romanticIntent;
-    if (location) {
+    if (profileCompleted === true) user.profileCompleted = true;
+    if (location && Array.isArray(location.coordinates) && location.coordinates.length === 2) {
       user.location = location; // { type: 'Point', coordinates: [lng, lat] }
       // Update Precision QuadTree in real-time
       SpatialService.insertUser(user._id, location.coordinates[0], location.coordinates[1], { firstName: user.firstName, age: user.age });

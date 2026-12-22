@@ -58,20 +58,24 @@ exports.calculateAuraChemistry = (currentUser, targetUser) => {
     const factors = [];
 
     // 1. Romantic Intent Alignment (Core Connection - Weight: 0.40)
-    if (currentUser.romanticIntent === targetUser.romanticIntent) {
-        score += 0.40;
-        factors.push(`Both seeking ${currentUser.romanticIntent.toLowerCase()}`);
-    } else {
-        // Partial compatibility mapping could exist here, defaulting to +0.10 for any spark
-        score += 0.10;
+    if (currentUser.romanticIntent && targetUser.romanticIntent) {
+        if (currentUser.romanticIntent === targetUser.romanticIntent) {
+            score += 0.40;
+            factors.push(`Both seeking ${currentUser.romanticIntent.toLowerCase()}`);
+        } else {
+            // Partial compatibility mapping could exist here, defaulting to +0.10 for any spark
+            score += 0.10;
+        }
     }
 
     // 2. Aura Compatibility (Vibe Check - Weight: 0.20)
-    if (currentUser.auraType === targetUser.auraType) {
-        score += 0.20;
-        factors.push(`Matching ${currentUser.auraType} Energy`);
-    } else if (currentUser.auraType && targetUser.auraType) {
-        score += 0.10; // Complementary auras
+    if (currentUser.auraType && targetUser.auraType) {
+        if (currentUser.auraType === targetUser.auraType) {
+            score += 0.20;
+            factors.push(`Matching ${currentUser.auraType} Energy`);
+        } else {
+            score += 0.10; // Complementary auras
+        }
     }
 
     // 3. Interest Similarity (Jaccard - Weight: 0.25)
@@ -123,4 +127,92 @@ exports.rankProfiles = (currentUser, profilePool) => {
             matchFactors: factors
         };
     }).sort((a, b) => b.auraChemistry - a.auraChemistry); // Sort by highest Aura Chemistry
+};
+
+/**
+ * Blind Date Matching Algorithm
+ * Matches opposite genders based on detailed questionnaire and availability.
+ */
+exports.calculateBlindDateSimilarity = (user1Answers = {}, user2Answers = {}) => {
+    let score = 0;
+    let totalFields = 0;
+
+    const compareStrings = (s1, s2) => {
+        if (!s1 || !s2) return 0;
+        return cosineSimilarity(s1, s2);
+    };
+
+    const compareArrays = (a1, a2) => {
+        if (!a1 || !a2) return 0;
+        return jaccardSimilarity(a1, a2);
+    };
+
+    // Text-based fields
+    const textFields = ['thoughts', 'styles', 'thinking', 'behaviour', 'ideas', 'fantasies', 'otherFavourites'];
+    textFields.forEach(field => {
+        score += compareStrings(user1Answers[field], user2Answers[field]);
+        totalFields++;
+    });
+
+    // Array-based fields
+    const arrayFields = ['interests', 'likes', 'dislikes', 'favouriteLocations', 'favouriteFood', 'cultures'];
+    arrayFields.forEach(field => {
+        score += compareArrays(user1Answers[field], user2Answers[field]);
+        totalFields++;
+    });
+
+    return score / totalFields;
+};
+
+/**
+ * Finds overlapping time slots between two users.
+ */
+exports.findOverlap = (availability1 = [], availability2 = []) => {
+    const overlaps = [];
+    availability1.forEach(slot1 => {
+        availability2.forEach(slot2 => {
+            const start = new Date(Math.max(new Date(slot1.start), new Date(slot2.start)));
+            const end = new Date(Math.min(new Date(slot1.end), new Date(slot2.end)));
+            
+            // If overlap is at least 30 minutes
+            if (end - start >= 30 * 60 * 1000) {
+                overlaps.push({ start, end });
+            }
+        });
+    });
+    return overlaps;
+};
+
+/**
+ * Generates a mock meeting location based on midpoint coordinates.
+ */
+exports.generateMeetingLocation = (user1Coords, user2Coords, preferredTypes = []) => {
+    const midLat = (user1Coords[1] + user2Coords[1]) / 2;
+    const midLng = (user1Coords[0] + user2Coords[0]) / 2;
+
+    const type = preferredTypes.length > 0 
+        ? preferredTypes[Math.floor(Math.random() * preferredTypes.length)]
+        : 'Cafe';
+
+    const names = {
+        'Cafe': ['Brew & Bloom', 'Aura Beans', 'Flame Roast', 'Campus Caffeine'],
+        'Mall': ['Elite Plaza', 'Radiant Square', 'Central Aura', 'Rose Galleria'],
+        'Park': ['Violet Gardens', 'Midnight Meadows', 'Rosewood Park', 'Aura Green'],
+        'Restaurant': ['The Flame Grill', 'Purple Palate', 'Luxe Bistro', 'Midnight Diner'],
+        'Library': ['The Quiet Flame', 'Knowledge Aura', 'Elite Archives', 'Campus Study'],
+        'Campus Spot': ['The Meeting Flame', 'Soulmate Square', 'Student Aura', 'Branch Point']
+    };
+
+    const typeNames = names[type] || names['Cafe'];
+    const selectedName = typeNames[Math.floor(Math.random() * typeNames.length)];
+
+    return {
+        name: selectedName,
+        address: `${selectedName} near Midpoint`,
+        coordinates: {
+            type: 'Point',
+            coordinates: [midLng, midLat]
+        },
+        placeType: type
+    };
 };

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const recordingController = require('../controllers/recordingController');
-const auth = require('../middleware/auth');
+const { protect: auth } = require('../middleware/authMiddleware');
 
 router.get('/community/:id', auth, recordingController.getCommunityRecordings);
 router.post('/', auth, recordingController.startRecording);

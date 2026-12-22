@@ -3,24 +3,24 @@ import {
   View, 
   Text, 
   StyleSheet, 
-  ActivityIndicator, 
   KeyboardAvoidingView, 
   Platform, 
   Alert, 
-  ImageBackground, 
-  Dimensions, 
-  TouchableOpacity, 
-  Animated 
+  TouchableOpacity,
+  ScrollView
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { MotiView, MotiText } from 'moti';
 import useAuthStore from '../../store/authStore';
-import { COLORS, SPACING, SIZES, TYPOGRAPHY, SHADOWS } from '../../theme/designSystem';
-import GlassCard from '../../components/ui/GlassCard';
-import VibrantButton from '../../components/ui/VibrantButton';
+import { COLORS, SPACING, SIZES, TYPOGRAPHY, ANIMATION } from '../../theme/designSystem';
+import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
+import PremiumButton from '../../components/ui/PremiumButton';
 import PremiumInput from '../../components/ui/PremiumInput';
+import ParticleBackground from '../../components/ui/ParticleBackground';
+import FluidBackground from '../../components/ui/FluidBackground';
+import PulseRing from '../../components/ui/PulseRing';
+import RoyalBadge from '../../components/ui/RoyalBadge';
+import SoundService from '../../services/SoundService';
 import Icon from 'react-native-vector-icons/Ionicons';
-
-const { width, height } = Dimensions.get('window');
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
@@ -36,25 +36,6 @@ export default function LoginScreen({ navigation }) {
   const [localError, setLocalError] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
 
-  // Animation values
-  const fadeAnim = useState(new Animated.Value(0))[0];
-  const slideAnim = useState(new Animated.Value(50))[0];
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 800,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 800,
-        useNativeDriver: true,
-      })
-    ]).start();
-  }, []);
-
   useEffect(() => {
     let interval;
     if (resendTimer > 0) {
@@ -66,6 +47,7 @@ export default function LoginScreen({ navigation }) {
   }, [resendTimer]);
 
   const handleRequestOTP = async () => {
+    SoundService.playTap();
     setLocalError('');
     if (!email) {
       setLocalError('Please enter your university email.');
@@ -79,7 +61,7 @@ export default function LoginScreen({ navigation }) {
     }
 
     if (!isLogin && (!firstName || !lastName || !nickname)) {
-      setLocalError('Please fill in your name and nickname.');
+      setLocalError('Please fill in your name and username.');
       return;
     }
 
@@ -87,22 +69,26 @@ export default function LoginScreen({ navigation }) {
     if (success) {
       setOtpSent(true);
       setResendTimer(30);
-      Alert.alert('Success', 'OTP has been sent to your email.');
+      SoundService.playMatch();
+      Alert.alert('Success', 'Verification code sent to your email.');
     }
   };
 
   const handleResendOTP = async () => {
+    SoundService.playTap();
     if (resendTimer > 0) return;
     const { success } = await resendOTP(email, isLogin);
     if (success) {
       setResendTimer(30);
-      Alert.alert('Success', 'A new OTP has been sent.');
+      SoundService.playMatch();
+      Alert.alert('Success', 'A new verification code has been sent.');
     }
   };
 
   const handleVerifyOTP = async () => {
+    SoundService.playTap();
     if (!otp) {
-        setLocalError('Please enter the 6-digit OTP.');
+        setLocalError('Please enter the 6-digit code.');
         return;
     }
     
@@ -112,40 +98,64 @@ export default function LoginScreen({ navigation }) {
 
     const success = await verifyOTP(email, otp, isLogin, signupData);
     if (success) {
-       // Authenticated
+      SoundService.playCrushh();
     }
   };
 
   return (
-    <ImageBackground 
-      source={require('../../../assets/premium_bg.png')} 
-      style={styles.background}
-      resizeMode="cover"
-    >
-      <LinearGradient
-        colors={['rgba(255,255,255,0.1)', 'rgba(0,0,0,0.8)']}
-        style={styles.gradient}
-      >
-        <KeyboardAvoidingView 
-          style={styles.container} 
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
-          <Animated.View style={[styles.content, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-            <View style={styles.header}>
-              <View style={styles.logoContainer}>
-                <Icon name="flame" size={40} color={COLORS.white} />
-              </View>
-              <Text style={styles.title}>Flayra</Text>
-              <Text style={styles.subtitle}>Enter the Campus Aura</Text>
-            </View>
+    <FluidBackground variant="flame">
+      <ParticleBackground />
 
-            <GlassCard style={styles.card} intensity={40} tint="dark">
-              <Text style={styles.formTitle}>
-                {otpSent ? 'Verification' : (isLogin ? 'Welcome Back' : 'Join Flayra')}
-              </Text>
+      <KeyboardAvoidingView 
+        style={styles.keyboardView} 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView 
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.content}>
+            
+            {/* Header / Branding */}
+            <MotiView 
+              from={{ opacity: 0, scale: 0.9, translateY: -20 }}
+              animate={{ opacity: 1, scale: 1, translateY: 0 }}
+              transition={{ ...ANIMATION.spring.royal, delay: 100 }}
+              style={styles.header}
+            >
+              <PulseRing size={84} color={COLORS.primary} duration={2500}>
+                <View style={styles.logoInner}>
+                  <Icon name="flame" size={42} color={COLORS.primary} />
+                </View>
+              </PulseRing>
+
+              <Text style={styles.title}>FLAYRA</Text>
+              <Text style={styles.subtitle}>VERIFIED CAMPUS SOCIETY</Text>
+            </MotiView>
+
+            {/* Main Auth Form Card */}
+            <AnimatedGlassCard style={styles.card} delay={250} intensity={60} glow="rose">
+              <RoyalBadge 
+                title="VERIFIED STUDENTS ONLY" 
+                icon="shield-checkmark" 
+                variant="rose" 
+                size="small" 
+                style={{ alignSelf: 'center', marginBottom: SPACING.md }} 
+              />
+              
+              <MotiText 
+                key={otpSent ? 'verification' : (isLogin ? 'welcome' : 'join')}
+                from={{ opacity: 0, translateY: -8 }}
+                animate={{ opacity: 1, translateY: 0 }}
+                transition={ANIMATION.spring.royal}
+                style={styles.formTitle}
+              >
+                {otpSent ? 'Verification Code' : (isLogin ? 'Welcome Back' : 'Create Your Account')}
+              </MotiText>
               
               {!otpSent ? (
-                <>
+                <View style={styles.formSection}>
                   <PremiumInput
                     label="University Email"
                     icon="mail-outline"
@@ -157,38 +167,49 @@ export default function LoginScreen({ navigation }) {
                   />
 
                   {!isLogin && (
-                    <View style={styles.row}>
-                      <View style={{ flex: 1, marginRight: 10 }}>
-                        <PremiumInput
-                          label="First Name"
-                          placeholder="John"
-                          value={firstName}
-                          onChangeText={setFirstName}
-                        />
+                    <MotiView 
+                      from={{ opacity: 0, translateY: 10 }}
+                      animate={{ opacity: 1, translateY: 0 }}
+                      transition={ANIMATION.spring.fluid}
+                      style={styles.signupFields}
+                    >
+                      <View style={styles.row}>
+                        <View style={styles.halfInput}>
+                          <PremiumInput
+                            label="First Name"
+                            placeholder="John"
+                            value={firstName}
+                            onChangeText={setFirstName}
+                          />
+                        </View>
+                        <View style={styles.halfInput}>
+                          <PremiumInput
+                            label="Last Name"
+                            placeholder="Doe"
+                            value={lastName}
+                            onChangeText={setLastName}
+                          />
+                        </View>
                       </View>
-                      <View style={{ flex: 1 }}>
-                        <PremiumInput
-                          label="Last Name"
-                          placeholder="Doe"
-                          value={lastName}
-                          onChangeText={setLastName}
-                        />
-                      </View>
-                    </View>
+                      
+                      <PremiumInput
+                        label="Username"
+                        icon="at-outline"
+                        placeholder="johndoe123"
+                        value={nickname}
+                        onChangeText={setNickname}
+                      />
+                    </MotiView>
                   )}
-                  
-                  {!isLogin && (
-                    <PremiumInput
-                      label="Username"
-                      icon="at-outline"
-                      placeholder="johndoe123"
-                      value={nickname}
-                      onChangeText={setNickname}
-                    />
-                  )}
-                </>
+                </View>
               ) : (
-                <View style={styles.otpSection}>
+                <MotiView 
+                  key="otp-fields"
+                  from={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={ANIMATION.spring.fluid}
+                  style={styles.otpSection}
+                >
                   <Text style={styles.otpInstruction}>Enter the 6-digit code sent to {email}</Text>
                   <PremiumInput
                     icon="lock-closed-outline"
@@ -199,32 +220,45 @@ export default function LoginScreen({ navigation }) {
                     onChangeText={setOtp}
                     style={styles.otpInput}
                   />
-                </View>
+                </MotiView>
               )}
 
               {(error || localError) ? (
-                <Text style={styles.errorText}>{error || localError}</Text>
+                <MotiText 
+                  from={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  style={styles.errorText}
+                >
+                  {error || localError}
+                </MotiText>
               ) : null}
 
-              <VibrantButton 
-                title={otpSent ? 'Verify & Continue' : (isLogin ? 'Sign In' : 'Create Account')}
+              <PremiumButton 
+                title={isLoading ? 'Please wait...' : (otpSent ? 'Verify Code' : (isLogin ? 'Sign In' : 'Create Account'))}
                 onPress={otpSent ? handleVerifyOTP : handleRequestOTP}
-                loading={isLoading}
                 style={styles.mainButton}
+                variant="rose"
               />
               
               {!otpSent ? (
-                <TouchableOpacity onPress={() => setIsLogin(!isLogin)} style={styles.toggleButton}>
+                <TouchableOpacity 
+                  onPress={() => {
+                    SoundService.playTap();
+                    setIsLogin(!isLogin);
+                    setLocalError('');
+                  }} 
+                  style={styles.toggleButton}
+                >
                     <Text style={styles.toggleText}>
-                      {isLogin ? "Don't have an account? " : "Already verified? "}
+                      {isLogin ? "New to Flayra? " : "Already registered? "}
                       <Text style={styles.toggleTextBold}>
-                        {isLogin ? "Sign Up" : "Sign In"}
+                        {isLogin ? "Create Account" : "Sign In"}
                       </Text>
                     </Text>
                 </TouchableOpacity>
               ) : (
                 <View style={styles.resendContainer}>
-                  <TouchableOpacity onPress={() => setOtpSent(false)} style={styles.smallToggle}>
+                  <TouchableOpacity onPress={() => { SoundService.playTap(); setOtpSent(false); }} style={styles.smallToggle}>
                     <Text style={styles.smallToggleText}>Change Email</Text>
                   </TouchableOpacity>
                   
@@ -234,45 +268,112 @@ export default function LoginScreen({ navigation }) {
                     style={[styles.smallToggle, resendTimer > 0 && { opacity: 0.5 }]}
                   >
                     <Text style={styles.smallToggleText}>
-                      {resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend Code"}
+                      {resendTimer > 0 ? `Resend Code in ${resendTimer}s` : "Resend Code"}
                     </Text>
                   </TouchableOpacity>
                 </View>
               )}
-            </GlassCard>
+            </AnimatedGlassCard>
             
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>Secure • Encrypted • Campus Only</Text>
-            </View>
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </LinearGradient>
-    </ImageBackground>
+            {/* Footer */}
+            <MotiView 
+              from={{ opacity: 0, translateY: 15 }}
+              animate={{ opacity: 1, translateY: 0 }}
+              transition={{ ...ANIMATION.spring.royal, delay: 500 }}
+              style={styles.footer}
+            >
+              <Text style={styles.footerText}>🔒 Encrypted • University Verified • Flayra Club</Text>
+            </MotiView>
+            
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </FluidBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  background: { flex: 1, width: width, height: height },
-  gradient: { flex: 1 },
-  container: { flex: 1 },
-  content: { flex: 1, justifyContent: 'center', padding: 20 },
-  header: { alignItems: 'center', marginBottom: 30 },
-  logoContainer: { width: 80, height: 80, borderRadius: 28, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center', marginBottom: 15, ...SHADOWS.heavy },
-  title: { fontSize: 48, fontWeight: '900', color: COLORS.white, letterSpacing: 2, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 10 },
-  subtitle: { fontSize: 16, color: 'rgba(255,255,255,0.85)', fontWeight: '700', marginTop: 5, letterSpacing: 0.5 },
-  card: { width: '100%', padding: 25 },
-  formTitle: { fontSize: 26, fontWeight: '800', color: COLORS.white, marginBottom: 25, textAlign: 'center' },
-  row: { flexDirection: 'row' },
-  errorText: { color: COLORS.primaryLight, fontSize: 14, marginBottom: 15, textAlign: 'center', fontWeight: '600' },
-  mainButton: { marginTop: 10 },
-  toggleButton: { marginTop: 25, alignItems: 'center' },
-  toggleText: { color: 'rgba(255,255,255,0.7)', fontSize: 15 },
-  toggleTextBold: { color: COLORS.white, fontWeight: '800' },
-  otpSection: { alignItems: 'center' },
-  otpInstruction: { color: 'rgba(255,255,255,0.7)', textAlign: 'center', marginBottom: 20, fontSize: 14 },
-  resendContainer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 25 },
-  smallToggle: { padding: 5 },
-  smallToggleText: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
-  footer: { position: 'absolute', bottom: 40, width: width, alignItems: 'center' },
-  footerText: { color: 'rgba(255,255,255,0.4)', fontSize: 12, fontWeight: '600', letterSpacing: 1, textTransform: 'uppercase' }
+  keyboardView: { flex: 1 },
+  scrollContent: { 
+    flexGrow: 1, 
+    justifyContent: 'center', 
+    paddingVertical: SPACING.xl 
+  },
+  content: { 
+    width: '100%',
+    paddingHorizontal: SPACING.lg,
+    alignItems: 'center',
+    ...Platform.select({
+      web: {
+        maxWidth: 460,
+        alignSelf: 'center',
+      }
+    })
+  },
+  header: { alignItems: 'center', marginBottom: SPACING.lg },
+  logoInner: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(255, 42, 94, 0.12)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 42, 94, 0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  title: { 
+    ...TYPOGRAPHY.h1,
+    fontSize: 34,
+    fontWeight: '900',
+    letterSpacing: 4,
+    marginTop: SPACING.md,
+    color: COLORS.white,
+    textShadowColor: 'rgba(255, 42, 94, 0.5)', 
+    textShadowOffset: { width: 0, height: 4 }, 
+    textShadowRadius: 20 
+  },
+  subtitle: { 
+    ...TYPOGRAPHY.label, 
+    marginTop: SPACING.xs,
+    color: COLORS.primaryLight,
+    fontSize: 11,
+    letterSpacing: 3,
+  },
+  card: { width: '100%', padding: SPACING.xl },
+  formTitle: { 
+    ...TYPOGRAPHY.h2,
+    marginBottom: SPACING.lg, 
+    textAlign: 'center',
+    color: COLORS.white,
+    letterSpacing: 0.3,
+  },
+  formSection: { width: '100%' },
+  signupFields: { width: '100%', marginTop: SPACING.xs },
+  row: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  halfInput: {
+    width: '48%',
+  },
+  errorText: { 
+    color: COLORS.error, 
+    ...TYPOGRAPHY.bodySmall,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.sm, 
+    textAlign: 'center',
+  },
+  mainButton: { marginTop: SPACING.md },
+  toggleButton: { marginTop: SPACING.lg, alignItems: 'center', padding: SPACING.xs },
+  toggleText: { color: COLORS.textSecondary, ...TYPOGRAPHY.bodySmall },
+  toggleTextBold: { color: COLORS.primaryLight, fontWeight: '800' },
+  otpSection: { alignItems: 'center', width: '100%' },
+  otpInstruction: { color: COLORS.textSecondary, textAlign: 'center', marginBottom: SPACING.md, ...TYPOGRAPHY.bodySmall },
+  otpInput: { letterSpacing: 4, textAlign: 'center' },
+  resendContainer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: SPACING.lg },
+  smallToggle: { padding: SPACING.xs },
+  smallToggleText: { color: COLORS.primaryLight, ...TYPOGRAPHY.bodySmall, fontWeight: '700' },
+  footer: { marginTop: SPACING.xl, alignItems: 'center' },
+  footerText: { color: COLORS.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 1 }
 });

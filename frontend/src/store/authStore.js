@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import api from '../config/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import socketService from '../services/socketService';
 
 const useAuthStore = create((set, get) => ({
   user: null, 
@@ -16,6 +17,7 @@ const useAuthStore = create((set, get) => ({
       if (token) {
         // Fetch fresh user profile
         const { data } = await api.get('/user/profile');
+        socketService.connect();
         set({ 
           user: data, 
           isAuthenticated: true, 
@@ -60,6 +62,7 @@ const useAuthStore = create((set, get) => ({
         const { data } = await api.post(endpoint, payload);
         
         await AsyncStorage.setItem('token', data.token);
+        socketService.connect();
         set({ 
           user: data.user, 
           isAuthenticated: true,
@@ -74,6 +77,7 @@ const useAuthStore = create((set, get) => ({
   },
 
   logout: async () => {
+    socketService.disconnect();
     await AsyncStorage.removeItem('token');
     set({ user: null, isAuthenticated: false });
   },

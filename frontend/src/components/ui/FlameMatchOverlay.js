@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Dimensions, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, TouchableOpacity, Image, Platform } from 'react-native';
 import Animated, { 
   useAnimatedStyle, 
   useSharedValue, 
@@ -13,7 +13,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Audio } from 'expo-av';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { COLORS, SHADOWS, TYPOGRAPHY } from '../../theme/designSystem';
+import { COLORS, SHADOWS } from '../../theme/designSystem';
+import { DEFAULT_AVATAR } from '../../config/constants';
 
 const { width, height } = Dimensions.get('window');
 
@@ -58,7 +59,7 @@ export default function FlameMatchOverlay({ currentUser, matchedUser, onClose, o
       // Assuming you have a gentle 'spark/chime' sound in assets. 
       // Fallback logic if it fails is handled by catch.
       const { sound: sparkSound } = await Audio.Sound.createAsync(
-        require('../../../assets/placeholder_vibe.mp3') // TODO: Replace with real spark.mp3
+        require('../../../assets/placeholder_vibe.mp3') // Bundled silent fallback audio
       );
       setSound(sparkSound);
       await sparkSound.playAsync();
@@ -92,54 +93,62 @@ export default function FlameMatchOverlay({ currentUser, matchedUser, onClose, o
 
   return (
     <Animated.View style={[styles.container, { opacity }]}>
-      <BlurView intensity={100} tint="dark" style={StyleSheet.absoluteFill}>
+      <BlurView intensity={Platform.OS === 'ios' ? 90 : 100} tint="dark" style={StyleSheet.absoluteFill}>
         <LinearGradient 
-          colors={['rgba(225, 29, 72, 0.2)', 'rgba(88, 28, 135, 0.6)']} 
+          colors={['rgba(255, 42, 94, 0.25)', 'rgba(7, 7, 9, 0.92)', 'rgba(212, 175, 55, 0.22)']} 
           style={StyleSheet.absoluteFill} 
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
         />
         
         <View style={styles.content}>
           <Animated.View style={[styles.avatarsContainer, popStyle]}>
              <Animated.View style={[styles.avatarWrapper, styles.leftWrapper, leftAvatarStyle]}>
-                <View style={[styles.auraRing, { borderColor: '#fb7185' }]} />
+                <View style={[styles.auraRing, { borderColor: COLORS.rose, ...SHADOWS.glowRose }]} />
                 <Image 
-                  source={{ uri: currentUser?.profilePhotos?.[0] || 'https://via.placeholder.com/100' }} 
-                  style={styles.avatar} 
+                  source={currentUser?.profilePhotos?.[0] ? { uri: currentUser.profilePhotos[0] } : DEFAULT_AVATAR} 
+                  style={[styles.avatar, { borderColor: COLORS.rose }]} 
                 />
              </Animated.View>
 
              <Animated.View style={[styles.avatarWrapper, styles.rightWrapper, rightAvatarStyle]}>
-                <View style={[styles.auraRing, { borderColor: '#fbbf24' }]} />
+                <View style={[styles.auraRing, { borderColor: COLORS.gold, ...SHADOWS.glowGold }]} />
                 <Image 
-                  source={{ uri: matchedUser?.profilePhotos?.[0] || 'https://via.placeholder.com/100' }} 
-                  style={styles.avatar} 
+                  source={matchedUser?.profilePhotos?.[0] ? { uri: matchedUser.profilePhotos[0] } : DEFAULT_AVATAR} 
+                  style={[styles.avatar, { borderColor: COLORS.gold }]} 
                 />
              </Animated.View>
              
-             {/* The Heart/Spark Icon in the middle */}
+             {/* The Crown/Flame in the middle */}
              <View style={styles.sparkCenter}>
-                <Icon name="heart" size={40} color={COLORS.primary} />
+                <LinearGradient
+                  colors={[COLORS.goldLight, COLORS.gold, COLORS.goldDark]}
+                  style={StyleSheet.absoluteFill}
+                  borderRadius={32}
+                />
+                <Icon name="flame" size={32} color="#070709" />
              </View>
           </Animated.View>
 
           <Animated.View style={[styles.textContainer, textStyle]}>
-            <Text style={styles.matchTitle}>Aura Spark!</Text>
-            <Text style={styles.matchSubtitle}>You and {matchedUser?.firstName} share a connection.</Text>
+            <Text style={styles.royalLabel}>MUTUAL PRESTIGE</Text>
+            <Text style={styles.matchTitle}>Royal Spark!</Text>
+            <Text style={styles.matchSubtitle}>A mutual connection between you and {matchedUser?.firstName} has ignited the court.</Text>
             
             <View style={styles.actions}>
                <TouchableOpacity 
-                 activeOpacity={0.8} 
+                 activeOpacity={0.85} 
                  style={styles.messageBtn}
                  onPress={onMessageFlow}
                >
-                  <LinearGradient colors={[COLORS.primary, COLORS.primaryDark]} style={styles.btnGradient}>
-                     <Icon name="flash" size={20} color={COLORS.white} style={{marginRight: 8}} />
-                     <Text style={styles.btnText}>Send a Love Note</Text>
+                  <LinearGradient colors={[COLORS.goldLight, COLORS.gold, COLORS.goldDark]} style={styles.btnGradient}>
+                     <Icon name="sparkles" size={20} color="#070709" style={{marginRight: 8}} />
+                     <Text style={styles.btnText}>Enter Private Salon</Text>
                   </LinearGradient>
                </TouchableOpacity>
 
                <TouchableOpacity activeOpacity={0.6} style={styles.keepSwipingBtn} onPress={handleClose}>
-                  <Text style={styles.keepSwipingText}>Keep Discovering</Text>
+                  <Text style={styles.keepSwipingText}>Return to Court</Text>
                </TouchableOpacity>
             </View>
           </Animated.View>
@@ -158,7 +167,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20
+    padding: 24
   },
   avatarsContainer: {
     flexDirection: 'row',
@@ -175,68 +184,80 @@ const styles = StyleSheet.create({
     borderRadius: 60,
     justifyContent: 'center',
     alignItems: 'center',
-    ...SHADOWS.heavy
   },
   leftWrapper: { zIndex: 1 },
   rightWrapper: { zIndex: 2 },
   auraRing: {
     position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    borderWidth: 4,
-    opacity: 0.8
+    width: 136,
+    height: 136,
+    borderRadius: 68,
+    borderWidth: 3,
+    opacity: 0.9
   },
   avatar: {
     width: 120,
     height: 120,
     borderRadius: 60,
-    borderWidth: 4,
-    borderColor: COLORS.white
+    borderWidth: 3,
   },
   sparkCenter: {
     position: 'absolute',
     zIndex: 3,
-    backgroundColor: COLORS.white,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     justifyContent: 'center',
     alignItems: 'center',
-    ...SHADOWS.heavy
+    borderWidth: 2,
+    borderColor: '#070709',
+    ...SHADOWS.glowGold
   },
   textContainer: {
-    marginTop: 60,
+    marginTop: 50,
     alignItems: 'center',
     width: '100%'
   },
+  royalLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    color: COLORS.gold,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+  },
   matchTitle: {
-    fontSize: 48,
+    fontSize: 42,
     fontWeight: '900',
     color: COLORS.white,
-    textShadowColor: 'rgba(225, 29, 72, 0.8)',
+    textShadowColor: 'rgba(212, 175, 55, 0.6)',
     textShadowOffset: { width: 0, height: 4 },
-    textShadowRadius: 10,
-    marginBottom: 10,
-    letterSpacing: -1
+    textShadowRadius: 18,
+    marginBottom: 8,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   matchSubtitle: {
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.9)',
-    fontWeight: '600',
+    fontSize: 15,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
     textAlign: 'center',
-    marginBottom: 40
+    marginBottom: 36,
+    lineHeight: 22,
+    maxWidth: 320,
   },
   actions: {
     width: '100%',
     alignItems: 'center',
-    gap: 20
+    gap: 16
   },
   messageBtn: {
-    width: '80%',
-    borderRadius: 30,
+    width: '84%',
+    borderRadius: 32,
     overflow: 'hidden',
-    ...SHADOWS.medium
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+    ...SHADOWS.glowGold
   },
   btnGradient: {
     flexDirection: 'row',
@@ -245,20 +266,20 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   btnText: {
-    color: COLORS.white,
-    fontSize: 18,
+    color: '#070709',
+    fontSize: 17,
     fontWeight: '900',
-    letterSpacing: 0.5
+    letterSpacing: 0.8,
   },
   keepSwipingBtn: {
-    paddingVertical: 15,
-    paddingHorizontal: 30
+    paddingVertical: 14,
+    paddingHorizontal: 28
   },
   keepSwipingText: {
-    color: 'rgba(255,255,255,0.7)',
+    color: COLORS.goldMuted,
     fontWeight: '800',
-    fontSize: 15,
+    fontSize: 13,
     textTransform: 'uppercase',
-    letterSpacing: 1
+    letterSpacing: 1.5
   }
 });

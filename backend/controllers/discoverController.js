@@ -9,6 +9,9 @@ exports.getDiscoverUsers = async (req, res) => {
   try {
     const currentUserId = req.user._id;
     const currentUser = await User.findById(currentUserId);
+    if (!currentUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
 
     // 1. Probabilistic Exclusion via Bloom Filter (Near-Zero Latency)
     // We already have a list of all IDs the user has swiped on in memory (effectively)
@@ -19,7 +22,7 @@ exports.getDiscoverUsers = async (req, res) => {
     const swipedIds = previousSwipes.map(s => s.swipedOnId);
     swipedIds.push(currentUserId); // Exclude self
 
-    const { mode, genderPref, minAge, maxAge } = req.query;
+    const { mode, genderPref, minAge, maxAge, intent } = req.query;
 
     let query = {
       _id: { $nin: swipedIds }
@@ -34,6 +37,10 @@ exports.getDiscoverUsers = async (req, res) => {
       query.gender = genderPref;
     }
 
+    if (intent) {
+      query.romanticIntent = intent;
+    }
+
     if (minAge || maxAge) {
       query.age = {};
       if (minAge) query.age.$gte = parseInt(minAge);
@@ -41,7 +48,7 @@ exports.getDiscoverUsers = async (req, res) => {
     }
 
     // 1. Check Personal Discover Cache First (TTL: 5m)
-    const cacheKey = `discover_pool_${currentUserId}`;
+    const cacheKey = `discover_pool_${currentUserId}_${mode || 'all'}_${genderPref || 'all'}_${intent || 'all'}_${minAge || ''}_${maxAge || ''}`;
     let pool = CacheService.get(cacheKey);
 
     if (!pool) {
@@ -50,7 +57,7 @@ exports.getDiscoverUsers = async (req, res) => {
         pool = await User.find(query)
           .sort({ globalScore: -1 })
           .limit(100)
-          .select('nickname firstName age gender university branch interests hobbies profilePhotos bio hometown globalScore academicYear');
+          .select('nickname firstName age gender university branch interests hobbies profilePhotos bio hometown globalScore academicYear romanticIntent auraType');
         
         // Store in cache for 5 minutes
         CacheService.set(cacheKey, pool, 300);

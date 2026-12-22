@@ -5,15 +5,16 @@ const ReelDiscoveryService = require('../services/ReelDiscoveryService');
 
 exports.uploadReel = async (req, res) => {
   try {
-    if (!req.file) {
-      return res.status(400).json({ error: 'No video file provided' });
-    }
+    const { caption, videoUrl: bodyVideoUrl } = req.body;
+    const videoUrl = req.file ? req.file.path : bodyVideoUrl;
 
-    const { caption } = req.body;
+    if (!videoUrl) {
+      return res.status(400).json({ error: 'No video file or videoUrl provided' });
+    }
     
     const newReel = new Reel({
       userId: req.user._id,
-      videoUrl: req.file.path, // Cloudinary URL
+      videoUrl,
       caption: caption ? SecurityService.filterText(caption) : ''
     });
 

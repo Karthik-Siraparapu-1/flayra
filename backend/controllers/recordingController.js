@@ -20,7 +20,7 @@ exports.getCommunityRecordings = async (req, res) => {
 // Start a recording (Metadata entry)
 exports.startRecording = async (req, res) => {
   try {
-    const { communityId, title, speakers, isLive } = req.body;
+    const { communityId, title, speakers } = req.body;
     const hostId = req.user.id || req.user._id;
 
     const newRecording = new Recording({

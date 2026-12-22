@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Switch, TouchableOpacity, Alert, Image, Platform } from 'react-native';
 import { MapViewMock as MapView, MarkerMock as Marker, CircleMock as Circle } from '../../mocks/WebMocks';
 import * as Location from 'expo-location';
+import { MotiView } from 'moti';
 import api from '../../config/api';
 import useAuthStore from '../../store/authStore';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { COLORS, SHADOWS, TYPOGRAPHY } from '../../theme/designSystem';
-import GlassCard from '../../components/ui/GlassCard';
-import { LinearGradient } from 'expo-linear-gradient';
+import { COLORS, SHADOWS, TYPOGRAPHY, SPACING, SIZES, ANIMATION } from '../../theme/designSystem';
+import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
+import FluidBackground from '../../components/ui/FluidBackground';
+import { DEFAULT_AVATAR } from '../../config/constants';
 
 function getDistanceFromLatLonInM(lat1, lon1, lat2, lon2) {
   let R = 6371000; 
@@ -19,6 +21,28 @@ function getDistanceFromLatLonInM(lat1, lon1, lat2, lon2) {
 }
 
 function deg2rad(deg) { return deg * (Math.PI/180); }
+
+// Standard Dark Mode Map Style
+const darkMapStyle = [
+  { elementType: "geometry", stylers: [{ color: "#0F0F13" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#0F0F13" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#A1A1AA" }] },
+  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#FF7391" }] },
+  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#A1A1AA" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#1C1C24" }] },
+  { featureType: "poi.park", elementType: "labels.text.fill", stylers: [{ color: "#A1A1AA" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2E2E38" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#1C1C24" }] },
+  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#52525B" }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#FF2A55" }] },
+  { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#0F0F13" }] },
+  { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: "#FFFFFF" }] },
+  { featureType: "transit", elementType: "geometry", stylers: [{ color: "#2E2E38" }] },
+  { featureType: "transit.station", elementType: "labels.text.fill", stylers: [{ color: "#FF2A55" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#000000" }] },
+  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#A1A1AA" }] },
+  { featureType: "water", elementType: "labels.text.stroke", stylers: [{ color: "#0F0F13" }] }
+];
 
 export default function MapScreen() {
   const { user, updateUser } = useAuthStore();
@@ -122,10 +146,12 @@ export default function MapScreen() {
 
   if (!location) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Calibrating GPS...</Text>
-      </View>
+      <FluidBackground variant="dark">
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={styles.loadingText}>Calibrating Radar...</Text>
+        </View>
+      </FluidBackground>
     );
   }
 
@@ -133,6 +159,7 @@ export default function MapScreen() {
     <View style={styles.container}>
       <MapView 
         style={styles.map}
+        customMapStyle={darkMapStyle}
         initialRegion={{
           latitude: location.latitude,
           longitude: location.longitude,
@@ -145,6 +172,12 @@ export default function MapScreen() {
           <>
             <Marker coordinate={{ latitude: location.latitude, longitude: location.longitude }} title="You" zIndex={2}>
               <View style={styles.myMarkerContainer}>
+                <MotiView 
+                  from={{ scale: 0.5, opacity: 1 }}
+                  animate={{ scale: 2, opacity: 0 }}
+                  transition={{ loop: true, type: 'timing', duration: 2000 }}
+                  style={[styles.myMarkerInner, { position: 'absolute' }]} 
+                />
                 <View style={styles.myMarkerInner} />
               </View>
             </Marker>
@@ -152,8 +185,8 @@ export default function MapScreen() {
               center={{ latitude: location.latitude, longitude: location.longitude }}
               radius={100}
               strokeWidth={1}
-              strokeColor="rgba(220, 38, 38, 0.5)"
-              fillColor="rgba(220, 38, 38, 0.15)"
+              strokeColor="rgba(255, 42, 85, 0.4)"
+              fillColor="rgba(255, 42, 85, 0.1)"
             />
           </>
         )}
@@ -168,47 +201,61 @@ export default function MapScreen() {
             zIndex={1}
           >
             <View style={styles.userMarkerContainer}>
-               <Image source={{ uri: u.profilePhotos?.[0] || 'https://via.placeholder.com/50' }} style={styles.userMarkerImage} />
+               <Image source={u.profilePhotos?.[0] ? { uri: u.profilePhotos[0] } : DEFAULT_AVATAR} style={styles.userMarkerImage} />
             </View>
           </Marker>
         ))}
       </MapView>
 
-      <GlassCard style={styles.privacyPanel} intensity={30}>
-         <View style={{ flex: 1 }}>
-           <Text style={styles.privacyTitle}>Ghost Mode</Text>
-           <Text style={styles.privacyDesc}>{!isMapVisible ? "Hidden from campus radar" : "Visible to nearby students"}</Text>
-         </View>
-         <Switch
-           value={!isMapVisible}
-           onValueChange={toggleVisibility}
-           trackColor={{ false: 'rgba(0,0,0,0.1)', true: COLORS.primary }}
-           thumbColor={COLORS.white}
-         />
-      </GlassCard>
+      <MotiView 
+        from={{ opacity: 0, translateY: -20 }}
+        animate={{ opacity: 1, translateY: 0 }}
+        style={styles.headerOverlay}
+      >
+         <AnimatedGlassCard delay={100} intensity={40} style={styles.headerBadge}>
+            <Text style={styles.headerText}>Hangout Radar</Text>
+         </AnimatedGlassCard>
+      </MotiView>
+
+      <MotiView 
+        from={{ opacity: 0, translateY: 40 }}
+        animate={{ opacity: 1, translateY: 0 }}
+        transition={{ delay: 300, ...ANIMATION.spring.fluid }}
+        style={styles.privacyPanelContainer}
+      >
+        <AnimatedGlassCard intensity={40} style={styles.privacyPanel}>
+           <View style={{ flex: 1 }}>
+             <Text style={styles.privacyTitle}>Ghost Mode</Text>
+             <Text style={styles.privacyDesc}>{!isMapVisible ? "Hidden from campus radar" : "Visible to nearby students"}</Text>
+           </View>
+           <Switch
+             value={!isMapVisible}
+             onValueChange={toggleVisibility}
+             trackColor={{ false: 'rgba(255,255,255,0.1)', true: COLORS.accentPurple }}
+             thumbColor={COLORS.white}
+           />
+        </AnimatedGlassCard>
+      </MotiView>
       
-      <View style={styles.headerOverlay}>
-         <GlassCard style={styles.headerBadge} intensity={40}>
-            <Text style={styles.headerText}>Campus Map</Text>
-         </GlassCard>
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.white },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.white },
-  loadingText: { color: COLORS.gray, marginTop: 15, fontSize: 16, fontWeight: '700' },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  loadingText: { color: COLORS.textMuted, marginTop: SPACING.md, ...TYPOGRAPHY.body },
   map: { flex: 1 },
   headerOverlay: { position: 'absolute', top: 50, left: 20, right: 20, alignItems: 'center', zIndex: 10 },
-  headerBadge: { paddingHorizontal: 20, paddingVertical: 10, ...SHADOWS.medium },
-  headerText: { color: COLORS.secondary, fontSize: 18, fontWeight: '800', letterSpacing: 0.5 },
-  myMarkerContainer: { height: 26, width: 26, borderRadius: 13, backgroundColor: 'rgba(220, 38, 38, 0.2)', justifyContent: 'center', alignItems: 'center' },
-  myMarkerInner: { height: 14, width: 14, borderRadius: 7, backgroundColor: COLORS.primary, borderWidth: 3, borderColor: COLORS.white },
-  userMarkerContainer: { height: 48, width: 48, borderRadius: 24, backgroundColor: COLORS.white, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: COLORS.primary, ...SHADOWS.medium },
-  userMarkerImage: { height: 40, width: 40, borderRadius: 20 },
-  privacyPanel: { position: 'absolute', bottom: Platform.OS === 'ios' ? 100 : 85, left: 20, right: 20, padding: 18, flexDirection: 'row', alignItems: 'center' },
-  privacyTitle: { color: COLORS.secondary, fontSize: 17, fontWeight: '800', marginBottom: 2 },
-  privacyDesc: { color: COLORS.gray, fontSize: 12, fontWeight: '600' }
+  headerBadge: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: SIZES.radiusMax, padding: 0 },
+  headerText: { color: COLORS.white, fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
+  myMarkerContainer: { height: 40, width: 40, borderRadius: 20, backgroundColor: 'rgba(255, 42, 85, 0.1)', justifyContent: 'center', alignItems: 'center' },
+  myMarkerInner: { height: 16, width: 16, borderRadius: 8, backgroundColor: COLORS.primary, borderWidth: 2, borderColor: COLORS.white },
+  userMarkerContainer: { height: 48, width: 48, borderRadius: 24, backgroundColor: COLORS.surface, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: COLORS.accentPurple, ...SHADOWS.glowPurple },
+  userMarkerImage: { height: 44, width: 44, borderRadius: 22 },
+  privacyPanelContainer: { position: 'absolute', bottom: Platform.OS === 'ios' ? 100 : 85, left: 20, right: 20, zIndex: 10 },
+  privacyPanel: { padding: 18, flexDirection: 'row', alignItems: 'center', padding: SPACING.md },
+  privacyTitle: { color: COLORS.white, fontSize: 18, fontWeight: '800', marginBottom: 2 },
+  privacyDesc: { color: COLORS.textMuted, fontSize: 13, fontWeight: '600' }
 });
+

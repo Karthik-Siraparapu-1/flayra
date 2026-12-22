@@ -2,6 +2,7 @@ const User = require('../models/User');
 const OTP = require('../models/OTP');
 const jwt = require('jsonwebtoken');
 const EmailService = require('../services/EmailService');
+const { getJwtSecret } = require('../middleware/authMiddleware');
 
 // Helper to check valid domains and extract university name
 const getUniversityFromEmail = (email) => {
@@ -41,7 +42,9 @@ exports.requestSignupOTP = async (req, res) => {
     await OTP.create({ email, otp });
 
     // Send branded OTP email
-    console.log(`[AUTH] OTP for ${email}: ${otp}`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[AUTH] OTP dispatched for ${email}`);
+    }
     await EmailService.sendOTPEmail(email, otp, 'signup');
 
     res.status(200).json({ message: 'OTP sent to email', university: universityName });
@@ -82,7 +85,7 @@ exports.verifyOTPAndSignup = async (req, res) => {
     await EmailService.sendWelcomeEmail(email, firstName || nickname || 'Student');
 
     // Generate JWT
-    const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET || 'secret', { expiresIn: '30d' });
+    const token = jwt.sign({ id: newUser._id }, getJwtSecret(), { expiresIn: '30d' });
     
     res.status(201).json({ token, user: newUser });
   } catch (err) {
@@ -131,7 +134,7 @@ exports.verifyLoginOTP = async (req, res) => {
     // Send Welcome Back Email
     await EmailService.sendWelcomeBackEmail(email, user.firstName || user.nickname || 'Student');
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || 'secret', { expiresIn: '30d' });
+    const token = jwt.sign({ id: user._id }, getJwtSecret(), { expiresIn: '30d' });
 
     res.status(200).json({ token, user });
   } catch (err) {

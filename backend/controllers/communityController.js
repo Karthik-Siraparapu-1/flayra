@@ -1,6 +1,5 @@
 const Community = require('../models/Community');
 const CommunityMessage = require('../models/CommunityMessage');
-const User = require('../models/User');
 
 // Create a new community
 exports.createCommunity = async (req, res) => {

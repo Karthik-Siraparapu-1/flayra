@@ -16,8 +16,7 @@ const initCronJobs = () => {
                       (reel.views * 1.5) + 
                       (reel.shares * 4);
                       
-        // Add a 'rankingScore' field to schema temporarily or permanently for this
-        // await Reel.findByIdAndUpdate(reel._id, { rankingScore: score });
+        await Reel.findByIdAndUpdate(reel._id, { rankingScore: score });
       }
       console.log('[Cron] Reels ranking update complete.');
     } catch (err) {

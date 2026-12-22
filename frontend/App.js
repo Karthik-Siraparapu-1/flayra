@@ -1,13 +1,14 @@
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator, StyleSheet, Platform, Text } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Platform, Text, ImageBackground } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { COLORS, TYPOGRAPHY } from './src/theme/designSystem';
+import { MotiView } from 'moti';
+import { COLORS } from './src/theme/designSystem';
+import ParticleBackground from './src/components/ui/ParticleBackground';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import * as SplashScreen from 'expo-splash-screen';
-
 
 import AuthNavigator from './src/navigation/AuthNavigator';
 import MainTabNavigator from './src/navigation/MainTabNavigator';
@@ -46,7 +47,6 @@ async function registerForPushNotificationsAsync() {
     }
     
     try {
-      // In production, configure eas.json with project ID.
       token = (await Notifications.getExpoPushTokenAsync()).data;
     } catch (e) {
       console.log("Push token fetch failed. Run `eas init` to configure project ID.", e);
@@ -54,6 +54,8 @@ async function registerForPushNotificationsAsync() {
   }
   return token;
 }
+
+import HangoutRadar from './src/components/HangoutRadar';
 
 export default function App() {
   const { isAuthenticated, user, initAuthListener, isInitializing, updateUser } = useAuthStore();
@@ -69,7 +71,6 @@ export default function App() {
     if (isAuthenticated && user?.id) {
       registerForPushNotificationsAsync().then(token => {
         if (token && token !== user.pushToken) {
-          // TODO: Send token to backend API
           console.log('Push token:', token);
           updateUser({ pushToken: token });
         }
@@ -80,15 +81,46 @@ export default function App() {
   if (isInitializing) {
     return (
       <View style={styles.loadingContainer}>
-        <LinearGradient
-          colors={[COLORS.secondary, '#0f172a']}
+        <ImageBackground
+          source={require('./assets/images/splash_screen_bg.jpg')}
           style={StyleSheet.absoluteFill}
-        />
-        <View style={styles.loadingContent}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Flayra</Text>
-          <Text style={styles.loadingSubtext}>Enter the Aura</Text>
-        </View>
+          resizeMode="cover"
+        >
+          <LinearGradient
+            colors={['rgba(7,7,9,0.5)', 'rgba(7,7,9,0.85)', '#070709']}
+            style={StyleSheet.absoluteFill}
+          />
+          <ParticleBackground count={20} color={COLORS.gold} />
+          
+          <View style={styles.loadingContent}>
+            <MotiView
+              from={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 12 }}
+              style={styles.logoBadge}
+            >
+              <Text style={styles.crownIcon}>👑</Text>
+            </MotiView>
+
+            <MotiView
+              from={{ opacity: 0, translateY: 20 }}
+              animate={{ opacity: 1, translateY: 0 }}
+              transition={{ type: 'spring', delay: 200 }}
+            >
+              <Text style={styles.loadingText}>FLAYRA</Text>
+              <Text style={styles.loadingSubtext}>THE ROYAL CAMPUS SOCIETY</Text>
+            </MotiView>
+
+            <MotiView
+              from={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ type: 'timing', delay: 400 }}
+              style={styles.spinnerContainer}
+            >
+              <ActivityIndicator size="large" color={COLORS.gold} />
+            </MotiView>
+          </View>
+        </ImageBackground>
       </View>
     );
   }
@@ -101,17 +133,37 @@ export default function App() {
         {!isAuthenticated || isSetupRequired ? (
           <AuthNavigator />
         ) : (
-          <MainTabNavigator />
+          <>
+            <MainTabNavigator />
+            <HangoutRadar />
+          </>
         )}
       </NavigationContainer>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.secondary },
-  loadingContent: { alignItems: 'center' },
-  loadingText: { fontSize: 32, fontWeight: '900', color: COLORS.white, marginTop: 24, letterSpacing: 2, textTransform: 'uppercase' },
-  loadingSubtext: { fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 8, fontWeight: '600', letterSpacing: 1 }
+  loadingContainer: { flex: 1, backgroundColor: COLORS.background },
+  loadingContent: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  logoBadge: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+    borderWidth: 2,
+    borderColor: COLORS.goldBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+    shadowColor: COLORS.gold,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 20,
+  },
+  crownIcon: { fontSize: 42 },
+  loadingText: { fontSize: 38, fontWeight: '900', color: COLORS.white, letterSpacing: 6, textAlign: 'center', textTransform: 'uppercase' },
+  loadingSubtext: { fontSize: 11, color: COLORS.gold, marginTop: 8, fontWeight: '800', letterSpacing: 3, textAlign: 'center' },
+  spinnerContainer: { marginTop: 40 },
 });

@@ -1,7 +1,5 @@
 const Swipe = require('../models/Swipe');
 const Match = require('../models/Match');
-const User = require('../models/User');
-const { sendPushNotification } = require('../services/onesignal');
 const BloomFilterService = require('../services/BloomFilterService');
 const EventService = require('../services/EventService');
 

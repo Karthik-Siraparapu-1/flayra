@@ -12,7 +12,7 @@ import {
   Image,
   ScrollView
 } from 'react-native';
-import io from 'socket.io-client';
+import { createAuthedSocket } from '../../services/socketService';
 import api from '../../config/api';
 import useAuthStore from '../../store/authStore';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -23,8 +23,7 @@ import RecordingLibrary from '../../components/community/RecordingLibrary';
 import SoundWaveVisualizer from '../../components/ui/SoundWaveVisualizer';
 import VibePlayer from '../../components/ui/VibePlayer';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-
-const BASE_URL = Platform.OS === 'android' ? 'http://10.0.2.2:5001' : 'http://localhost:5001';
+import { DEFAULT_AVATAR } from '../../config/constants';
 
 export default function CommunityDetailScreen({ route, navigation }) {
   const { community: initialCommunity } = route.params;
@@ -76,39 +75,50 @@ export default function CommunityDetailScreen({ route, navigation }) {
 
     fetchHistory();
 
-    socketRef.current = io(BASE_URL);
-    socketRef.current.emit('join_community', community._id);
+    let active = true;
+    const initSocket = async () => {
+      const socket = await createAuthedSocket();
+      if (!active) {
+        socket.disconnect();
+        return;
+      }
+      socketRef.current = socket;
+      socket.emit('join_community', community._id);
 
-    socketRef.current.on('receive_community_message', (msg) => {
-      setMessages(prev => [...prev, msg]);
-      scrollToBottom();
-    });
+      socket.on('receive_community_message', (msg) => {
+        setMessages(prev => [...prev, msg]);
+        scrollToBottom();
+      });
 
-    socketRef.current.on('user_community_typing', (data) => {
-       if (data.userId !== (user.id || user._id)) {
-          setIsTyping(data.typing);
-          setTypingUser(data.firstName);
-          scrollToBottom();
-       }
-    });
+      socket.on('user_community_typing', (data) => {
+         if (data.userId !== (user.id || user._id)) {
+            setIsTyping(data.typing);
+            setTypingUser(data.firstName);
+            scrollToBottom();
+         }
+      });
 
-    socketRef.current.on('voice_stage_started', (data) => {
-       setVoiceActive(true);
-       setIsRecording(data.isRecording);
-    });
+      socket.on('voice_stage_started', (data) => {
+         setVoiceActive(true);
+         setIsRecording(data.isRecording);
+      });
 
-    socketRef.current.on('voice_stage_ended', () => {
-       setVoiceActive(false);
-       setSpeakers([]);
-    });
+      socket.on('voice_stage_ended', () => {
+         setVoiceActive(false);
+         setSpeakers([]);
+      });
 
-    socketRef.current.on('voice_stage_sync', (data) => {
-       setVoiceActive(true);
-       setSpeakers(data.speakers || []);
-       setIsRecording(data.isRecording);
-    });
+      socket.on('voice_stage_sync', (data) => {
+         setVoiceActive(true);
+         setSpeakers(data.speakers || []);
+         setIsRecording(data.isRecording);
+      });
+    };
+
+    initSocket();
 
     return () => {
+      active = false;
       if (socketRef.current) socketRef.current.disconnect();
     };
   }, [community._id]);
@@ -237,7 +247,7 @@ export default function CommunityDetailScreen({ route, navigation }) {
                speakers.map(speaker => (
                  <View key={speaker._id} style={styles.speakerAvatarWrapper}>
                     <Animated.View style={[styles.aura, auraStyle]} />
-                    <Image source={{ uri: speaker.profilePhotos?.[0] || 'https://via.placeholder.com/100' }} style={styles.speakerAvatar} />
+                    <Image source={speaker.profilePhotos?.[0] ? { uri: speaker.profilePhotos[0] } : DEFAULT_AVATAR} style={styles.speakerAvatar} />
                     <View style={styles.visualizerOverlay}>
                        <SoundWaveVisualizer active={true} size={10} color={COLORS.white} />
                     </View>
