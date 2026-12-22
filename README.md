@@ -1,53 +1,271 @@
-# Flayra
+<div align="center">
 
-A campus-exclusive social discovery and community platform built for university students (`.edu`, `.ac.in`, `.edu.in`).
+<img src="assets/readme/hero-banner.jpg" alt="Flayra — Campus Social Discovery" width="100%" />
+
+# FLAYRA
+
+**The verified campus social discovery & community platform for university students.**  
+Built exclusively for `.edu`, `.ac.in`, and `.edu.in` campuses.
+
+<p>
+  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Express-5-070709?style=for-the-badge&logo=express&logoColor=D4AF37" alt="Express 5" />
+  <img src="https://img.shields.io/badge/MongoDB-Mongoose%209-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/Socket.IO-4-010101?style=for-the-badge&logo=socketdotio&logoColor=white" alt="Socket.IO" />
+  <img src="https://img.shields.io/badge/Expo-54%20%7C%20RN%200.81-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo 54" />
+  <img src="https://img.shields.io/badge/Tests-13%2F13%20Passing-10B981?style=for-the-badge" alt="Tests Passing" />
+</p>
+
+[Features](#-features) • [Showcase](#-product-showcase) • [Architecture](#-system-architecture) • [Workflows](#-core-workflows) • [Setup](#-getting-started) • [API](#-api-overview)
+
+</div>
 
 ---
 
-## Features
+## ✨ Product Showcase
 
-- **Verified Campus Auth:** Passwordless email OTP signup/login restricted to university domains, backed by JWT authentication.
-- **Discover & Swiping:** Smart profile ranking using Aura Chemistry (intent, aura compatibility, Jaccard interest similarity, bio cosine similarity) plus Bloom filter swipe exclusion and mutual-connection counts.
-- **Real-Time Chat & Match Flow:** 1-on-1 match messaging over authenticated Socket.IO rooms with typing indicators, persisted read receipts, and push notifications.
-- **Campus Reels:** Short-form video feed with likes, hybrid discovery ranking, nightly ranking score updates (`node-cron`), and Cloudinary uploads.
-- **Communities & Voice Stages:** University-scoped or open communities with real-time group chat, live voice stage signaling, and recording libraries.
-- **Campus Map & Hangout Pings:** In-memory QuadTree spatial discovery and targeted real-time hangout pings emitted only to nearby users.
-- **Blind Date:** Anonymous compatibility matching by questionnaire + availability overlap, mutual confirmation, midpoint venue suggestions, code-based partner verification, and moderation reporting.
-- **Crushh:** Anonymous semester-based crush voting, private crush list, and university/state/country/global leaderboards.
-- **Random Video Calls:** Peer-to-peer WebRTC signaling over authenticated Socket.IO with optional TURN server configuration.
+<div align="center">
+  <img src="assets/readme/app-showcase.jpg" alt="Flayra mobile experience — Discover cards, Real-Time Chat, and Campus Hangout Radar" width="100%" />
+</div>
+
+<br />
+
+| Key Experience | What Makes It Stand Out |
+| :--- | :--- |
+| 🔐 **Verified Campus Auth** | Passwordless university-email OTP login (`.edu`, `.ac.in`, `.edu.in`) with JWT sessions & strict rate limiting. |
+| 🔥 **Discover & Aura Chemistry** | Ranks students using intent alignment, aura energy, Jaccard interest similarity, and bio cosine similarity — accelerated by a Bloom filter. |
+| 💬 **Real-Time Match Chat** | Authenticated Socket.IO rooms with typing indicators, persisted MongoDB read receipts, and push notifications. |
+| 🎬 **Campus Reels** | Short-form video feed with Cloudinary uploads, likes, hybrid feed ranking, and nightly `node-cron` scoring. |
+| 🏛️ **Communities & Voice Stages** | University-scoped or open groups with live chat, WebRTC voice stages, and recording libraries. |
+| 📍 **Hangout Pings & Radar** | In-memory QuadTree spatial indexing broadcasts live hangout pings **only to nearby users' private rooms** (no raw coordinate leaks). |
+| 🎭 **Blind Date** | Anonymous matching by questionnaire & availability overlap, **mutual confirmation**, midpoint venues, code verification, and moderation review. |
+| 👑 **Crushh & Leaderboards** | Anonymous semester-based crush voting, private crush list, and university / state / country / global leaderboards. |
+| 📹 **Random Video Calls** | Authenticated WebRTC queue & signaling with optional TURN server support for strict NAT networks. |
 
 ---
 
-## Repository Structure
+## 🎨 Visual Identity — Royal Obsidian & Champagne Gold
+
+Real artwork shipped inside [`frontend/assets/images/`](frontend/assets/images/):
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="frontend/assets/images/splash_screen_bg.jpg" alt="Flayra Royal Splash" height="260" /><br />
+      <sub><b>Splash &amp; Brand Identity</b> — Royal Obsidian &amp; Gold Crown</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="frontend/assets/images/leaderboard_bg.jpg" alt="Flayra Crushh &amp; Rankings Podium" height="260" /><br />
+      <sub><b>Crushh Hall of Fame</b> — Campus &amp; Global Podium</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="frontend/assets/images/discover_hero_bg.jpg" alt="Flayra Discover Backdrop" height="220" /><br />
+      <sub><b>Discover Surface</b> — Velvet Rose &amp; Champagne Bokeh</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="frontend/assets/images/chat_lounge_bg.jpg" alt="Flayra Chat Lounge Backdrop" height="220" /><br />
+      <sub><b>Chat Lounge</b> — Ambient Late-Night Theme</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["📱 Client Layer (Expo 54 / RN 0.81)"]
+        APP["iOS / Android / Web App"]
+        STORE["Zustand Auth Store"]
+        AXIOS["Axios Client (JWT Interceptor)"]
+        SOCKC["Socket.IO Client (Auth Token)"]
+        APP --> STORE
+        APP --> AXIOS
+        APP --> SOCKC
+    end
+
+    subgraph API["⚙️ Backend Layer (Express 5 + Socket.IO 4)"]
+        REST["12 REST Route Groups"]
+        AUTHMW["JWT Auth + Rate Limiter"]
+        IO["Authenticated Socket.IO Server"]
+        REST --> AUTHMW
+        IO --> AUTHMW
+    end
+
+    subgraph Core["🧠 Intelligence & Safety Services"]
+        REC["Aura Chemistry & Blind Date"]
+        BLOOM["Bloom Filter (Swipe Exclusion)"]
+        QT["QuadTree (Spatial Discovery)"]
+        SAFE["Trie + Regex Safety Filter"]
+        CRON["Cron Jobs (Reel Ranking)"]
+    end
+
+    subgraph Infra["☁️ Data & External Services"]
+        MONGO[("MongoDB / Mongoose")]
+        CLOUD["Cloudinary (Photos & Reels)"]
+        SMTP["SMTP (OTP & Welcome Email)"]
+        ONE["OneSignal (Push Alerts)"]
+        TURN["STUN / TURN (WebRTC)"]
+    end
+
+    AXIOS --> REST
+    SOCKC <--> IO
+    REST --> Core
+    IO --> Core
+    Core --> MONGO
+    REST --> MONGO
+    APP -.-> CLOUD
+    REST --> CLOUD
+    REST --> SMTP
+    REST --> ONE
+    APP -.-> TURN
+```
+
+---
+
+## 🔄 Core Workflows
+
+### 1. Verified Campus Onboarding & Auth
+
+```mermaid
+sequenceDiagram
+    actor Student
+    participant App as Expo App
+    participant API as Express Auth API
+    participant Mail as SMTP Email
+    participant DB as MongoDB
+    participant WS as Socket.IO
+
+    Student->>App: Enter university email (.edu / .ac.in)
+    App->>API: POST /auth/signup
+    API->>DB: Store 6-digit OTP (TTL)
+    API->>Mail: Send branded OTP email
+    Mail-->>Student: Receive OTP code
+    Student->>App: Submit OTP
+    App->>API: POST /auth/verify-otp
+    API->>DB: Verify OTP & create User
+    API-->>App: Return JWT + User (profileCompleted: false)
+    App->>Student: Route to ProfileSetupScreen
+    Student->>App: Complete profile details
+    App->>API: PUT /user/update (profileCompleted: true)
+    API->>DB: Save profile & update QuadTree
+    App->>WS: Connect with JWT handshake auth
+    WS-->>App: Join personal room user_<id>
+```
+
+### 2. Discover, Swipe & Match-to-Chat Pipeline
+
+```mermaid
+flowchart TD
+    A["GET /users (mode, genderPref, age, intent)"] --> B["Check Discover Cache (TTL 5m)"]
+    B --> C["Exclude Self & Previous Swipes"]
+    C --> D["Bloom Filter Second-Pass Check"]
+    D --> E["Aura Chemistry Ranking (Intent + Aura + Interests + Bio)"]
+    E --> F["Attach Mutual Connection Counts"]
+    F --> G["Render Swipe Deck"]
+    G --> H{"Swipe Action"}
+    H -->|Left| I["POST /swipe (type: left) + Add to Bloom Filter"]
+    H -->|Right| J["POST /swipe (type: right) + Check Mutual"]
+    J -->|Mutual Match| K["Create Match + Emit match_created Event"]
+    K --> L["Join Authenticated Socket Room & Chat"]
+    L --> M["Persist Messages + Read Receipts in MongoDB"]
+```
+
+### 3. Blind Date Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Searching: POST /blind-date/enroll
+    Searching --> Pending: Compatibility + Availability Overlap Found
+    Pending --> ChangeRequested: POST /blind-date/request-change
+    ChangeRequested --> Pending: Updated Time Accepted
+    Pending --> Confirmed: Both Users Call POST /blind-date/confirm
+    Confirmed --> Completed: Both Verify Partner Codes
+    Pending --> Cancelled: POST /blind-date/report (Creates Moderation Report)
+    Confirmed --> Cancelled: POST /blind-date/report (Creates Moderation Report)
+    Completed --> [*]
+    Cancelled --> [*]
+```
+
+### 4. Targeted Hangout Pings (Privacy-First)
+
+```mermaid
+flowchart LR
+    U1["Creator Posts Ping (POST /hangout/ping)"] --> QT["QuadTree Query (5 km Radius)"]
+    QT --> R1["Emit to user_<nearbyId> Rooms ONLY (No Coordinates Leaked)"]
+    R1 --> RADAR["Global HangoutRadar Banner"]
+    RADAR -->|I'm Down| RESP["POST /hangout/respond (yes)"]
+    RESP --> NOTIFY["Notify Creator Room (hangout_interest_<id>)"]
+    NOTIFY --> ACC["Creator Accepts (POST /hangout/accept)"]
+    ACC --> MATCH["Create Match & Open Chat"]
+```
+
+---
+
+## 🚦 CI/CD Pipeline
+
+```mermaid
+flowchart LR
+    PUSH["Push / PR to main"] --> BE_CI["Backend CI (Node 20)"]
+    PUSH --> FE_CI["Frontend CI (Node 18)"]
+
+    subgraph BE["backend-ci.yml"]
+        BE_CI --> BE_LINT["npm run lint (ESLint)"]
+        BE_LINT --> BE_TEST["npm test (node:test — 13/13)"]
+        BE_TEST --> BE_DEPLOY["Trigger Render Deploy (main only)"]
+    end
+
+    subgraph FE["frontend-ci.yml"]
+        FE_CI --> FE_LINT["npm run lint (Expo ESLint)"]
+        FE_LINT --> FE_BUILD["EAS Build Android Preview APK (main only)"]
+    end
+```
+
+---
+
+<div align="center">
+  <img src="assets/readme/campus-vibe.jpg" alt="University students connecting on campus at twilight" width="100%" />
+  <br />
+  <sub><i>Built to turn campus life into real connections.</i></sub>
+</div>
+
+---
+
+## 📁 Repository Structure
 
 ```text
 .
 ├── .github/workflows/   # CI/CD pipelines (backend-ci.yml, frontend-ci.yml)
+├── assets/readme/       # README hero, app showcase & lifestyle visuals
 ├── backend/             # Express 5 + MongoDB (Mongoose) + Socket.IO API
 │   ├── config/          # Database & Cloudinary setup
-│   ├── controllers/     # Route handlers
+│   ├── controllers/     # REST & feature controllers
 │   ├── middleware/      # JWT auth & token-bucket rate limiting
 │   ├── models/          # 14 Mongoose schemas
 │   ├── routes/          # 12 REST route groups
 │   ├── services/        # Recommendations, Bloom filter, QuadTree, safety, email, cron
 │   ├── sockets/         # Authenticated Socket.IO events & WebRTC signaling
-│   └── tests/           # Built-in Node test suite
+│   └── tests/           # Built-in Node test suite (13 unit & controller tests)
 └── frontend/            # Expo 54 / React Native 0.81 mobile & web client
+    ├── assets/          # Brand imagery, backgrounds & audio assets
     └── src/
         ├── components/  # Royal Obsidian & Gold UI kit, overlays, HangoutRadar
-        ├── config/      # Axios API client, constants, Cloudinary config
-        ├── navigation/  # Auth, tabs, chat, and community navigators
-        ├── screens/     # Auth & main feature screens (+ web variants)
-        ├── services/    # Socket, sound, and haptic services
+        ├── config/      # Axios client, constants & Cloudinary config
+        ├── navigation/  # Auth, tabs, chat & community navigators
+        ├── screens/     # Auth & feature screens (+ .web variants)
+        ├── services/    # Socket, sound & haptic services
         ├── store/       # Zustand auth store
         └── theme/       # Design tokens
 ```
 
-> **Note:** An early v2 monorepo rewrite scaffold (`apps/`, `packages/`, `services/`, `docs/`) is parked on the `feat/v2-monorepo-scaffold` branch to keep `main` focused on the active app.
+> **Branch Note:** An early v2 monorepo rewrite scaffold (`apps/`, `packages/`, `services/`, `docs/`) is parked on the [`feat/v2-monorepo-scaffold`](https://github.com/Karthik-Siraparapu-1/flayra/tree/feat/v2-monorepo-scaffold) branch to keep `main` focused on the active app.
 
 ---
 
-## Tech Stack
+## 🛠️ Tech Stack
 
 - **Backend:** Node.js 20+, Express 5, MongoDB / Mongoose 9, Socket.IO 4, Cloudinary, Nodemailer, OneSignal, `node-cron`
 - **Frontend:** React Native 0.81, Expo 54, React Navigation 7, Zustand 5, Axios, Socket.IO Client, Moti / Reanimated, `react-native-webrtc`, `react-native-maps`
@@ -55,13 +273,13 @@ A campus-exclusive social discovery and community platform built for university 
 
 ---
 
-## Getting Started
+## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js `>= 18` (Node 20 recommended)
-- MongoDB connection URI
-- Cloudinary account (for photo/video uploads)
-- SMTP credentials (for OTP emails)
+- **Node.js** `>= 18` (Node 20 recommended)
+- **MongoDB** connection URI
+- **Cloudinary** account (photos & reels)
+- **SMTP** credentials (OTP & welcome emails)
 
 ### 1. Backend
 
@@ -71,16 +289,16 @@ npm install
 cp .env.example .env
 ```
 
-Fill in `backend/.env`:
+Configure `backend/.env`:
 - `PORT` (defaults to `5001`)
 - `MONGO_URI`
 - `JWT_SECRET` (required in production)
-- `ALLOWED_ORIGINS` (optional comma-separated CORS allowlist; defaults to `*` for dev)
+- `ALLOWED_ORIGINS` (optional comma-separated CORS allowlist; defaults to `*` in dev)
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`
 - `ONESIGNAL_APP_ID`, `ONESIGNAL_REST_API_KEY` (optional push notifications)
 
-Run the server, tests, and lint:
+Run locally:
 
 ```bash
 npm run dev     # Start with nodemon on port 5001
@@ -96,12 +314,12 @@ npm install
 cp .env.example .env
 ```
 
-Fill in `frontend/.env`:
+Configure `frontend/.env`:
 - `EXPO_PUBLIC_API_URL` (defaults to `http://localhost:5001` or `http://10.0.2.2:5001` on Android emulator)
 - `EXPO_PUBLIC_CHAT_SECRET`
 - `EXPO_PUBLIC_TURN_URL`, `EXPO_PUBLIC_TURN_USERNAME`, `EXPO_PUBLIC_TURN_CREDENTIAL` (optional, for WebRTC calls across strict NATs)
 
-Start the Expo app:
+Start the app:
 
 ```bash
 npm start          # Expo dev server
@@ -112,26 +330,19 @@ npm run web        # Web preview
 
 ---
 
-## API Overview
+## 📡 API Overview
 
 | Base Path | Description |
 | :--- | :--- |
-| `/auth` | University email OTP signup, login, and JWT issuance (rate-limited) |
-| `/user` | Profile read/update, nearby users (QuadTree), rankings, analytics, reports |
+| `/auth` | University email OTP signup, login & JWT issuance (rate-limited) |
+| `/user` | Profile read/update, nearby users (QuadTree), rankings, analytics & reports |
 | `/users` | Ranked discover feed (`mode`, `genderPref`, `minAge`, `maxAge`, `intent`) |
-| `/swipe` | Left/right swipes and mutual match creation (rate-limited) |
+| `/swipe` | Left/right swipes & mutual match creation (rate-limited) |
 | `/match` | User matches list |
 | `/message` | Match chat history |
-| `/reels` | Reel upload (multipart or Cloudinary `videoUrl`), ranked feed, likes |
+| `/reels` | Reel upload (multipart or Cloudinary `videoUrl`), ranked feed & likes |
 | `/community` | Create/list/join/leave communities & message history |
 | `/recording` | Community voice stage recording metadata |
-| `/blind-date` | Enroll, status, change request, mutual confirm, verify, report |
-| `/crushh` | Anonymous crush voting, personal list, leaderboards |
-| `/hangout` | Broadcast, respond, list active pings, and accept hangout matches |
-
----
-
-## CI/CD
-
-- **`backend-ci.yml`:** Installs dependencies, runs `npm run lint` and `npm test` on Node 20, and triggers the Render deploy hook on `main`.
-- **`frontend-ci.yml`:** Installs dependencies, runs `npm run lint`, and builds the Android preview APK via EAS on pushes to `main`.
+| `/blind-date` | Enroll, status, change request, mutual confirm, verify & report |
+| `/crushh` | Anonymous crush voting, personal list & leaderboards |
+| `/hangout` | Broadcast, respond, list active pings & accept hangout matches |
