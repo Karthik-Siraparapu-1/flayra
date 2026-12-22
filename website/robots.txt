@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://karthik-siraparapu-1.github.io/flayra/sitemap.xml
