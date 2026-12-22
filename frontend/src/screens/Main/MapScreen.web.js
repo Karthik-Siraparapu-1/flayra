@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
   userMarkerContainer: { height: 48, width: 48, borderRadius: 24, backgroundColor: COLORS.surface, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: COLORS.accentPurple, ...SHADOWS.glowPurple },
   userMarkerImage: { height: 44, width: 44, borderRadius: 22 },
   privacyPanelContainer: { position: 'absolute', bottom: Platform.OS === 'ios' ? 100 : 85, left: 20, right: 20, zIndex: 10 },
-  privacyPanel: { padding: 18, flexDirection: 'row', alignItems: 'center', padding: SPACING.md },
+  privacyPanel: { flexDirection: 'row', alignItems: 'center', padding: SPACING.md },
   privacyTitle: { color: COLORS.white, fontSize: 18, fontWeight: '800', marginBottom: 2 },
   privacyDesc: { color: COLORS.textMuted, fontSize: 13, fontWeight: '600' }
 });
