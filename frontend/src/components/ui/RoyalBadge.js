@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { COLORS, SIZES, TYPOGRAPHY, SHADOWS } from '../../theme/designSystem';
+import { useAppTheme } from '../../store/themeStore';
 
 export default function RoyalBadge({
   title,
@@ -12,6 +13,8 @@ export default function RoyalBadge({
   style,
   textStyle,
 }) {
+  const { isDark } = useAppTheme();
+
   const getBadgeConfig = () => {
     switch (variant) {
       case 'crown':
@@ -23,38 +26,70 @@ export default function RoyalBadge({
           shadow: SHADOWS.glowGold,
         };
       case 'gold':
-        return {
-          gradient: ['rgba(212, 175, 55, 0.25)', 'rgba(212, 175, 55, 0.08)'],
-          textColor: COLORS.textGold,
-          iconColor: COLORS.gold,
-          borderColor: COLORS.goldBorder,
-          shadow: {},
-        };
+        return isDark
+          ? {
+              gradient: ['rgba(212, 175, 55, 0.24)', 'rgba(212, 175, 55, 0.10)'],
+              textColor: '#F5E298',
+              iconColor: '#D4AF37',
+              borderColor: 'rgba(212, 175, 55, 0.38)',
+              shadow: {},
+            }
+          : {
+              gradient: ['rgba(184, 146, 40, 0.18)', 'rgba(184, 146, 40, 0.10)'],
+              textColor: '#5E4609',
+              iconColor: '#7A5C12',
+              borderColor: 'rgba(150, 120, 30, 0.45)',
+              shadow: {},
+            };
       case 'rose':
-        return {
-          gradient: ['rgba(255, 42, 94, 0.25)', 'rgba(255, 42, 94, 0.08)'],
-          textColor: '#FFA0B4',
-          iconColor: COLORS.rose,
-          borderColor: COLORS.roseBorder,
-          shadow: {},
-        };
+        return isDark
+          ? {
+              gradient: ['rgba(255, 42, 94, 0.25)', 'rgba(255, 42, 94, 0.10)'],
+              textColor: '#FFA0B4',
+              iconColor: COLORS.rose,
+              borderColor: COLORS.roseBorder,
+              shadow: {},
+            }
+          : {
+              gradient: ['rgba(225, 29, 72, 0.14)', 'rgba(225, 29, 72, 0.08)'],
+              textColor: '#9F1239',
+              iconColor: '#BE123C',
+              borderColor: 'rgba(190, 18, 60, 0.32)',
+              shadow: {},
+            };
       case 'emerald':
-        return {
-          gradient: ['rgba(16, 185, 129, 0.25)', 'rgba(16, 185, 129, 0.08)'],
-          textColor: '#A7F3D0',
-          iconColor: COLORS.accentEmerald,
-          borderColor: 'rgba(16, 185, 129, 0.3)',
-          shadow: {},
-        };
+        return isDark
+          ? {
+              gradient: ['rgba(16, 185, 129, 0.25)', 'rgba(16, 185, 129, 0.10)'],
+              textColor: '#A7F3D0',
+              iconColor: COLORS.accentEmerald,
+              borderColor: 'rgba(16, 185, 129, 0.3)',
+              shadow: {},
+            }
+          : {
+              gradient: ['rgba(16, 185, 129, 0.14)', 'rgba(16, 185, 129, 0.08)'],
+              textColor: '#065F46',
+              iconColor: '#047857',
+              borderColor: 'rgba(4, 120, 87, 0.3)',
+              shadow: {},
+            };
       case 'obsidian':
       default:
-        return {
-          gradient: ['rgba(255, 255, 255, 0.08)', 'rgba(255, 255, 255, 0.02)'],
-          textColor: COLORS.textSecondary,
-          iconColor: COLORS.textSecondary,
-          borderColor: COLORS.glassBorder,
-          shadow: {},
-        };
+        return isDark
+          ? {
+              gradient: ['rgba(255, 255, 255, 0.10)', 'rgba(255, 255, 255, 0.04)'],
+              textColor: COLORS.textSecondary,
+              iconColor: COLORS.textSecondary,
+              borderColor: COLORS.glassBorder,
+              shadow: {},
+            }
+          : {
+              gradient: ['rgba(17, 17, 21, 0.08)', 'rgba(17, 17, 21, 0.04)'],
+              textColor: '#18181B',
+              iconColor: '#3F3F46',
+              borderColor: 'rgba(17, 17, 21, 0.16)',
+              shadow: {},
+            };
     }
   };
 

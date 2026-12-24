@@ -1,216 +1,256 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TextInput, 
-  TouchableOpacity, 
-  ScrollView, 
-  KeyboardAvoidingView, 
-  Platform,
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  Switch,
   Alert,
-  ActivityIndicator
+  ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from 'react-native-vector-icons/Ionicons';
 import api from '../../config/api';
-import { COLORS, SHADOWS, SPACING, TYPOGRAPHY } from '../../theme/designSystem';
-import GlassCard from '../../components/ui/GlassCard';
-import useAuthStore from '../../store/authStore';
+import { useAppTheme } from '../../store/themeStore';
+import { COLORS } from '../../theme/designSystem';
+import FluidBackground from '../../components/ui/FluidBackground';
+import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
 
 export default function CreateCommunityScreen({ navigation }) {
-  const { user } = useAuthStore();
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    type: 'Interest',
-    isPrivate: false,
-    voiceCfg: {
-      canStart: 'Anyone',
-      mode: 'GroupCall',
-      isRecordable: true
-    }
-  });
+  const { colors, isDark } = useAppTheme();
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [type, setType] = useState('Interest');
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [canStartVoice, setCanStartVoice] = useState('Anyone');
+  const [voiceMode, setVoiceMode] = useState('GroupCall');
+  const [isRecordable, setIsRecordable] = useState(true);
   const [loading, setLoading] = useState(false);
 
+  const borderSubtle = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(17,17,21,0.12)';
+  const goldText = isDark ? COLORS.goldLight : '#6E520B';
+
   const handleCreate = async () => {
-    if (!formData.name.trim()) {
-      Alert.alert('Error', 'Please provide a name for your community.');
+    if (!name.trim()) {
+      Alert.alert('Missing Name', 'Please give your community a name.');
       return;
     }
-
     try {
       setLoading(true);
-      const response = await api.post('/community', formData);
-      Alert.alert('Success!', 'Your community has been sparked.', [
-        { text: 'Enter Aura', onPress: () => navigation.navigate('CommunityDetail', { community: response.data }) }
-      ]);
+      const { data } = await api.post('/community', {
+        name: name.trim(),
+        description: description.trim(),
+        type,
+        isPrivate,
+        voiceCfg: {
+          canStart: canStartVoice,
+          mode: voiceMode,
+          isRecordable,
+        },
+      });
+      navigation.replace('CommunityDetail', { community: data });
     } catch (err) {
-      console.error('Error creating community:', err);
-      Alert.alert('Error', 'Failed to create community. Try again later.');
+      Alert.alert('Error', err?.response?.data?.error || 'Could not create community.');
     } finally {
       setLoading(false);
     }
   };
 
-  const types = ['Interest', 'College', 'Personal', 'Public'];
-
   return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <LinearGradient colors={[COLORS.white, '#f8fafc']} style={StyleSheet.absoluteFill} />
-      
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="close-outline" size={30} color={COLORS.secondary} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Spark New Group</Text>
-        <View style={{ width: 30 }} />
+    <FluidBackground variant="royal">
+      <View style={styles.innerWrap}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={[
+              styles.backBtn,
+              { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF', borderColor: borderSubtle },
+            ]}
+          >
+            <Icon name="close" size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <View style={{ marginLeft: 12 }}>
+            <Text style={[styles.eyebrow, { color: goldText }]}>NEW CIRCLE</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Create Community</Text>
+          </View>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <AnimatedGlassCard variant="royal" style={styles.card}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>COMMUNITY NAME</Text>
+            <TextInput
+              placeholder="e.g., Design Enthusiasts, CS 2026..."
+              placeholderTextColor={colors.textMuted}
+              value={name}
+              onChangeText={setName}
+              style={[
+                styles.input,
+                { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F7F6F2', borderColor: borderSubtle, color: colors.textPrimary },
+              ]}
+            />
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>DESCRIPTION</Text>
+            <TextInput
+              placeholder="What is this circle all about?"
+              placeholderTextColor={colors.textMuted}
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              style={[
+                styles.input,
+                styles.textArea,
+                { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F7F6F2', borderColor: borderSubtle, color: colors.textPrimary },
+              ]}
+            />
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>VIBE TYPE</Text>
+            <View style={styles.chipRow}>
+              {['Interest', 'College', 'Personal', 'Public'].map((t) => {
+                const active = type === t;
+                return (
+                  <TouchableOpacity
+                    key={t}
+                    onPress={() => setType(t)}
+                    style={[
+                      styles.chip,
+                      {
+                        borderColor: active ? colors.gold : borderSubtle,
+                        backgroundColor: active ? colors.gold : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.chipText, { color: active ? '#09090B' : colors.textSecondary }]}>
+                      {t}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={[styles.toggleRow, { borderTopColor: borderSubtle }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>Private Group</Text>
+                <Text style={[styles.toggleSub, { color: colors.textMuted }]}>Only members can view discussions</Text>
+              </View>
+              <Switch value={isPrivate} onValueChange={setIsPrivate} trackColor={{ false: '#52525B', true: COLORS.gold }} thumbColor="#FFFFFF" />
+            </View>
+
+            <Text style={[styles.sectionHead, { color: goldText }]}>VOICE DISCUSSIONS</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>WHO CAN START?</Text>
+            <View style={styles.chipRow}>
+              {['Anyone', 'Admin'].map((v) => {
+                const active = canStartVoice === v;
+                return (
+                  <TouchableOpacity
+                    key={v}
+                    onPress={() => setCanStartVoice(v)}
+                    style={[styles.chip, { borderColor: active ? colors.gold : borderSubtle, backgroundColor: active ? 'rgba(212,175,55,0.18)' : 'transparent' }]}
+                  >
+                    <Text style={[styles.chipText, { color: active ? goldText : colors.textSecondary }]}>{v}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>DISCUSSION MODE</Text>
+            <View style={styles.chipRow}>
+              {[
+                { id: 'GroupCall', label: 'Free Group Call' },
+                { id: 'Stage', label: 'Moderated Stage' },
+              ].map((m) => {
+                const active = voiceMode === m.id;
+                return (
+                  <TouchableOpacity
+                    key={m.id}
+                    onPress={() => setVoiceMode(m.id)}
+                    style={[styles.chip, { borderColor: active ? colors.gold : borderSubtle, backgroundColor: active ? 'rgba(212,175,55,0.18)' : 'transparent' }]}
+                  >
+                    <Text style={[styles.chipText, { color: active ? goldText : colors.textSecondary }]}>{m.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={[styles.toggleRow, { borderTopColor: borderSubtle }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.toggleTitle, { color: colors.textPrimary }]}>Record Stage</Text>
+                <Text style={[styles.toggleSub, { color: colors.textMuted }]}>Save voice sessions to Recording Library</Text>
+              </View>
+              <Switch value={isRecordable} onValueChange={setIsRecordable} trackColor={{ false: '#52525B', true: COLORS.gold }} thumbColor="#FFFFFF" />
+            </View>
+          </AnimatedGlassCard>
+
+          <TouchableOpacity disabled={loading} onPress={handleCreate} style={styles.ctaWrap}>
+            <LinearGradient colors={['#F5E298', '#D4AF37']} style={styles.ctaBtn}>
+              {loading ? (
+                <ActivityIndicator color="#09090B" />
+              ) : (
+                <>
+                  <Icon name="flash" size={16} color="#09090B" />
+                  <Text style={styles.ctaText}>Launch Community</Text>
+                </>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
+        </ScrollView>
       </View>
-
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <GlassCard intensity={20} style={styles.formCard}>
-          <Text style={styles.label}>COMMUNITY NAME</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. Design Enthusiasts, CS 2026..."
-            placeholderTextColor="rgba(0,0,0,0.3)"
-            value={formData.name}
-            onChangeText={(val) => setFormData({...formData, name: val})}
-          />
-
-          <Text style={styles.label}>DESCRIPTION</Text>
-          <TextInput
-            style={[styles.input, styles.textArea]}
-            placeholder="What's this aura about?"
-            placeholderTextColor="rgba(0,0,0,0.3)"
-            value={formData.description}
-            onChangeText={(val) => setFormData({...formData, description: val})}
-            multiline
-            numberOfLines={4}
-          />
-
-          <Text style={styles.label}>VIBE TYPE</Text>
-          <View style={styles.typeContainer}>
-            {types.map(t => (
-              <TouchableOpacity 
-                key={t}
-                style={[styles.typeBtn, formData.type === t && styles.typeBtnActive]}
-                onPress={() => setFormData({...formData, type: t})}
-              >
-                <Text style={[styles.typeText, formData.type === t && styles.typeTextActive]}>{t}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.switchRow}>
-            <View>
-               <Text style={styles.switchLabel}>Private Group</Text>
-               <Text style={styles.switchSublabel}>Only members can see the discussion</Text>
-            </View>
-            <TouchableOpacity 
-              onPress={() => setFormData({...formData, isPrivate: !formData.isPrivate})}
-              style={[styles.toggle, formData.isPrivate && styles.toggleActive]}
-            >
-               <View style={[styles.toggleDot, formData.isPrivate && styles.toggleDotActive]} />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.divider} />
-
-          <Text style={styles.sectionTitle}>VOICE DISCUSSIONS</Text>
-
-          <Text style={styles.label}>WHO CAN START?</Text>
-          <View style={styles.typeContainer}>
-            {['Anyone', 'Admin'].map(p => (
-              <TouchableOpacity 
-                key={p}
-                style={[styles.typeBtn, formData.voiceCfg.canStart === p && styles.typeBtnActive]}
-                onPress={() => setFormData({...formData, voiceCfg: {...formData.voiceCfg, canStart: p}})}
-              >
-                <Text style={[styles.typeText, formData.voiceCfg.canStart === p && styles.typeTextActive]}>{p}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <Text style={styles.label}>DISCUSSION MODE</Text>
-          <View style={styles.typeContainer}>
-            {[
-              { id: 'Stage', label: 'Moderated Stage' },
-              { id: 'GroupCall', label: 'Free Group Call' }
-            ].map(m => (
-              <TouchableOpacity 
-                key={m.id}
-                style={[styles.typeBtn, formData.voiceCfg.mode === m.id && styles.typeBtnActive]}
-                onPress={() => setFormData({...formData, voiceCfg: {...formData.voiceCfg, mode: m.id}})}
-              >
-                <Text style={[styles.typeText, formData.voiceCfg.mode === m.id && styles.typeTextActive]}>{m.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <View style={styles.switchRow}>
-            <View>
-               <Text style={styles.switchLabel}>Record Stage</Text>
-               <Text style={styles.switchSublabel}>Save discussions for &quot;Recorded Vibes&quot; tab</Text>
-            </View>
-            <TouchableOpacity 
-              onPress={() => setFormData({...formData, voiceCfg: {...formData.voiceCfg, isRecordable: !formData.voiceCfg.isRecordable}})}
-              style={[styles.toggle, formData.voiceCfg.isRecordable && styles.toggleActive]}
-            >
-               <View style={[styles.toggleDot, formData.voiceCfg.isRecordable && styles.toggleDotActive]} />
-            </TouchableOpacity>
-          </View>
-        </GlassCard>
-
-        <TouchableOpacity 
-          style={styles.submitBtn} 
-          onPress={handleCreate}
-          disabled={loading}
-        >
-          <LinearGradient colors={[COLORS.primary, COLORS.primaryDark]} style={styles.submitBtnInner}>
-            {loading ? <ActivityIndicator color={COLORS.white} /> : (
-              <>
-                <Icon name="flash" size={20} color={COLORS.white} />
-                <Text style={styles.submitText}>SPARK COMMUNITY</Text>
-              </>
-            )}
-          </LinearGradient>
-        </TouchableOpacity>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </FluidBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: { paddingTop: 60, paddingHorizontal: 20, paddingBottom: 15, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  backBtn: { padding: 5 },
-  title: { fontSize: 20, fontWeight: '900', color: COLORS.secondary },
-  scrollContent: { padding: 20 },
-  formCard: { padding: 20, borderRadius: 24, marginBottom: 20 },
-  sectionTitle: { fontSize: 14, fontWeight: '900', color: COLORS.primary, letterSpacing: 1.5, marginTop: 10, marginBottom: 5 },
-  label: { fontSize: 10, fontWeight: '900', color: COLORS.gray, letterSpacing: 1, marginBottom: 10, marginTop: 15, textTransform: 'uppercase' },
-  input: { backgroundColor: 'rgba(0,0,0,0.03)', borderRadius: 12, padding: 15, fontSize: 16, color: COLORS.secondary, fontWeight: '600' },
-  textArea: { height: 100, textAlignVertical: 'top' },
-  typeContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 5 },
-  typeBtn: { paddingHorizontal: 15, paddingVertical: 8, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.05)', borderWidth: 1, borderColor: 'transparent' },
-  typeBtnActive: { backgroundColor: 'rgba(251, 113, 133, 0.1)', borderColor: COLORS.primary },
-  typeText: { fontSize: 13, fontWeight: '700', color: COLORS.gray },
-  typeTextActive: { color: COLORS.primary },
-  divider: { height: 1, backgroundColor: 'rgba(0,0,0,0.05)', marginVertical: 25 },
-  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  switchLabel: { fontSize: 16, fontWeight: '800', color: COLORS.secondary },
-  switchSublabel: { fontSize: 12, color: COLORS.gray, fontWeight: '500', marginTop: 2 },
-  toggle: { width: 50, height: 28, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.1)', padding: 2 },
-  toggleActive: { backgroundColor: COLORS.primary },
-  toggleDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: COLORS.white },
-  toggleDotActive: { alignSelf: 'flex-end' },
-  submitBtn: { marginTop: 30, ...SHADOWS.medium },
-  submitBtnInner: { height: 60, borderRadius: 18, justifyContent: 'center', alignItems: 'center', flexDirection: 'row' },
-  submitText: { color: COLORS.white, fontWeight: '900', fontSize: 16, letterSpacing: 1, marginLeft: 10 }
+  innerWrap: {
+    flex: 1,
+    width: '100%',
+    ...Platform.select({ web: { maxWidth: 680, alignSelf: 'center' } }),
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 54 : 24,
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 2 },
+  title: { fontSize: 24, fontWeight: '900' },
+  content: { paddingHorizontal: 20, paddingBottom: 120 },
+  card: { padding: 22, borderRadius: 22, marginBottom: 18 },
+  label: { fontSize: 11, fontWeight: '700', letterSpacing: 1, marginBottom: 8 },
+  input: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    marginBottom: 16,
+    ...Platform.select({ web: { outlineStyle: 'none', outlineWidth: 0 } }),
+  },
+  textArea: { minHeight: 92, textAlignVertical: 'top' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
+  chipText: { fontSize: 13, fontWeight: '700' },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  toggleTitle: { fontSize: 15, fontWeight: '700' },
+  toggleSub: { fontSize: 12, marginTop: 2 },
+  sectionHead: { fontSize: 12, fontWeight: '800', letterSpacing: 1.5, marginTop: 10, marginBottom: 12 },
+  ctaWrap: { borderRadius: 14, overflow: 'hidden' },
+  ctaBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
+  ctaText: { color: '#09090B', fontWeight: '900', fontSize: 15 },
 });

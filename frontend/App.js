@@ -13,6 +13,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import AuthNavigator from './src/navigation/AuthNavigator';
 import MainTabNavigator from './src/navigation/MainTabNavigator';
 import useAuthStore from './src/store/authStore';
+import useThemeStore, { useAppTheme } from './src/store/themeStore';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -59,8 +60,11 @@ import HangoutRadar from './src/components/HangoutRadar';
 
 export default function App() {
   const { isAuthenticated, user, initAuthListener, isInitializing, updateUser } = useAuthStore();
+  const initTheme = useThemeStore((s) => s.initTheme);
+  const { isDark } = useAppTheme();
 
   useEffect(() => {
+    initTheme();
     initAuthListener();
     setTimeout(async () => {
       await SplashScreen.hideAsync().catch(console.warn);
@@ -139,7 +143,7 @@ export default function App() {
           </>
         )}
       </NavigationContainer>
-      <StatusBar style="light" />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
     </>
   );
 }

@@ -27,26 +27,27 @@ const cosineSimilarity = (str1 = "", str2 = "") => {
     
     if (words1.length === 0 || words2.length === 0) return 0;
 
-    const allWords = new Set([...words1, ...words2]);
-    const vec1 = {};
-    const vec2 = {};
-    
-    allWords.forEach(word => {
-        vec1[word] = words1.filter(w => w === word).length;
-        vec2[word] = words2.filter(w => w === word).length;
-    });
+    // O(n) frequency maps instead of O(n^2) repeated filters
+    const vec1 = new Map();
+    const vec2 = new Map();
+    for (const w of words1) vec1.set(w, (vec1.get(w) || 0) + 1);
+    for (const w of words2) vec2.set(w, (vec2.get(w) || 0) + 1);
 
     let dotProduct = 0;
     let mag1 = 0;
     let mag2 = 0;
 
-    allWords.forEach(word => {
-        dotProduct += vec1[word] * vec2[word];
-        mag1 += vec1[word] * vec1[word];
-        mag2 += vec2[word] * vec2[word];
-    });
+    for (const [word, count1] of vec1.entries()) {
+        mag1 += count1 * count1;
+        const count2 = vec2.get(word);
+        if (count2) dotProduct += count1 * count2;
+    }
+    for (const count2 of vec2.values()) {
+        mag2 += count2 * count2;
+    }
 
-    return dotProduct / (Math.sqrt(mag1) * Math.sqrt(mag2));
+    const denom = Math.sqrt(mag1) * Math.sqrt(mag2);
+    return denom > 0 ? dotProduct / denom : 0;
 };
 
 /**

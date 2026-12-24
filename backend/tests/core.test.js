@@ -17,10 +17,15 @@ const Message = require('../models/Message');
 const Swipe = require('../models/Swipe');
 const CrushhVote = require('../models/CrushhVote');
 const Community = require('../models/Community');
+const WallPost = require('../models/WallPost');
 const blindDateController = require('../controllers/blindDateController');
 const hangoutController = require('../controllers/hangoutController');
 const reelsController = require('../controllers/reelsController');
 const userController = require('../controllers/userController');
+const authController = require('../controllers/authController');
+const wallController = require('../controllers/wallController');
+const bcrypt = require('bcryptjs');
+const { normalizeUsername, isValidUsername, checkUsernameAvailability } = require('../utils/username');
 
 const createMockRes = () => {
   const res = {
@@ -291,6 +296,70 @@ test('userController.blockUser rejects self-block and removes existing matches',
   }
 });
 
+test('username utils normalize, validate, and suggest alternatives when taken', async () => {
+  assert.equal(normalizeUsername('  @Karthik_123! '), 'karthik_123');
+  assert.equal(isValidUsername('ab'), false);
+  assert.equal(isValidUsername('karthik.campus'), true);
+
+  const origFindOne = User.findOne;
+  const origFind = User.find;
+  User.findOne = () => ({ select: async () => ({ _id: 'taken' }) });
+  User.find = () => ({ select: async () => [] });
+  try {
+    const res = await checkUsernameAvailability('Karthik');
+    assert.equal(res.available, false);
+    assert.equal(res.normalized, 'karthik');
+    assert.ok(Array.isArray(res.suggestions) && res.suggestions.length >= 3);
+  } finally {
+    User.findOne = origFindOne;
+    User.find = origFind;
+  }
+});
+
+test('authController.setPassword hashes password and loginWithPassword verifies it', async () => {
+  const origUpdate = User.findByIdAndUpdate;
+  const origFindOne = User.findOne;
+  let storedHash = null;
+
+  User.findByIdAndUpdate = async (_id, update) => {
+    storedHash = update.passwordHash;
+  };
+  User.findOne = () => ({
+    select: async () => ({
+      _id: 'u_pw',
+      email: 'test@marwadiuniversity.ac.in',
+      passwordHash: storedHash,
+      toObject() {
+        return { _id: 'u_pw', email: 'test@marwadiuniversity.ac.in', passwordHash: storedHash };
+      },
+    }),
+  });
+
+  try {
+    const shortRes = createMockRes();
+    await authController.setPassword({ user: { _id: 'u_pw' }, body: { password: '123' } }, shortRes);
+    assert.equal(shortRes.statusCode, 400);
+
+    const setRes = createMockRes();
+    await authController.setPassword({ user: { _id: 'u_pw' }, body: { password: 'secretPassword1' } }, setRes);
+    assert.equal(setRes.statusCode, 200);
+    assert.ok(await bcrypt.compare('secretPassword1', storedHash));
+
+    const badRes = createMockRes();
+    await authController.loginWithPassword({ body: { identifier: 'test@marwadiuniversity.ac.in', password: 'wrong' } }, badRes);
+    assert.equal(badRes.statusCode, 401);
+
+    const okRes = createMockRes();
+    await authController.loginWithPassword({ body: { identifier: 'test@marwadiuniversity.ac.in', password: 'secretPassword1' } }, okRes);
+    assert.equal(okRes.statusCode, 200);
+    assert.ok(okRes.body.token);
+    assert.equal(okRes.body.user.passwordHash, undefined);
+  } finally {
+    User.findByIdAndUpdate = origUpdate;
+    User.findOne = origFindOne;
+  }
+});
+
 test('userController.deleteAccount removes user and cleans up related records', async () => {
   const origFind = Match.find;
   const origDeleteUser = User.findByIdAndDelete;
@@ -334,5 +403,61 @@ test('userController.deleteAccount removes user and cleans up related records', 
     HangoutPing.deleteMany = origDelHangout;
     BlindDateMatch.deleteMany = origDelBlind;
     Community.updateMany = origCommUpdate;
+  }
+});
+
+test('wallController.createWallPost blocks abusive text and strips identity on anonymous posts', async () => {
+  const origCreate = WallPost.create;
+  WallPost.create = async (data) => ({
+    ...data,
+    _id: 'wall_1',
+    createdAt: new Date(),
+    upvotes: 0,
+    upvotedBy: [],
+    comments: [],
+    reports: [],
+    async populate() { return this; },
+    toObject() { return { ...this }; },
+  });
+
+  try {
+    const toxicRes = createMockRes();
+    await wallController.createWallPost(
+      {
+        user: { _id: 'u1', firstName: 'Karthik', nickname: 'karthik', university: 'Marwadi University' },
+        body: { content: 'you are an idiot and stupid hate you', category: 'Thought', isAnonymous: true },
+      },
+      toxicRes
+    );
+    assert.equal(toxicRes.statusCode, 400);
+    assert.match(toxicRes.body.error, /blocked|respectful|abuse/i);
+
+    const otherCampusRes = createMockRes();
+    await wallController.createWallPost(
+      {
+        user: { _id: 'u1', firstName: 'Karthik', nickname: 'karthik', university: 'Marwadi University' },
+        body: { content: 'Hello from outside!', category: 'Thought', targetUniversity: 'Other College' },
+      },
+      otherCampusRes
+    );
+    assert.equal(otherCampusRes.statusCode, 403);
+
+    const anonRes = createMockRes();
+    await wallController.createWallPost(
+      {
+        user: { _id: 'u1', firstName: 'Karthik', nickname: 'karthik', university: 'Marwadi University' },
+        body: { content: 'Big thanks to @maya for sharing lecture notes! #CampusLove #Respect', category: 'Thanks', isAnonymous: true },
+      },
+      anonRes
+    );
+    assert.equal(anonRes.statusCode, 201);
+    assert.equal(anonRes.body.isAnonymous, true);
+    assert.equal(anonRes.body.authorId, undefined);
+    assert.equal(anonRes.body.authorName, 'Anonymous Student');
+    assert.equal(anonRes.body.authorHandle, null);
+    assert.deepEqual(anonRes.body.mentions, ['@maya']);
+    assert.deepEqual(anonRes.body.hashtags, ['#campuslove', '#respect']);
+  } finally {
+    WallPost.create = origCreate;
   }
 });

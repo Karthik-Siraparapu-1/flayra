@@ -1,25 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, Alert, Platform } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Icon from 'react-native-vector-icons/Ionicons';
 import api from '../config/api';
 import socketService from '../services/socketService';
-import { COLORS, TYPOGRAPHY, SPACING } from '../theme/designSystem';
-import { Ionicons } from '@expo/vector-icons';
+import { useAppTheme } from '../store/themeStore';
+import { COLORS } from '../theme/designSystem';
 import useAuthStore from '../store/authStore';
-import { DEFAULT_AVATAR } from '../config/constants';
+import { getSafePhotoUri } from '../config/profileOptions';
+import FluidBackground from '../components/ui/FluidBackground';
+import AnimatedGlassCard from '../components/ui/AnimatedGlassCard';
 
 export default function HangoutPingsScreen({ navigation }) {
   const { user } = useAuthStore();
+  const { colors, isDark } = useAppTheme();
   const [pings, setPings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const borderSubtle = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(17,17,21,0.12)';
 
   useEffect(() => {
     fetchPings();
-
     const userId = user?.id || user?._id;
-    const handleInterest = () => {
-      fetchPings();
-    };
-
+    const handleInterest = () => fetchPings();
     let boundSocket = null;
     const eventName = `hangout_interest_${userId}`;
     const unsubscribe = userId
@@ -38,7 +40,7 @@ export default function HangoutPingsScreen({ navigation }) {
   const fetchPings = async () => {
     try {
       const res = await api.get('/hangout/my-pings');
-      setPings(res.data);
+      setPings(res.data || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -49,104 +51,189 @@ export default function HangoutPingsScreen({ navigation }) {
   const handleAccept = async (pingId, acceptedUserId) => {
     try {
       await api.post('/hangout/accept', { pingId, acceptedUserId });
-      Alert.alert('Matched!', 'You are now matched to hangout!');
-      // Navigate to chat
-      navigation.navigate('Chats', { screen: 'ChatList' }); // Or direct to specific chat if needed
+      Alert.alert('Matched!', 'You are now matched to hang out!');
+      navigation.navigate('BottomTabs', { screen: 'Chats' });
     } catch (err) {
       console.error(err);
       Alert.alert('Error', 'Could not accept user.');
     }
   };
 
-  const renderInterestedUser = (item, pingId) => (
-    <View style={styles.userCard}>
-      <Image source={item.profilePhotos?.[0] ? { uri: item.profilePhotos[0] } : DEFAULT_AVATAR} style={styles.avatar} />
-      <View style={styles.userInfo}>
-        <Text style={styles.userName}>{item.firstName}, {item.age}</Text>
-        <Text style={styles.userBio} numberOfLines={1}>{item.bio || 'Wants to hang out!'}</Text>
+  const renderInterestedUser = (item, pingId) => {
+    const uri = getSafePhotoUri(item.profilePhotos);
+    return (
+      <View
+        style={[
+          styles.userCard,
+          { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : '#F5F4F0', borderColor: borderSubtle },
+        ]}
+      >
+        {uri ? (
+          <Image source={{ uri }} style={styles.avatar} />
+        ) : (
+          <LinearGradient colors={['#F5E298', '#B89228']} style={[styles.avatar, styles.avatarCenter]}>
+            <Text style={{ color: '#09090B', fontWeight: '900', fontSize: 18 }}>
+              {(item.firstName || 'F').charAt(0).toUpperCase()}
+            </Text>
+          </LinearGradient>
+        )}
+        <View style={styles.userInfo}>
+          <Text style={[styles.userName, { color: colors.textPrimary }]}>
+            {item.firstName}, {item.age}
+          </Text>
+          <Text style={[styles.userBio, { color: colors.textSecondary }]} numberOfLines={1}>
+            {item.bio || 'Wants to hang out!'}
+          </Text>
+        </View>
+        <TouchableOpacity style={[styles.acceptBtn, { backgroundColor: colors.gold }]} onPress={() => handleAccept(pingId, item._id)}>
+          <Text style={styles.acceptBtnText}>Accept</Text>
+        </TouchableOpacity>
       </View>
-      <TouchableOpacity style={styles.acceptBtn} onPress={() => handleAccept(pingId, item._id)}>
-        <Text style={styles.acceptBtnText}>Accept</Text>
-      </TouchableOpacity>
-    </View>
-  );
+    );
+  };
 
   const renderPing = ({ item }) => (
-    <View style={styles.pingCard}>
-      <View style={styles.pingHeader}>
+    <AnimatedGlassCard variant="royal" style={styles.pingCard}>
+      <View style={[styles.pingHeader, { borderBottomColor: borderSubtle }]}>
         <View style={styles.pingActivity}>
-          <Ionicons name="location" size={16} color={COLORS.primary} />
-          <Text style={styles.pingActivityText}>{item.activityType}</Text>
+          <Icon name="location" size={16} color={colors.gold} />
+          <Text style={[styles.pingActivityText, { color: colors.textPrimary }]}>{item.activityType}</Text>
         </View>
         <Text style={styles.pingTime}>Active</Text>
       </View>
-      
+
       {item.interestedUsers.length === 0 ? (
-        <Text style={styles.emptyText}>{"No responses yet. We'll notify you when someone is interested!"}</Text>
+        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+          No responses yet. We&apos;ll notify you when someone nearby says yes!
+        </Text>
       ) : (
-        <View style={styles.userList}>
-          <Text style={styles.sectionTitle}>Interested ({item.interestedUsers.length})</Text>
-          {item.interestedUsers.map(u => (
-             <React.Fragment key={u._id}>
-                {renderInterestedUser(u, item._id)}
-             </React.Fragment>
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            Interested ({item.interestedUsers.length})
+          </Text>
+          {item.interestedUsers.map((u) => (
+            <React.Fragment key={u._id}>{renderInterestedUser(u, item._id)}</React.Fragment>
           ))}
         </View>
       )}
-    </View>
+    </AnimatedGlassCard>
   );
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>My Hangouts</Text>
-      <FlatList
-        data={pings}
-        keyExtractor={item => item._id}
-        renderItem={renderPing}
-        contentContainerStyle={{ paddingBottom: 100 }}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="cafe-outline" size={64} color={COLORS.lightGray} />
-            <Text style={styles.emptyTitle}>No active broadcasts</Text>
-            <TouchableOpacity style={styles.broadcastBtn} onPress={() => navigation.navigate('CreateHangout')}>
-              <Text style={styles.broadcastBtnText}>Start a Hangout</Text>
-            </TouchableOpacity>
+    <FluidBackground variant="royal">
+      <View style={styles.innerWrap}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={[
+              styles.backBtn,
+              { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF', borderColor: borderSubtle },
+            ]}
+          >
+            <Icon name="chevron-back" size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <View style={{ marginLeft: 12 }}>
+            <Text style={[styles.eyebrow, { color: isDark ? COLORS.gold : '#7A5C12' }]}>
+              CAMPUS RADAR
+            </Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>My Hangouts</Text>
           </View>
-        }
-      />
-    </View>
+        </View>
+
+        {loading ? (
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color={colors.gold} />
+          </View>
+        ) : (
+          <FlatList
+            data={pings}
+            keyExtractor={(item) => item._id}
+            renderItem={renderPing}
+            contentContainerStyle={styles.listContent}
+            ListEmptyComponent={
+              <AnimatedGlassCard variant="royal" style={styles.emptyCard}>
+                <Icon name="cafe-outline" size={52} color={colors.gold} />
+                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                  No active broadcasts
+                </Text>
+                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                  Start a coffee run, study session, or campus hangout ping to meet nearby students.
+                </Text>
+                <TouchableOpacity
+                  style={styles.broadcastWrap}
+                  onPress={() => navigation.navigate('CreateHangout')}
+                >
+                  <LinearGradient colors={['#F5E298', '#D4AF37']} style={styles.broadcastBtn}>
+                    <Text style={styles.broadcastBtnText}>Start a Hangout</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </AnimatedGlassCard>
+            }
+          />
+        )}
+      </View>
+    </FluidBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8f9fa', padding: SPACING.md },
+  innerWrap: {
+    flex: 1,
+    width: '100%',
+    ...Platform.select({ web: { maxWidth: 680, alignSelf: 'center' } }),
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 54 : 24,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 2 },
+  title: { fontSize: 26, fontWeight: '900' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { ...TYPOGRAPHY.h2, marginBottom: SPACING.md, marginTop: SPACING.xl },
-  pingCard: { backgroundColor: '#fff', borderRadius: 16, padding: SPACING.md, marginBottom: SPACING.md, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowOffset: { width: 0, height: 2 } },
-  pingHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.md, paddingBottom: SPACING.sm, borderBottomWidth: 1, borderBottomColor: '#eee' },
-  pingActivity: { flexDirection: 'row', alignItems: 'center' },
-  pingActivityText: { ...TYPOGRAPHY.h4, marginLeft: 6, color: COLORS.primary },
-  pingTime: { ...TYPOGRAPHY.caption, color: COLORS.success, fontWeight: 'bold' },
-  emptyText: { ...TYPOGRAPHY.body, color: COLORS.gray, fontStyle: 'italic', textAlign: 'center', paddingVertical: SPACING.md },
-  sectionTitle: { ...TYPOGRAPHY.subtitle, marginBottom: SPACING.sm },
-  userList: { marginTop: SPACING.xs },
-  userCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f9f9f9', padding: SPACING.sm, borderRadius: 12, marginBottom: SPACING.sm },
-  avatar: { width: 50, height: 50, borderRadius: 25 },
+  listContent: { paddingHorizontal: 20, paddingBottom: 60 },
+  pingCard: { padding: 18, borderRadius: 20, marginBottom: 14 },
+  pingHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: 10,
+    marginBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  pingActivity: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pingActivityText: { fontSize: 16, fontWeight: '800' },
+  pingTime: { fontSize: 11, color: COLORS.success, fontWeight: '800', textTransform: 'uppercase' },
+  emptyText: { fontSize: 13, fontStyle: 'italic', textAlign: 'center', paddingVertical: 10 },
+  sectionTitle: { fontSize: 12, fontWeight: '700', marginBottom: 8, textTransform: 'uppercase' },
+  userCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  avatar: { width: 46, height: 46, borderRadius: 23 },
+  avatarCenter: { justifyContent: 'center', alignItems: 'center' },
   userInfo: { flex: 1, marginLeft: 12 },
-  userName: { ...TYPOGRAPHY.subtitle, fontWeight: 'bold' },
-  userBio: { ...TYPOGRAPHY.caption, color: COLORS.gray },
-  acceptBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
-  acceptBtnText: { color: '#fff', fontWeight: 'bold' },
-  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: 100 },
-  emptyTitle: { ...TYPOGRAPHY.h3, color: COLORS.gray, marginTop: 16, marginBottom: 24 },
-  broadcastBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 30 },
-  broadcastBtnText: { color: '#fff', fontWeight: 'bold', ...TYPOGRAPHY.subtitle }
+  userName: { fontSize: 15, fontWeight: '800' },
+  userBio: { fontSize: 12 },
+  acceptBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  acceptBtnText: { color: '#09090B', fontWeight: '800', fontSize: 12 },
+  emptyCard: { alignItems: 'center', padding: 36, marginTop: 40, borderRadius: 24 },
+  emptyTitle: { fontSize: 20, fontWeight: '900', marginTop: 14, marginBottom: 6 },
+  emptySub: { fontSize: 14, textAlign: 'center', lineHeight: 20, maxWidth: 320, marginBottom: 22 },
+  broadcastWrap: { borderRadius: 999, overflow: 'hidden' },
+  broadcastBtn: { paddingHorizontal: 26, paddingVertical: 13 },
+  broadcastBtnText: { color: '#09090B', fontWeight: '900', fontSize: 14 },
 });

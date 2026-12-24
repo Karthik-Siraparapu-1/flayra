@@ -1,20 +1,26 @@
 const User = require('../models/User');
 const OTP = require('../models/OTP');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const EmailService = require('../services/EmailService');
 const { getJwtSecret } = require('../middleware/authMiddleware');
+const { checkUsernameAvailability, normalizeUsername } = require('../utils/username');
 
-// Helper to check valid domains and extract university name
+// Helper to check valid domains and extract clean university name
 const getUniversityFromEmail = (email) => {
-  const domain = email.split('@')[1];
+  const domain = email.split('@')[1]?.toLowerCase();
   if (!domain) return null;
-  // Allow only .edu or .ac.in or specific educational domains
   if (!domain.endsWith('.edu') && !domain.endsWith('.ac.in') && !domain.endsWith('.edu.in')) {
-    return null; // Invalid
+    return null;
   }
-  // Extract name: e.g., 'marwadiuniversity.ac.in' -> 'marwadiuniversity' -> 'Marwadi University'
-  const nameParts = domain.split('.')[0];
-  return nameParts.charAt(0).toUpperCase() + nameParts.slice(1) + ' University';
+  const raw = domain.split('.')[0];
+  if (raw.endsWith('university')) {
+    const base = raw.slice(0, -'university'.length);
+    if (base) {
+      return base.charAt(0).toUpperCase() + base.slice(1) + ' University';
+    }
+  }
+  return raw.charAt(0).toUpperCase() + raw.slice(1) + ' University';
 };
 
 // Generate 6 digit OTP
@@ -54,9 +60,24 @@ exports.requestSignupOTP = async (req, res) => {
   }
 };
 
+// GET /auth/check-username?username=foo&excludeUserId=...
+exports.checkUsername = async (req, res) => {
+  try {
+    const { username, excludeUserId } = req.query;
+    if (!username) {
+      return res.status(400).json({ error: 'Username query parameter is required' });
+    }
+    const result = await checkUsernameAvailability(username, excludeUserId || null);
+    res.json(result);
+  } catch (err) {
+    console.error('Error checking username:', err);
+    res.status(500).json({ error: 'Server error checking username' });
+  }
+};
+
 exports.verifyOTPAndSignup = async (req, res) => {
   try {
-    const { email, otp, nickname, firstName, lastName, age, gender } = req.body;
+    const { email, otp, nickname, firstName, lastName, age, gender, password } = req.body;
     if (!email || !otp) return res.status(400).json({ error: 'Email and OTP required' });
 
     // Verify OTP
@@ -65,17 +86,39 @@ exports.verifyOTPAndSignup = async (req, res) => {
       return res.status(400).json({ error: 'Invalid or expired OTP' });
     }
 
+    // Ensure username is unique (case-insensitive)
+    const availability = await checkUsernameAvailability(nickname);
+    if (!availability.available) {
+      return res.status(409).json({
+        error: availability.reason || 'Username is already taken',
+        suggestions: availability.suggestions,
+      });
+    }
+
+    let passwordHash = null;
+    let hasPassword = false;
+    if (password && String(password).length > 0) {
+      if (String(password).length < 6) {
+        return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+      }
+      passwordHash = await bcrypt.hash(String(password), 10);
+      hasPassword = true;
+    }
+
     const universityName = getUniversityFromEmail(email);
 
     // Create user
     const newUser = await User.create({
       email,
       university: universityName,
-      nickname,
+      nickname: availability.normalized || normalizeUsername(nickname),
+      nicknameLower: availability.normalized || normalizeUsername(nickname),
       firstName,
       lastName,
       age,
       gender,
+      passwordHash,
+      hasPassword,
       location: { type: 'Point', coordinates: [0, 0] }
     });
 
@@ -140,5 +183,63 @@ exports.verifyLoginOTP = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error during login verification' });
+  }
+};
+
+// POST /auth/login/password — login with email or username + password
+exports.loginWithPassword = async (req, res) => {
+  try {
+    const { email, identifier, password } = req.body;
+    const lookup = String(identifier || email || '').trim().toLowerCase();
+    if (!lookup || !password) {
+      return res.status(400).json({ error: 'Email/username and password are required.' });
+    }
+
+    const query = lookup.includes('@')
+      ? { email: lookup }
+      : { nicknameLower: normalizeUsername(lookup) };
+
+    const user = await User.findOne(query).select('+passwordHash');
+    if (!user) {
+      return res.status(404).json({ error: 'Account not found. Please sign up first.' });
+    }
+    if (!user.passwordHash) {
+      return res.status(400).json({ error: 'No password set for this account yet. Sign in with OTP, then create a password in Profile.' });
+    }
+
+    const isMatch = await bcrypt.compare(String(password), user.passwordHash);
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Incorrect password. Try again or use OTP.' });
+    }
+
+    const token = jwt.sign({ id: user._id }, getJwtSecret(), { expiresIn: '30d' });
+    const safeUser = user.toObject();
+    delete safeUser.passwordHash;
+
+    res.status(200).json({ token, user: safeUser });
+  } catch (err) {
+    console.error('Error during password login:', err);
+    res.status(500).json({ error: 'Server error during password login' });
+  }
+};
+
+// POST /auth/set-password — authenticated user creates or updates password
+exports.setPassword = async (req, res) => {
+  try {
+    const { password } = req.body;
+    if (!password || String(password).length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
+
+    const passwordHash = await bcrypt.hash(String(password), 10);
+    await User.findByIdAndUpdate(req.user._id, {
+      passwordHash,
+      hasPassword: true,
+    });
+
+    res.status(200).json({ message: 'Password saved! You can now sign in with your password.', hasPassword: true });
+  } catch (err) {
+    console.error('Error setting password:', err);
+    res.status(500).json({ error: 'Server error saving password' });
   }
 };

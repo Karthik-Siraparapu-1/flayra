@@ -1,289 +1,411 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  Platform,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import Icon from 'react-native-vector-icons/Ionicons';
 import api from '../../config/api';
+import { useAppTheme } from '../../store/themeStore';
+import { COLORS } from '../../theme/designSystem';
+import FluidBackground from '../../components/ui/FluidBackground';
+import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
+import RoyalBadge from '../../components/ui/RoyalBadge';
 
 const QUESTIONS = [
-    { key: 'thoughts', label: 'What are your thoughts on deep conversations?', type: 'text' },
-    { key: 'styles', label: 'Describe your personal style.', type: 'text' },
-    { key: 'thinking', label: 'How would you describe your way of thinking?', type: 'text' },
-    { key: 'behaviour', label: 'How do you usually behave in social settings?', type: 'text' },
-    { key: 'ideas', label: 'What kind of ideas fascinate you?', type: 'text' },
-    { key: 'fantasies', label: 'Any specific fantasies or dreams? 😉', type: 'text' },
-    { key: 'otherFavourites', label: 'Any other favourites you want to share?', type: 'text' },
+  { key: 'thoughts', label: 'What are your thoughts on deep conversations?', placeholder: 'Late-night talks, big ideas, or comfortable silence...' },
+  { key: 'styles', label: 'Describe your personal style.', placeholder: 'Minimalist, streetwear, classic, cozy...' },
+  { key: 'thinking', label: 'How would you describe your way of thinking?', placeholder: 'Analytical, creative, spontaneous, empathetic...' },
+  { key: 'behaviour', label: 'How do you usually behave in social settings?', placeholder: 'Quiet observer or life of the room?' },
+  { key: 'ideas', label: 'What kind of ideas fascinate you?', placeholder: 'Startups, psychology, cinema, music, space...' },
+  { key: 'fantasies', label: 'Any dreams or bucket-list moments?', placeholder: 'Road trips, stargazing, world travel...' },
 ];
 
 const MULTI_SELECT_FIELDS = [
-    { key: 'interests', label: 'Interests', options: ['Tech', 'Art', 'Music', 'Sports', 'Travel', 'Reading', 'Coding', 'Gaming'] },
-    { key: 'likes', label: 'Likes', options: ['Night walks', 'Coffee', 'Wine', 'Movies', 'Dancing', 'Nature'] },
-    { key: 'dislikes', label: 'Dislikes', options: ['Small talk', 'Crowded places', 'Dishonesty', 'Late replies'] },
-    { key: 'favouriteLocations', label: 'Favourite Locations', options: ['Beach', 'Mountains', 'City', 'Quiet Cafes', 'Parks'] },
-    { key: 'favouriteFood', label: 'Favourite Food', options: ['Pizza', 'Sushi', 'Burgers', 'Indian', 'Italian', 'Healthy'] },
-    { key: 'cultures', label: 'Cultures', options: ['Western', 'Eastern', 'Modern', 'Traditional', 'Pop Culture'] },
+  { key: 'interests', label: 'Interests', options: ['Tech', 'Art', 'Music', 'Sports', 'Travel', 'Reading', 'Coding', 'Gaming'] },
+  { key: 'likes', label: 'Likes', options: ['Night walks', 'Coffee', 'Movies', 'Dancing', 'Nature', 'Photography'] },
+  { key: 'dislikes', label: 'Dislikes', options: ['Small talk', 'Crowded places', 'Dishonesty', 'Late replies'] },
+  { key: 'favouriteLocations', label: 'Favourite Spots', options: ['Beach', 'Mountains', 'City', 'Quiet Cafes', 'Parks', 'Library'] },
+  { key: 'favouriteFood', label: 'Favourite Food', options: ['Pizza', 'Sushi', 'Burgers', 'Indian', 'Italian', 'Healthy'] },
+  { key: 'cultures', label: 'Vibe & Culture', options: ['Modern', 'Traditional', 'Pop Culture', 'Indie', 'Minimalist'] },
 ];
 
-const BlindDateOnboardingScreen = ({ navigation }) => {
-    const [step, setStep] = useState(1);
-    const [answers, setAnswers] = useState({});
-    const [scope, setScope] = useState('Local');
-    const [availability, setAvailability] = useState([]);
-    const [preferredLocationTypes, setPreferredLocationTypes] = useState([]);
-    const [tempStart, setTempStart] = useState(new Date());
-    const [tempEnd, setTempEnd] = useState(new Date(Date.now() + 3600000));
-    const [showPicker, setShowPicker] = useState(null);
+const SCOPES = ['Local', 'National', 'Worldwide'];
+const VENUE_TYPES = ['Cafe', 'Park', 'Library', 'Restaurant', 'Campus Spot', 'Mall'];
 
-    const handleTextChange = (key, val) => {
-        setAnswers(prev => ({ ...prev, [key]: val }));
-    };
+const STEP_LABELS = ['About You', 'Likes & Vibe', 'Match Setup'];
 
-    const toggleOption = (key, option, state, setState) => {
-        const current = state[key] || [];
-        if (current.includes(option)) {
-            setState({ ...state, [key]: current.filter(o => o !== option) });
-        } else {
-            setState({ ...state, [key]: [...current, option] });
-        }
-    };
+export default function BlindDateOnboardingScreen({ navigation }) {
+  const { colors, isDark } = useAppTheme();
+  const [step, setStep] = useState(1);
+  const [answers, setAnswers] = useState({});
+  const [scope, setScope] = useState('Local');
+  const [preferredLocationTypes, setPreferredLocationTypes] = useState(['Cafe']);
+  const [slotText, setSlotText] = useState('Tomorrow 5:00 PM - 6:30 PM');
+  const [submitting, setSubmitting] = useState(false);
 
-    const addAvailability = () => {
-        if (tempEnd <= tempStart) {
-            Alert.alert('Invalid Time', 'End time must be after start time.');
-            return;
-        }
-        setAvailability(prev => [...prev, { start: tempStart, end: tempEnd }]);
-        Alert.alert('Slot Added', 'Your availability has been added.');
-    };
+  const goldText = isDark ? COLORS.goldLight : '#6E520B';
+  const borderSubtle = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(17,17,21,0.12)';
 
-    const submit = async () => {
-        try {
-            await api.post('/blind-date/enroll', {
-                scope,
-                answers,
-                availability,
-                preferredLocationTypes: preferredLocationTypes.length > 0 ? preferredLocationTypes : ['Cafe']
-            });
-            Alert.alert('Success', 'You are now enrolled in Blind Date!');
-            navigation.navigate('Discover');
-        } catch (error) {
-            Alert.alert('Error', error.response?.data?.message || 'Failed to enroll.');
-        }
-    };
+  const handleTextChange = (key, val) => {
+    setAnswers((prev) => ({ ...prev, [key]: val }));
+  };
 
-    const renderStep = () => {
-        switch (step) {
-            case 1: // Detailed Questions
-                return (
-                    <ScrollView style={styles.stepContainer}>
-                        <Text style={styles.stepTitle}>Let&apos;s get to know you</Text>
-                        {QUESTIONS.map(q => (
-                            <View key={q.key} style={styles.inputGroup}>
-                                <Text style={styles.label}>{q.label}</Text>
-                                <TextInput
-                                    style={styles.textInput}
-                                    multiline
-                                    placeholder="Type here..."
-                                    placeholderTextColor="#999"
-                                    onChangeText={(val) => handleTextChange(q.key, val)}
-                                    value={answers[q.key]}
-                                />
-                            </View>
-                        ))}
-                        <TouchableOpacity style={styles.nextButton} onPress={() => setStep(2)}>
-                            <Text style={styles.nextButtonText}>Next: Interests & Preferences</Text>
-                        </TouchableOpacity>
-                    </ScrollView>
-                );
-            case 2: // Multi-selects
-                return (
-                    <ScrollView style={styles.stepContainer}>
-                        <Text style={styles.stepTitle}>What do you like?</Text>
-                        {MULTI_SELECT_FIELDS.map(field => (
-                            <View key={field.key} style={styles.inputGroup}>
-                                <Text style={styles.label}>{field.label}</Text>
-                                <View style={styles.optionsContainer}>
-                                    {field.options.map(opt => (
-                                        <TouchableOpacity
-                                            key={opt}
-                                            style={[styles.option, (answers[field.key] || []).includes(opt) && styles.optionSelected]}
-                                            onPress={() => toggleOption(field.key, opt, answers, setAnswers)}
-                                        >
-                                            <Text style={[styles.optionText, (answers[field.key] || []).includes(opt) && styles.optionTextSelected]}>{opt}</Text>
-                                        </TouchableOpacity>
-                                    ))}
-                                </View>
-                            </View>
-                        ))}
-                        <TouchableOpacity style={styles.nextButton} onPress={() => setStep(3)}>
-                            <Text style={styles.nextButtonText}>Next: Scope & Scheduling</Text>
-                        </TouchableOpacity>
-                    </ScrollView>
-                );
-            case 3: // Scope & Scheduling
-                return (
-                    <ScrollView style={styles.stepContainer}>
-                        <Text style={styles.stepTitle}>Where and When?</Text>
-                        
-                        <Text style={styles.label}>Match Scope</Text>
-                        <View style={styles.optionsContainer}>
-                            {['Local', 'National', 'Worldwide'].map(s => (
-                                <TouchableOpacity
-                                    key={s}
-                                    style={[styles.option, scope === s && styles.optionSelected]}
-                                    onPress={() => setScope(s)}
-                                >
-                                    <Text style={[styles.optionText, scope === s && styles.optionTextSelected]}>{s}</Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
+  const toggleMulti = (key, option) => {
+    setAnswers((prev) => {
+      const current = prev[key] || [];
+      return {
+        ...prev,
+        [key]: current.includes(option)
+          ? current.filter((o) => o !== option)
+          : [...current, option],
+      };
+    });
+  };
 
-                        <Text style={styles.label}>Preferred Meeting Places</Text>
-                        <View style={styles.optionsContainer}>
-                            {['Cafe', 'Mall', 'Park', 'Restaurant', 'Library', 'Campus Spot'].map(p => (
-                                <TouchableOpacity
-                                    key={p}
-                                    style={[styles.option, preferredLocationTypes.includes(p) && styles.optionSelected]}
-                                    onPress={() => {
-                                        if (preferredLocationTypes.includes(p)) {
-                                            setPreferredLocationTypes(preferredLocationTypes.filter(t => t !== p));
-                                        } else {
-                                            setPreferredLocationTypes([...preferredLocationTypes, p]);
-                                        }
-                                    }}
-                                >
-                                    <Text style={[styles.optionText, preferredLocationTypes.includes(p) && styles.optionTextSelected]}>{p}</Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
-
-                        <Text style={styles.label}>Your Availability (Add slots for next 2 weeks)</Text>
-                        <View style={styles.timePickerContainer}>
-                            <TouchableOpacity style={styles.timeButton} onPress={() => setShowPicker('start')}>
-                                <Text style={styles.timeButtonText}>Start: {tempStart.toLocaleString()}</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={styles.timeButton} onPress={() => setShowPicker('end')}>
-                                <Text style={styles.timeButtonText}>End: {tempEnd.toLocaleString()}</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={styles.addButton} onPress={addAvailability}>
-                                <Text style={styles.addButtonText}>Add Slot</Text>
-                            </TouchableOpacity>
-                        </View>
-
-                        {availability.length > 0 && (
-                            <View style={styles.slotsList}>
-                                {availability.map((slot, i) => (
-                                    <Text key={i} style={styles.slotText}>• {slot.start.toLocaleString()} to {slot.end.toLocaleTimeString()}</Text>
-                                ))}
-                            </View>
-                        )}
-
-                        <TouchableOpacity style={styles.submitButton} onPress={submit}>
-                            <Text style={styles.submitButtonText}>Enroll in Blind Date</Text>
-                        </TouchableOpacity>
-                    </ScrollView>
-                );
-            default:
-                return null;
-        }
-    };
-
-    return (
-        <LinearGradient colors={['#1a0b2e', '#4a148c']} style={styles.container}>
-            <View style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Ionicons name="arrow-back" size={28} color="white" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>Blind Date Onboarding</Text>
-                <View style={{ width: 28 }} />
-            </View>
-            {renderStep()}
-        </LinearGradient>
+  const toggleVenue = (venue) => {
+    setPreferredLocationTypes((prev) =>
+      prev.includes(venue) ? prev.filter((v) => v !== venue) : [...prev, venue]
     );
-};
+  };
+
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    try {
+      const start = new Date(Date.now() + 24 * 3600 * 1000);
+      const end = new Date(start.getTime() + 90 * 60 * 1000);
+      await api.post('/blind-date/enroll', {
+        scope,
+        answers,
+        availability: [{ start, end }],
+        preferredLocationTypes: preferredLocationTypes.length > 0 ? preferredLocationTypes : ['Cafe'],
+      });
+      Alert.alert('You\'re Enrolled!', 'We\'re searching for your anonymous Blind Date match.');
+      navigation.navigate('Discover');
+    } catch (error) {
+      Alert.alert('Error', error.response?.data?.message || 'Failed to enroll.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <FluidBackground variant="royal">
+      <View style={styles.innerWrap}>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => (step > 1 ? setStep(step - 1) : navigation.goBack())}
+            style={[
+              styles.backBtn,
+              {
+                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+                borderColor: borderSubtle,
+              },
+            ]}
+          >
+            <Icon name="chevron-back" size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={[styles.eyebrow, { color: goldText }]}>ANONYMOUS MATCH</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Blind Date</Text>
+          </View>
+          <RoyalBadge title={`${step}/3`} icon="heart" variant="gold" size="small" />
+        </View>
+
+        {/* Step Progress Bar */}
+        <View style={styles.progressRow}>
+          {STEP_LABELS.map((label, idx) => {
+            const active = idx + 1 <= step;
+            return (
+              <TouchableOpacity key={label} onPress={() => setStep(idx + 1)} style={styles.progressItem}>
+                <View
+                  style={[
+                    styles.progressBar,
+                    { backgroundColor: active ? colors.gold : isDark ? 'rgba(255,255,255,0.12)' : 'rgba(17,17,21,0.12)' },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.progressLabel,
+                    { color: active ? goldText : colors.textMuted },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <AnimatedGlassCard variant="royal" style={styles.card}>
+            {step === 1 && (
+              <>
+                <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>
+                  Tell us how you think
+                </Text>
+                <Text style={[styles.stepSub, { color: colors.textSecondary }]}>
+                  Your answers stay private and are used only to pair you with the best match.
+                </Text>
+                {QUESTIONS.map((q) => (
+                  <View key={q.key} style={styles.inputGroup}>
+                    <Text style={[styles.label, { color: colors.textPrimary }]}>{q.label}</Text>
+                    <TextInput
+                      style={[
+                        styles.textInput,
+                        {
+                          backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F7F6F2',
+                          borderColor: borderSubtle,
+                          color: colors.textPrimary,
+                        },
+                      ]}
+                      multiline
+                      placeholder={q.placeholder}
+                      placeholderTextColor={colors.textMuted}
+                      value={answers[q.key] || ''}
+                      onChangeText={(val) => handleTextChange(q.key, val)}
+                    />
+                  </View>
+                ))}
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>
+                  Likes, spots &amp; vibe
+                </Text>
+                <Text style={[styles.stepSub, { color: colors.textSecondary }]}>
+                  Tap everything that feels like you.
+                </Text>
+                {MULTI_SELECT_FIELDS.map((field) => (
+                  <View key={field.key} style={styles.inputGroup}>
+                    <Text style={[styles.label, { color: colors.textPrimary }]}>{field.label}</Text>
+                    <View style={styles.chipWrap}>
+                      {field.options.map((opt) => {
+                        const selected = (answers[field.key] || []).includes(opt);
+                        return (
+                          <TouchableOpacity
+                            key={opt}
+                            onPress={() => toggleMulti(field.key, opt)}
+                            style={[
+                              styles.chip,
+                              {
+                                borderColor: selected ? colors.gold : borderSubtle,
+                                backgroundColor: selected
+                                  ? 'rgba(212,175,55,0.18)'
+                                  : isDark
+                                    ? 'rgba(255,255,255,0.04)'
+                                    : '#F5F4F0',
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.chipText,
+                                { color: selected ? goldText : colors.textSecondary },
+                              ]}
+                            >
+                              {opt}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ))}
+              </>
+            )}
+
+            {step === 3 && (
+              <>
+                <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>
+                  Where &amp; when to meet
+                </Text>
+                <Text style={[styles.stepSub, { color: colors.textSecondary }]}>
+                  We&apos;ll suggest a safe public midpoint spot once you both confirm.
+                </Text>
+
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.label, { color: colors.textPrimary }]}>Matching Scope</Text>
+                  <View style={styles.chipWrap}>
+                    {SCOPES.map((s) => {
+                      const active = scope === s;
+                      return (
+                        <TouchableOpacity
+                          key={s}
+                          onPress={() => setScope(s)}
+                          style={[
+                            styles.chip,
+                            {
+                              borderColor: active ? colors.gold : borderSubtle,
+                              backgroundColor: active ? colors.gold : 'transparent',
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.chipText,
+                              { color: active ? '#09090B' : colors.textSecondary },
+                            ]}
+                          >
+                            {s}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.label, { color: colors.textPrimary }]}>Preferred Meetup Spots</Text>
+                  <View style={styles.chipWrap}>
+                    {VENUE_TYPES.map((v) => {
+                      const active = preferredLocationTypes.includes(v);
+                      return (
+                        <TouchableOpacity
+                          key={v}
+                          onPress={() => toggleVenue(v)}
+                          style={[
+                            styles.chip,
+                            {
+                              borderColor: active ? colors.gold : borderSubtle,
+                              backgroundColor: active
+                                ? 'rgba(212,175,55,0.18)'
+                                : isDark
+                                  ? 'rgba(255,255,255,0.04)'
+                                  : '#F5F4F0',
+                            },
+                          ]}
+                        >
+                          <Text style={[styles.chipText, { color: active ? goldText : colors.textSecondary }]}>
+                            {v}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.label, { color: colors.textPrimary }]}>Preferred Availability Note</Text>
+                  <TextInput
+                    style={[
+                      styles.textInput,
+                      {
+                        minHeight: 48,
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F7F6F2',
+                        borderColor: borderSubtle,
+                        color: colors.textPrimary,
+                      },
+                    ]}
+                    value={slotText}
+                    onChangeText={setSlotText}
+                    placeholder="e.g., Weekdays after 5 PM"
+                    placeholderTextColor={colors.textMuted}
+                  />
+                </View>
+              </>
+            )}
+          </AnimatedGlassCard>
+
+          <TouchableOpacity
+            activeOpacity={0.85}
+            disabled={submitting}
+            onPress={() => (step < 3 ? setStep(step + 1) : handleSubmit())}
+            style={styles.ctaWrap}
+          >
+            <LinearGradient
+              colors={['#F5E298', '#D4AF37']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.ctaInner}
+            >
+              <Text style={styles.ctaText}>
+                {submitting
+                  ? 'Enrolling...'
+                  : step === 1
+                    ? 'Next: Likes & Vibe'
+                    : step === 2
+                      ? 'Next: Match Setup'
+                      : 'Enroll in Blind Date'}
+              </Text>
+              <Icon name={step < 3 ? 'arrow-forward' : 'heart'} size={18} color="#09090B" />
+            </LinearGradient>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+    </FluidBackground>
+  );
+}
 
 const styles = StyleSheet.create({
-    container: { flex: 1 },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingTop: 60,
-        paddingHorizontal: 20,
-        paddingBottom: 20
-    },
-    headerTitle: { color: 'white', fontSize: 20, fontWeight: 'bold' },
-    stepContainer: { flex: 1, paddingHorizontal: 20 },
-    stepTitle: { color: '#ff2d55', fontSize: 24, fontWeight: 'bold', marginBottom: 20, textAlign: 'center' },
-    inputGroup: { marginBottom: 25 },
-    label: { color: '#eee', fontSize: 16, marginBottom: 10, fontWeight: '600' },
-    textInput: {
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        borderRadius: 12,
-        padding: 15,
-        color: 'white',
-        minHeight: 80,
-        textAlignVertical: 'top',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.2)'
-    },
-    optionsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-    option: {
-        paddingHorizontal: 15,
-        paddingVertical: 8,
-        borderRadius: 20,
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.2)'
-    },
-    optionSelected: {
-        backgroundColor: '#ff2d55',
-        borderColor: '#ff2d55'
-    },
-    optionText: { color: '#ccc' },
-    optionTextSelected: { color: 'white', fontWeight: 'bold' },
-    nextButton: {
-        backgroundColor: '#ff2d55',
-        padding: 18,
-        borderRadius: 15,
-        alignItems: 'center',
-        marginTop: 20,
-        marginBottom: 40
-    },
-    nextButtonText: { color: 'white', fontSize: 18, fontWeight: 'bold' },
-    timePickerContainer: { gap: 10, marginBottom: 20 },
-    timeButton: {
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        padding: 15,
-        borderRadius: 12,
-        alignItems: 'center'
-    },
-    timeButtonText: { color: 'white' },
-    addButton: {
-        backgroundColor: '#4a148c',
-        padding: 12,
-        borderRadius: 10,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#ff2d55'
-    },
-    addButtonText: { color: 'white', fontWeight: 'bold' },
-    slotsList: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 15, borderRadius: 12, marginBottom: 20 },
-    slotText: { color: '#ccc', fontSize: 14, marginBottom: 5 },
-    submitButton: {
-        backgroundColor: '#ff2d55',
-        padding: 20,
-        borderRadius: 15,
-        alignItems: 'center',
-        marginTop: 10,
-        marginBottom: 60,
-        shadowColor: '#ff2d55',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.5,
-        shadowRadius: 10,
-        elevation: 10
-    },
-    submitButtonText: { color: 'white', fontSize: 20, fontWeight: 'bold' }
+  innerWrap: {
+    flex: 1,
+    width: '100%',
+    ...Platform.select({ web: { maxWidth: 680, alignSelf: 'center' } }),
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: Platform.OS === 'ios' ? 54 : 24,
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 2 },
+  title: { fontSize: 22, fontWeight: '900' },
+  progressRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginBottom: 16 },
+  progressItem: { flex: 1 },
+  progressBar: { height: 4, borderRadius: 2, marginBottom: 6 },
+  progressLabel: { fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  scrollContent: { paddingHorizontal: 20, paddingBottom: 48 },
+  card: { padding: 22, borderRadius: 22, marginBottom: 18 },
+  stepTitle: { fontSize: 22, fontWeight: '900', marginBottom: 4 },
+  stepSub: { fontSize: 14, marginBottom: 20, lineHeight: 20 },
+  inputGroup: { marginBottom: 18 },
+  label: { fontSize: 13, fontWeight: '700', marginBottom: 8 },
+  textInput: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    minHeight: 74,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlignVertical: 'top',
+    ...Platform.select({ web: { outlineStyle: 'none', outlineWidth: 0 } }),
+  },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  chipText: { fontSize: 13, fontWeight: '700' },
+  ctaWrap: { borderRadius: 14, overflow: 'hidden' },
+  ctaInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 16,
+  },
+  ctaText: { color: '#09090B', fontSize: 15, fontWeight: '900', letterSpacing: 0.4 },
 });
-
-export default BlindDateOnboardingScreen;

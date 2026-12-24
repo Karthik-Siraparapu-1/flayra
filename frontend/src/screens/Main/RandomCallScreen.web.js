@@ -1,29 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Platform } from 'react-native';
-import { RTCViewMock as RTCView } from '../../mocks/WebMocks';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { MotiView } from 'moti';
+import Icon from 'react-native-vector-icons/Ionicons';
 import { createAuthedSocket } from '../../services/socketService';
 import useAuthStore from '../../store/authStore';
-import Icon from 'react-native-vector-icons/Ionicons';
-import { COLORS, SHADOWS, TYPOGRAPHY } from '../../theme/designSystem';
-import GlassCard from '../../components/ui/GlassCard';
-import { LinearGradient } from 'expo-linear-gradient';
-import VibrantButton from '../../components/ui/VibrantButton';
-const RTCPeerConnection = class { onicecandidate=null; ontrack=null; addTrack(){}; createOffer(){return {sdp:''}}; createAnswer(){return {sdp:''}}; setLocalDescription(){}; setRemoteDescription(){}; addIceCandidate(){}; close(){}; };
-const RTCIceCandidate = class {};
-const RTCSessionDescription = class {};
-const mediaDevices = { enumerateDevices: async ()=>[], getUserMedia: async ()=>({toURL:()=>'', getTracks:()=>[], getVideoTracks:()=>[{_switchCamera:()=>{}}]}) };
-
-const configuration = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+import { useAppTheme } from '../../store/themeStore';
+import { COLORS, SHADOWS } from '../../theme/designSystem';
+import FluidBackground from '../../components/ui/FluidBackground';
+import RoyalBadge from '../../components/ui/RoyalBadge';
+import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
 
 export default function RandomCallScreen({ navigation }) {
   const { user } = useAuthStore();
-  const [localStream, setLocalStream] = useState(null);
-  const [remoteStream, setRemoteStream] = useState(null);
-  const [callStatus, setCallStatus] = useState('Idle'); // Idle, Searching, Connected
-  const [isFrontCamera, setIsFrontCamera] = useState(true);
-
+  const { colors, isDark } = useAppTheme();
+  const [callStatus, setCallStatus] = useState('Idle'); // Idle | Searching | Connected | Left
+  const [muted, setMuted] = useState(false);
+  const [camOff, setCamOff] = useState(false);
   const socketRef = useRef(null);
-  const peerConnectionRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -35,232 +29,270 @@ export default function RandomCallScreen({ navigation }) {
       }
       socketRef.current = socket;
 
-      socket.on('webrtc_paired', async ({ initiator }) => {
-        setCallStatus('Connecting...');
-        initiateWebRTCConfig(initiator);
-      });
-
-      socket.on('webrtc_offer', async (data) => {
-        if (!peerConnectionRef.current) return;
-        try {
-          await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(data.sdp));
-          const answer = await peerConnectionRef.current.createAnswer();
-          await peerConnectionRef.current.setLocalDescription(answer);
-          socket.emit('webrtc_answer', { sdp: answer });
-        } catch (err) {
-          console.error('Error handling offer', err);
-        }
-      });
-
-      socket.on('webrtc_answer', async (data) => {
-        if (!peerConnectionRef.current) return;
-        try {
-          await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(data.sdp));
-        } catch (err) {
-          console.error('Error handling answer', err);
-        }
-      });
-
-      socket.on('webrtc_ice_candidate', async (data) => {
-        if (!peerConnectionRef.current) return;
-        try {
-          await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(data.candidate));
-        } catch (err) {
-          console.error('Error adding ICE candidate', err);
-        }
+      socket.on('webrtc_paired', () => {
+        setCallStatus('Connected');
       });
 
       socket.on('webrtc_peer_left', () => {
-        setCallStatus('Peer left the call.');
-        cleanupCall();
+        setCallStatus('Left');
       });
     };
 
     initSocket();
-
     return () => {
       active = false;
-      cleanupCall();
-      if (socketRef.current) socketRef.current.disconnect();
+      if (socketRef.current) {
+        socketRef.current.emit('leave_random_call');
+        socketRef.current.disconnect();
+      }
     };
   }, []);
 
-  const initiateWebRTCConfig = async (isInitiator) => {
-    peerConnectionRef.current = new RTCPeerConnection(configuration);
-
-    peerConnectionRef.current.onicecandidate = (event) => {
-      if (event.candidate) {
-        socketRef.current.emit('webrtc_ice_candidate', { candidate: event.candidate });
-      }
-    };
-
-    peerConnectionRef.current.ontrack = (event) => {
-      if (event.streams && event.streams[0]) {
-        setRemoteStream(event.streams[0]);
-        setCallStatus('Connected');
-      }
-    };
-
-    if (localStream) {
-      localStream.getTracks().forEach(track => {
-        peerConnectionRef.current.addTrack(track, localStream);
-      });
-    }
-
-    if (isInitiator) {
-      try {
-        const offer = await peerConnectionRef.current.createOffer();
-        await peerConnectionRef.current.setLocalDescription(offer);
-        socketRef.current.emit('webrtc_offer', { sdp: offer });
-      } catch (err) {
-        console.error('Error creating offer', err);
-      }
-    }
-  };
-
-  const startLocalStream = async () => {
-    try {
-      const sourceInfos = await mediaDevices.enumerateDevices();
-      let videoSourceId;
-      for (let i = 0; i < sourceInfos.length; i++) {
-        const sourceInfo = sourceInfos[i];
-        if (sourceInfo.kind === 'videoinput' && sourceInfo.facing === (isFrontCamera ? 'front' : 'environment')) {
-          videoSourceId = sourceInfo.deviceId;
-        }
-      }
-
-      const stream = await mediaDevices.getUserMedia({
-        audio: true,
-        video: {
-          width: 640,
-          height: 480,
-          frameRate: 30,
-          facingMode: (isFrontCamera ? 'user' : 'environment'),
-          deviceId: videoSourceId
-        }
-      });
-
-      setLocalStream(stream);
-    } catch (err) {
-      console.error('Error accessing media devices.', err);
-    }
-  };
-
-  const startSearch = async () => {
-    setCallStatus('Searching');
-    setRemoteStream(null);
-    if (!localStream) {
-      await startLocalStream();
-    }
+  const startSearch = () => {
     const userId = user?.id || user?._id;
+    if (!socketRef.current || !userId) {
+      Alert.alert('Connecting', 'Please wait a moment while we connect to the lounge.');
+      return;
+    }
+    setCallStatus('Searching');
     socketRef.current.emit('join_random_queue', userId);
   };
 
-  const endCall = () => {
-    socketRef.current.emit('leave_random_call');
-    cleanupCall();
+  const stopSearch = () => {
+    if (socketRef.current) {
+      socketRef.current.emit('leave_random_call');
+    }
     setCallStatus('Idle');
   };
 
-  const cleanupCall = () => {
-    if (peerConnectionRef.current) {
-      peerConnectionRef.current.close();
-      peerConnectionRef.current = null;
-    }
-    setRemoteStream(null);
-  };
-
-  const toggleCamera = () => {
-    if (localStream) {
-      const videoTrack = localStream.getVideoTracks()[0];
-      videoTrack._switchCamera();
-      setIsFrontCamera(!isFrontCamera);
-    }
-  };
-
   return (
-    <View style={styles.container}>
-      <View style={styles.videoContainer}>
-        {remoteStream ? (
-          <RTCView sourceURL={remoteStream.toURL()} style={styles.remoteVideo} objectFit="cover" />
-        ) : (
-          <LinearGradient
-            colors={[COLORS.secondary, '#0f172a']}
-            style={styles.placeholderVideo}
+    <FluidBackground variant="royal">
+      <View style={styles.innerWrap}>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => {
+              stopSearch();
+              navigation.goBack();
+            }}
+            style={[
+              styles.iconBtn,
+              {
+                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+                borderColor: colors.glassBorder,
+              },
+            ]}
           >
-            <View style={styles.searchingPulse}>
-               <Icon name="videocam" size={80} color="rgba(255,255,255,0.1)" />
-            </View>
-            <Text style={styles.statusText}>
-              {callStatus === 'Searching' ? 'Finding your next connection...' : 'Start a random encounter'}
-            </Text>
-          </LinearGradient>
-        )}
-
-        <View style={styles.overlayHeader}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Icon name="close-outline" size={32} color={COLORS.white} />
+            <Icon name="close" size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <GlassCard style={styles.headerBadge} intensity={40}>
-             <Text style={styles.headerTitle}>Random Call</Text>
-          </GlassCard>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={[styles.eyebrow, { color: isDark ? COLORS.gold : '#7A5C12' }]}>
+              LIVE 1-ON-1
+            </Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Video Lounge</Text>
+          </View>
+          <RoyalBadge
+            title={callStatus === 'Searching' ? 'LIVE' : callStatus.toUpperCase()}
+            icon={callStatus === 'Searching' ? 'radio' : 'videocam-outline'}
+            variant={callStatus === 'Connected' ? 'emerald' : callStatus === 'Searching' ? 'rose' : 'gold'}
+            size="small"
+          />
         </View>
 
-        {localStream && (
-          <View style={styles.localVideoWrapper}>
-            <RTCView sourceURL={localStream.toURL()} style={styles.localVideo} objectFit="cover" zOrder={1} />
-            <View style={styles.localOverlay}>
-               <Text style={styles.localText}>You</Text>
-            </View>
-          </View>
-        )}
+        {/* Video Stage */}
+        <AnimatedGlassCard variant="royal" style={styles.stageCard}>
+          <View style={styles.stageInner}>
+            {callStatus === 'Searching' && (
+              <MotiView
+                from={{ scale: 0.9, opacity: 0.3 }}
+                animate={{ scale: 1.5, opacity: 0 }}
+                transition={{ loop: true, type: 'timing', duration: 1600 }}
+                style={[styles.pulseRing, { borderColor: colors.gold }]}
+              />
+            )}
 
-        <View style={styles.floatingControls}>
-          {callStatus === 'Idle' || callStatus === 'Peer left the call.' ? (
-            <VibrantButton 
-              title="Start Matching" 
-              onPress={startSearch} 
-              style={styles.startButton}
-              icon="flash"
-            />
-          ) : (
-            <View style={styles.callControls}>
-              <TouchableOpacity style={styles.glassBtn} onPress={toggleCamera}>
-                 <Icon name="camera-reverse-outline" size={26} color={COLORS.white} />
-              </TouchableOpacity>
-              
-              <TouchableOpacity style={styles.endCallBtn} onPress={endCall}>
-                 <Icon name="call" size={30} color={COLORS.white} />
-              </TouchableOpacity>
-              
-              <TouchableOpacity style={styles.glassBtn} onPress={startSearch}>
-                 <Icon name="play-skip-forward" size={26} color={COLORS.white} />
-              </TouchableOpacity>
+            <View
+              style={[
+                styles.camBadge,
+                {
+                  backgroundColor: isDark ? 'rgba(212,175,55,0.14)' : 'rgba(184,146,40,0.14)',
+                  borderColor: colors.goldBorder,
+                },
+              ]}
+            >
+              <Icon
+                name={callStatus === 'Connected' ? 'people' : callStatus === 'Searching' ? 'sparkles' : 'videocam'}
+                size={42}
+                color={isDark ? COLORS.gold : '#8C6A11'}
+              />
             </View>
-          )}
+
+            <Text style={[styles.stageTitle, { color: colors.textPrimary }]}>
+              {callStatus === 'Searching'
+                ? 'Finding a verified student...'
+                : callStatus === 'Connected'
+                  ? 'Connected!'
+                  : callStatus === 'Left'
+                    ? 'Partner left the call'
+                    : 'Meet someone spontaneous'}
+            </Text>
+            <Text style={[styles.stageSub, { color: colors.textSecondary }]}>
+              {Platform.OS === 'web'
+                ? 'Full peer-to-peer WebRTC camera calling runs natively on the iOS & Android app. You can still join the matchmaking queue here.'
+                : 'Tap below to match with a random verified student online right now.'}
+            </Text>
+          </View>
+        </AnimatedGlassCard>
+
+        {/* Controls */}
+        <View style={styles.controlsRow}>
+          <TouchableOpacity
+            onPress={() => setMuted((m) => !m)}
+            style={[
+              styles.ctrlBtn,
+              {
+                backgroundColor: muted ? COLORS.error : isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+                borderColor: muted ? COLORS.error : colors.glassBorder,
+              },
+            ]}
+          >
+            <Icon
+              name={muted ? 'mic-off' : 'mic'}
+              size={22}
+              color={muted ? '#FFFFFF' : colors.textPrimary}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={callStatus === 'Searching' || callStatus === 'Connected' ? stopSearch : startSearch}
+            style={styles.primaryCta}
+          >
+            <LinearGradient
+              colors={
+                callStatus === 'Searching' || callStatus === 'Connected'
+                  ? ['#F43F5E', '#BE123C']
+                  : ['#F5E298', '#D4AF37']
+              }
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.primaryCtaInner}
+            >
+              <Icon
+                name={callStatus === 'Searching' || callStatus === 'Connected' ? 'stop' : 'play'}
+                size={18}
+                color={callStatus === 'Searching' || callStatus === 'Connected' ? '#FFFFFF' : '#09090B'}
+              />
+              <Text
+                style={[
+                  styles.primaryCtaText,
+                  {
+                    color: callStatus === 'Searching' || callStatus === 'Connected' ? '#FFFFFF' : '#09090B',
+                  },
+                ]}
+              >
+                {callStatus === 'Searching'
+                  ? 'Stop Searching'
+                  : callStatus === 'Connected'
+                    ? 'End Call'
+                    : 'Start Matching'}
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setCamOff((c) => !c)}
+            style={[
+              styles.ctrlBtn,
+              {
+                backgroundColor: camOff ? COLORS.error : isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+                borderColor: camOff ? COLORS.error : colors.glassBorder,
+              },
+            ]}
+          >
+            <Icon
+              name={camOff ? 'videocam-off' : 'videocam'}
+              size={22}
+              color={camOff ? '#FFFFFF' : colors.textPrimary}
+            />
+          </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </FluidBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.secondary },
-  videoContainer: { flex: 1, position: 'relative' },
-  remoteVideo: { flex: 1, backgroundColor: '#000' },
-  placeholderVideo: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  statusText: { color: COLORS.white, fontSize: 18, fontWeight: '700', marginTop: 30, textAlign: 'center', paddingHorizontal: 40, letterSpacing: 0.5 },
-  overlayHeader: { position: 'absolute', top: 60, left: 20, right: 20, flexDirection: 'row', alignItems: 'center', zIndex: 10 },
-  backBtn: { padding: 5 },
-  headerBadge: { paddingHorizontal: 15, paddingVertical: 8, marginLeft: 15 },
-  headerTitle: { color: COLORS.white, fontWeight: '800', fontSize: 16 },
-  localVideoWrapper: { position: 'absolute', bottom: 120, right: 20, width: 110, height: 160, borderRadius: 20, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', ...SHADOWS.heavy },
-  localVideo: { flex: 1, backgroundColor: '#000' },
-  localOverlay: { position: 'absolute', bottom: 10, left: 10, backgroundColor: 'rgba(0,0,0,0.5)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  localText: { color: COLORS.white, fontSize: 10, fontWeight: '700' },
-  floatingControls: { position: 'absolute', bottom: 40, left: 0, right: 0, alignItems: 'center', zIndex: 20 },
-  startButton: { width: 220 },
-  callControls: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  glassBtn: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(255,255,255,0.15)', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  endCallBtn: { width: 80, height: 80, borderRadius: 40, backgroundColor: COLORS.error, justifyContent: 'center', alignItems: 'center', transform: [{ rotate: '135deg' }], ...SHADOWS.heavy }
+  innerWrap: {
+    flex: 1,
+    width: '100%',
+    paddingHorizontal: 20,
+    paddingBottom: 36,
+    ...Platform.select({ web: { maxWidth: 680, alignSelf: 'center' } }),
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: Platform.OS === 'ios' ? 54 : 24,
+    paddingBottom: 18,
+  },
+  iconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 2 },
+  title: { fontSize: 22, fontWeight: '900' },
+  stageCard: {
+    flex: 1,
+    borderRadius: 28,
+    marginBottom: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 360,
+  },
+  stageInner: { alignItems: 'center', paddingHorizontal: 24 },
+  pulseRing: {
+    position: 'absolute',
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    borderWidth: 2,
+  },
+  camBadge: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  stageTitle: { fontSize: 22, fontWeight: '900', textAlign: 'center', marginBottom: 8 },
+  stageSub: { fontSize: 14, textAlign: 'center', lineHeight: 21, maxWidth: 360 },
+  controlsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 },
+  ctrlBtn: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.light,
+  },
+  primaryCta: { flex: 1, maxWidth: 240, borderRadius: 999, overflow: 'hidden', ...SHADOWS.medium },
+  primaryCtaInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    borderRadius: 999,
+  },
+  primaryCtaText: { fontSize: 15, fontWeight: '900', letterSpacing: 0.4 },
 });

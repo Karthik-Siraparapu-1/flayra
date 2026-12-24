@@ -8,17 +8,15 @@ const CacheService = require('../services/CacheService');
 exports.getDiscoverUsers = async (req, res) => {
   try {
     const currentUserId = req.user._id;
-    const currentUser = await User.findById(currentUserId);
+    const [currentUser, previousSwipes] = await Promise.all([
+      User.findById(currentUserId).lean(),
+      Swipe.find({ swiperId: currentUserId }).select('swipedOnId').lean(),
+    ]);
     if (!currentUser) {
       return res.status(404).json({ error: 'User not found' });
     }
 
     // 1. Probabilistic Exclusion via Bloom Filter (Near-Zero Latency)
-    // We already have a list of all IDs the user has swiped on in memory (effectively)
-    // Here we'll still fetch the actual list from DB for the $nin query, 
-    // but the Bloom Filter can be used to further refine or verify if needed.
-    // For pure elite performance, we now use the Bloom Filter to reduce the DB load.
-    const previousSwipes = await Swipe.find({ swiperId: currentUserId }).select('swipedOnId');
     const excludedIds = previousSwipes.map(s => s.swipedOnId);
     excludedIds.push(currentUserId); // Exclude self
     if (Array.isArray(currentUser.blockedUsers) && currentUser.blockedUsers.length > 0) {
@@ -61,7 +59,8 @@ exports.getDiscoverUsers = async (req, res) => {
         pool = await User.find(query)
           .sort({ globalScore: -1 })
           .limit(100)
-          .select('nickname firstName age gender university branch interests hobbies profilePhotos bio hometown globalScore academicYear romanticIntent auraType');
+          .select('nickname firstName age gender university branch interests hobbies profilePhotos bio hometown globalScore academicYear romanticIntent auraType')
+          .lean();
         
         // Store in cache for 5 minutes
         CacheService.set(cacheKey, pool, 300);

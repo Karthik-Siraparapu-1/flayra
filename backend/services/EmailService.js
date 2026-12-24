@@ -10,116 +10,148 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const APP_NAME = 'Flayra';
-const PRIMARY_COLOR = '#FB7185'; // Rose Flame
-const SECONDARY_COLOR = '#2E1065'; // Aura Purple
+const APP_NAME = 'FLAYRA';
+const APP_URL = process.env.APP_URL || 'http://localhost:8081';
 
 /**
- * Base email wrapper for consistent branding
+ * Base email wrapper — Royal Obsidian & Champagne Gold theme (email-client safe)
  */
-const emailWrapper = (content) => `
+const emailWrapper = (content, preheader = '') => `
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta charset="utf-8">
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; margin: 0; padding: 0; }
-        .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
-        .header { background: linear-gradient(135deg, ${PRIMARY_COLOR}, #991B1B); padding: 40px 20px; text-align: center; }
-        .header h1 { color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase; font-weight: 900; }
-        .content { padding: 40px 30px; line-height: 1.6; color: ${SECONDARY_COLOR}; }
-        .footer { background-color: #f1f5f9; padding: 20px; text-align: center; font-size: 12px; color: #64748b; }
-        .otp-box { background-color: #fff1f2; border: 2px dashed ${PRIMARY_COLOR}; border-radius: 12px; padding: 20px; text-align: center; margin: 30px 0; }
-        .otp-code { font-size: 36px; font-weight: 800; color: ${PRIMARY_COLOR}; letter-spacing: 5px; }
-        .btn { display: inline-block; padding: 14px 30px; background-color: ${PRIMARY_COLOR}; color: #ffffff !important; text-decoration: none; border-radius: 30px; font-weight: 700; margin-top: 20px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2); }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${APP_NAME}</title>
 </head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>${APP_NAME}</h1>
-        </div>
-        <div class="content">
-            ${content}
-        </div>
-        <div class="footer">
-            &copy; ${new Date().getFullYear()} ${APP_NAME}. Enter the Aura.<br>
-            The Premium University Social Network.
-        </div>
-    </div>
+<body style="margin:0;padding:0;background-color:#09090B;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Arial,sans-serif;color:#E4E4E7;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#09090B;padding:36px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#121216;border:1px solid rgba(212,175,55,0.28);border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.65);">
+          <!-- Top Accent Bar -->
+          <tr>
+            <td style="height:4px;background:linear-gradient(90deg,#96781E 0%,#F5E298 50%,#D4AF37 100%);font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <!-- Brand Header -->
+          <tr>
+            <td align="center" style="padding:36px 32px 24px;background:linear-gradient(180deg,#1A1610 0%,#121216 100%);border-bottom:1px solid rgba(255,255,255,0.06);">
+              <div style="display:inline-block;width:54px;height:54px;line-height:54px;border-radius:27px;background:rgba(212,175,55,0.14);border:1px solid rgba(212,175,55,0.45);font-size:26px;margin-bottom:14px;">&#128293;</div>
+              <h1 style="margin:0;color:#F5E298;font-size:28px;font-weight:900;letter-spacing:8px;text-transform:uppercase;">${APP_NAME}</h1>
+              <p style="margin:8px 0 0;color:#A1A1AA;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">Verified Campus Society</p>
+            </td>
+          </tr>
+          <!-- Body Content -->
+          <tr>
+            <td style="padding:34px 32px 30px;color:#E4E4E7;font-size:15px;line-height:1.65;">
+              ${content}
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding:22px 32px;background-color:#0D0D10;border-top:1px solid rgba(255,255,255,0.06);">
+              <p style="margin:0;color:#71717A;font-size:12px;line-height:1.6;">
+                &copy; ${new Date().getFullYear()} Flayra &bull; Verified University Network<br />
+                Exclusively for accredited .edu, .ac.in &amp; .edu.in students.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>
 `;
 
+const goldButton = (label, href = APP_URL) => `
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:28px auto 6px;">
+    <tr>
+      <td align="center" style="border-radius:12px;background:linear-gradient(135deg,#F5E298 0%,#D4AF37 60%,#B89228 100%);">
+        <a href="${href}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 34px;font-size:14px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#09090B;text-decoration:none;">${label}</a>
+      </td>
+    </tr>
+  </table>
+`;
+
 exports.sendOTPEmail = async (email, otp, type = 'signup') => {
-  const subject = type === 'signup' ? `${APP_NAME} - Verify Your Account` : `${APP_NAME} - Login Access Code`;
-  const title = type === 'signup' ? 'Welcome to the Campus Elite!' : 'Welcome Back!';
-  const message = type === 'signup' 
-    ? "We're excited to have you join our exclusive university network. Access your world with the code below."
-    : "Securely access your account using the one-time password below.";
+  const subject = type === 'signup' ? 'Flayra — Your Verification Code' : 'Flayra — Your Login Code';
+  const title = type === 'signup' ? 'Verify Your Campus Email' : 'Welcome Back to Flayra';
+  const message = type === 'signup'
+    ? 'Use the 6-digit verification code below to activate your student account and enter your campus society.'
+    : 'Use the one-time access code below to sign in securely to your Flayra account.';
 
   const html = emailWrapper(`
-    <h2 style="margin-top: 0;">${title}</h2>
-    <p>${message}</p>
-    <div class="otp-box">
-        <div class="otp-code">${otp}</div>
-        <p style="margin-bottom: 0; color: #991B1B; font-size: 13px; font-weight: 600;">OTP expires in 5 minutes</p>
-    </div>
-    <p>If you didn't request this code, you can safely ignore this email.</p>
-  `);
+    <h2 style="margin:0 0 12px;color:#FFFFFF;font-size:22px;font-weight:800;text-align:center;">${title}</h2>
+    <p style="margin:0 0 26px;color:#A1A1AA;font-size:15px;text-align:center;">${message}</p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;">
+      <tr>
+        <td align="center" style="background-color:#181611;border:1px dashed rgba(212,175,55,0.55);border-radius:14px;padding:24px 16px;">
+          <div style="font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:38px;font-weight:900;letter-spacing:12px;color:#F5E298;padding-left:12px;">${otp}</div>
+          <p style="margin:10px 0 0;color:#D4AF37;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Expires in 5 minutes</p>
+        </td>
+      </tr>
+    </table>
+    <p style="margin:0;color:#71717A;font-size:13px;text-align:center;">
+      Never share this code with anyone. If you didn&apos;t request it, you can safely ignore this email.
+    </p>
+  `, `Your Flayra verification code is ${otp}`);
 
   return transporter.sendMail({
-    from: `"${APP_NAME}" <${process.env.EMAIL_USER}>`,
+    from: `"Flayra" <${process.env.EMAIL_USER}>`,
     to: email,
     subject,
     html,
-    text: `Your ${APP_NAME} OTP is: ${otp}`, // Fallback
+    text: `Your Flayra verification code is: ${otp} (expires in 5 minutes).`,
   });
 };
 
 exports.sendWelcomeEmail = async (email, firstName) => {
   const html = emailWrapper(`
-    <h2 style="margin-top: 0;">Welcome to ${APP_NAME}, ${firstName}! 🎉</h2>
-    <p>Your account is now fully verified. You're part of the most exclusive university network designed for real campus connections.</p>
-    <p><strong>Next steps:</strong></p>
-    <ul style="padding-left: 20px;">
-        <li>Complete your profile with a high-quality photo.</li>
-        <li>Check out the <strong>Campus Map</strong> to see who's nearby.</li>
-        <li>Share your first <strong>Reel</strong> to introduce yourself.</li>
-    </ul>
-    <div style="text-align: center;">
-        <a href="#" class="btn">Enter Flayra</a>
-    </div>
-    <p style="margin-top: 30px;">See you on the leaderboard!</p>
-  `);
+    <h2 style="margin:0 0 12px;color:#FFFFFF;font-size:22px;font-weight:800;text-align:center;">Welcome to Flayra, ${firstName}</h2>
+    <p style="margin:0 0 22px;color:#A1A1AA;font-size:15px;text-align:center;">
+      Your university email is verified. You&apos;re officially part of the campus society built for real connections.
+    </p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#18181F;border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:18px 20px;">
+      <tr><td style="padding:6px 0;color:#E4E4E7;font-size:14px;"><strong style="color:#F5E298;">01 &nbsp;</strong>Complete your profile with your vibe &amp; photo.</td></tr>
+      <tr><td style="padding:6px 0;color:#E4E4E7;font-size:14px;"><strong style="color:#F5E298;">02 &nbsp;</strong>Explore <strong>Discover</strong> &amp; the live <strong>Campus Radar</strong>.</td></tr>
+      <tr><td style="padding:6px 0;color:#E4E4E7;font-size:14px;"><strong style="color:#F5E298;">03 &nbsp;</strong>Join voice <strong>Communities</strong>, post <strong>Reels</strong> &amp; vote on <strong>Crushh</strong>.</td></tr>
+    </table>
+    ${goldButton('Enter Flayra', APP_URL)}
+    <p style="margin:14px 0 0;color:#71717A;font-size:12px;text-align:center;">
+      Or open directly: <a href="${APP_URL}" style="color:#D4AF37;text-decoration:none;">${APP_URL}</a>
+    </p>
+  `, `Welcome to Flayra, ${firstName}! Your student account is verified.`);
 
   return transporter.sendMail({
-    from: `"${APP_NAME}" <${process.env.EMAIL_USER}>`,
+    from: `"Flayra" <${process.env.EMAIL_USER}>`,
     to: email,
-    subject: `Welcome to ${APP_NAME}! 👋`,
+    subject: 'Welcome to Flayra — You\'re In',
     html,
-    text: `Welcome to ${APP_NAME}, ${firstName}! Your account is verified.`,
+    text: `Welcome to Flayra, ${firstName}! Your account is verified. Open Flayra: ${APP_URL}`,
   });
 };
 
 exports.sendWelcomeBackEmail = async (email, firstName) => {
   const html = emailWrapper(`
-    <h2 style="margin-top: 0;">Glad to see you again, ${firstName}! ✨</h2>
-    <p>You've successfully logged back into your ${APP_NAME} account.</p>
-    <p>Don't miss out on what's happening on your campus today:</p>
-    <ul style="padding-left: 20px;">
-        <li>Check out trending <strong>Reels</strong>.</li>
-        <li>See who's currently on the <strong>Map</strong>.</li>
-        <li>Check your latest <strong>Matches</strong> and messages.</li>
-    </ul>
-    <p>Connecting campus life, one student at a time.</p>
-  `);
+    <h2 style="margin:0 0 12px;color:#FFFFFF;font-size:22px;font-weight:800;text-align:center;">Good to see you again, ${firstName}</h2>
+    <p style="margin:0 0 22px;color:#A1A1AA;font-size:15px;text-align:center;">
+      You&apos;ve signed back into your Flayra account. Here&apos;s what&apos;s waiting for you on campus today:
+    </p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#18181F;border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:18px 20px;">
+      <tr><td style="padding:6px 0;color:#E4E4E7;font-size:14px;">&#10024; New Aura Chemistry matches in <strong>Discover</strong></td></tr>
+      <tr><td style="padding:6px 0;color:#E4E4E7;font-size:14px;">&#127916; Trending campus <strong>Reels</strong> &amp; live voice rooms</td></tr>
+      <tr><td style="padding:6px 0;color:#E4E4E7;font-size:14px;">&#128172; Latest messages &amp; nearby <strong>Hangout Pings</strong></td></tr>
+    </table>
+    ${goldButton('Open Flayra', APP_URL)}
+  `, `Welcome back to Flayra, ${firstName}!`);
 
   return transporter.sendMail({
-    from: `"${APP_NAME}" <${process.env.EMAIL_USER}>`,
+    from: `"Flayra" <${process.env.EMAIL_USER}>`,
     to: email,
-    subject: `Welcome Back to ${APP_NAME}!`,
+    subject: 'Welcome Back to Flayra',
     html,
-    text: `Welcome back to ${APP_NAME}, ${firstName}!`,
+    text: `Welcome back to Flayra, ${firstName}! Open Flayra: ${APP_URL}`,
   });
 };

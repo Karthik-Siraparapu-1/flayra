@@ -23,12 +23,12 @@ export const COLORS = {
   goldMuted: 'rgba(212, 175, 55, 0.65)',
   goldGlow: 'rgba(212, 175, 55, 0.45)',
   
-  // Base / Royal Velvet Obsidian & Onyx Surfaces
-  background: '#070709',       // Deep Royal Obsidian
-  surface: '#111016',          // Velvet Onyx
-  surfaceElevated: '#1A1924',  // Elevated Crystal Charcoal
-  surfaceCard: '#15141E',      // Card Surface
-  secondary: '#111016',        // Compatibility fallback
+  // Base / Clean Midnight Obsidian Surfaces
+  background: '#09090B',       // Crisp Zinc-950 Obsidian
+  surface: '#111115',          // Refined Slate Charcoal
+  surfaceElevated: '#18181F',  // Elevated Card Surface
+  surfaceCard: '#14141A',      // Card Surface
+  secondary: '#111115',        // Compatibility fallback
   gray: '#71717A',             // Compatibility fallback
   lightGray: '#A1A1AA',        // Compatibility fallback
   text: '#FFFFFF',             // Compatibility fallback
@@ -60,6 +60,35 @@ export const COLORS = {
   success: '#10B981',
   warning: '#F59E0B',
 };
+
+// Elegant Warm Ivory & Champagne Gold Light Theme
+export const LIGHT_COLORS = {
+  ...COLORS,
+  background: '#F7F6F2',
+  surface: '#FFFFFF',
+  surfaceElevated: '#F1EFE9',
+  surfaceCard: '#FFFFFF',
+  secondary: '#18181B',
+  text: '#111115',
+  gray: '#6B7280',
+  lightGray: '#9CA3AF',
+
+  glass: 'rgba(17, 17, 21, 0.04)',
+  glassDiamond: 'rgba(17, 17, 21, 0.06)',
+  glassGold: 'rgba(184, 146, 40, 0.10)',
+  glassDark: 'rgba(255, 255, 255, 0.90)',
+  glassBorder: 'rgba(17, 17, 21, 0.10)',
+  goldBorder: 'rgba(184, 146, 40, 0.35)',
+  roseBorder: 'rgba(225, 29, 72, 0.25)',
+
+  textPrimary: '#111115',
+  textSecondary: '#374151',
+  textMuted: '#52525B',
+  textGold: '#6E520B',
+  goldLight: '#7A5C12',
+};
+
+export const DARK_COLORS = COLORS;
 
 export const SPACING = {
   xs: 4,
@@ -118,27 +147,27 @@ export const SHADOWS = {
     shadowRadius: 30,
     elevation: 20,
   },
-  // Vibrant Royal Glows for interactable elements
+  // Refined Modern Shadows (Crisp depth, no harsh neon rectangles)
   glowPrimary: {
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.65,
-    shadowRadius: 24,
-    elevation: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.45,
+    shadowRadius: 28,
+    elevation: 14,
   },
   glowGold: {
     shadowColor: COLORS.gold,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.55,
-    shadowRadius: 22,
-    elevation: 16,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 24,
+    elevation: 10,
   },
   glowRose: {
     shadowColor: COLORS.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.20,
     shadowRadius: 24,
-    elevation: 16,
+    elevation: 10,
   },
   glowAccent: {
     shadowColor: COLORS.accent,

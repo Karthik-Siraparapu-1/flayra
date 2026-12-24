@@ -1,16 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, Image, Platform, TouchableOpacity } from 'react-native';
-import api from '../../config/api';
-import Icon from 'react-native-vector-icons/Ionicons';
-import { useIsFocused } from '@react-navigation/native';
-import { COLORS, SHADOWS, TYPOGRAPHY, SPACING } from '../../theme/designSystem';
-import GlassCard from '../../components/ui/GlassCard';
 import { LinearGradient } from 'expo-linear-gradient';
+import Icon from 'react-native-vector-icons/Ionicons';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import api from '../../config/api';
+import { COLORS, SHADOWS } from '../../theme/designSystem';
 import useAuthStore from '../../store/authStore';
-import { DEFAULT_AVATAR } from '../../config/constants';
+import { useAppTheme } from '../../store/themeStore';
+import { Alert } from 'react-native';
+import { getSafePhotoUri } from '../../config/profileOptions';
+import FluidBackground from '../../components/ui/FluidBackground';
+import RoyalBadge from '../../components/ui/RoyalBadge';
+
+const formatUniversity = (uni = '') => {
+  return String(uni).replace(/\buniversity\s+university\b/gi, 'University').trim();
+};
 
 export default function RankingsScreen() {
   const { user: currentUser } = useAuthStore();
+  const navigation = useNavigation();
+  const { colors, isDark } = useAppTheme();
   const [rankedUsers, setRankedUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [myRankData, setMyRankData] = useState(null);
@@ -28,8 +37,7 @@ export default function RankingsScreen() {
       const response = await api.get('/user/rankings');
       const data = response.data;
       setRankedUsers(data);
-      
-      // Find current user's rank
+
       const myIndex = data.findIndex(u => u._id === (currentUser?.id || currentUser?._id));
       if (myIndex !== -1) {
         setMyRankData({ ...data[myIndex], rank: myIndex + 1 });
@@ -45,48 +53,95 @@ export default function RankingsScreen() {
     const isTop3 = index < 3;
     const isMe = item._id === (currentUser?.id || currentUser?._id);
     const rankColors = [
-      ['#FFD700', '#F97316'], // Gold to Orange
-      ['#CBD5E1', '#64748B'], // Silver to Slate
-      ['#B45309', '#78350F']  // Bronze to Brown
+      ['#F5E298', '#B89228'],
+      ['#E2E8F0', '#64748B'],
+      ['#D97706', '#78350F'],
     ];
-    
-    const glowColor = index === 0 ? 'rgba(251, 191, 36, 0.2)' : 
-                      index === 1 ? 'rgba(148, 163, 184, 0.15)' : 
-                      index === 2 ? 'rgba(180, 83, 9, 0.15)' : 'transparent';
-    
+
     return (
-      <View style={[
-        styles.row, 
-        isTop3 && styles.top3Row, 
-        isTop3 && { shadowColor: rankColors[index][0], shadowOpacity: 0.3, shadowRadius: 15, elevation: 8, backgroundColor: glowColor },
-        isMe && styles.meRow
-      ]}>
+      <View
+        style={[
+          styles.row,
+          {
+            backgroundColor: isDark ? 'rgba(20, 18, 24, 0.9)' : '#FFFFFF',
+            borderColor: isMe
+              ? colors.gold
+              : isDark
+                ? 'rgba(255,255,255,0.08)'
+                : 'rgba(17,17,21,0.08)',
+          },
+          isTop3 && { borderWidth: 1.5 },
+        ]}
+      >
         <View style={styles.rankBadge}>
-           {isTop3 ? (
-             <LinearGradient
-               colors={rankColors[index]}
-               style={styles.crownContainer}
-             >
-               <Icon name={index === 0 ? "ribbon" : "trophy"} size={14} color={COLORS.white} />
-             </LinearGradient>
-           ) : (
-             <Text style={styles.rankText}>{index + 1}</Text>
-           )}
+          {isTop3 ? (
+            <LinearGradient colors={rankColors[index]} style={styles.crownContainer}>
+              <Icon name={index === 0 ? 'ribbon' : 'trophy'} size={14} color="#09090B" />
+            </LinearGradient>
+          ) : (
+            <Text style={[styles.rankText, { color: colors.textMuted }]}>{index + 1}</Text>
+          )}
         </View>
-        
+
         <View style={styles.avatarWrapper}>
-          <Image source={item.profilePhotos?.[0] ? { uri: item.profilePhotos[0] } : DEFAULT_AVATAR} style={[styles.avatar, isTop3 && { borderColor: rankColors[index][0], borderWidth: 3 }]} />
-          {isMe && <View style={styles.meIndicator}><Text style={styles.meIndicatorText}>YOU</Text></View>}
+          {getSafePhotoUri(item.profilePhotos) ? (
+            <Image
+              source={{ uri: getSafePhotoUri(item.profilePhotos) }}
+              style={[
+                styles.avatar,
+                {
+                  borderColor: isTop3 ? rankColors[index][0] : colors.goldBorder,
+                  borderWidth: isTop3 ? 2.5 : 1.5,
+                },
+              ]}
+            />
+          ) : (
+            <LinearGradient
+              colors={isTop3 ? rankColors[index] : ['#F5E298', '#B89228']}
+              style={[
+                styles.avatar,
+                {
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  borderColor: isTop3 ? rankColors[index][0] : colors.goldBorder,
+                  borderWidth: isTop3 ? 2.5 : 1.5,
+                },
+              ]}
+            >
+              <Text style={{ color: '#09090B', fontSize: 22, fontWeight: '900' }}>
+                {(item.firstName || 'F').charAt(0).toUpperCase()}
+              </Text>
+            </LinearGradient>
+          )}
+          {isMe && (
+            <View style={[styles.meIndicator, { backgroundColor: colors.gold }]}>
+              <Text style={styles.meIndicatorText}>YOU</Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.infoContainer}>
-           <Text style={styles.name} numberOfLines={1}>{item.firstName} {item.lastName}</Text>
-           <Text style={styles.university} numberOfLines={1}>{item.university}</Text>
+          <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+            {item.firstName} {item.lastName}
+          </Text>
+          <Text style={[styles.university, { color: colors.textMuted }]} numberOfLines={1}>
+            {formatUniversity(item.university)}
+          </Text>
         </View>
 
-        <View style={styles.scoreContainer}>
-           <Icon name="flash" size={16} color={COLORS.primary} />
-           <Text style={styles.scoreText}>{item.score.toFixed(0)}</Text>
+        <View
+          style={[
+            styles.scoreContainer,
+            {
+              backgroundColor: isDark ? 'rgba(212,175,55,0.12)' : 'rgba(184,146,40,0.14)',
+              borderColor: colors.goldBorder,
+            },
+          ]}
+        >
+          <Icon name="flash" size={14} color={isDark ? COLORS.gold : '#8C6A11'} />
+          <Text style={[styles.scoreText, { color: isDark ? COLORS.goldLight : '#5E4609' }]}>
+            {item.score.toFixed(0)}
+          </Text>
         </View>
       </View>
     );
@@ -94,83 +149,179 @@ export default function RankingsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Calibrating Global Elite Rankings...</Text>
-      </View>
+      <FluidBackground variant="royal">
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={colors.gold} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+            Loading Campus Rankings...
+          </Text>
+        </View>
+      </FluidBackground>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={[COLORS.white, '#f8fafc']}
-        style={styles.header}
-      >
-        <Text style={styles.title}>Hall of Fame</Text>
-        <Text style={styles.subtitle}>The most influential students worldwide 🚀</Text>
-      </LinearGradient>
-      
-      <FlatList
-        data={rankedUsers}
-        keyExtractor={(item) => item._id}
-        renderItem={renderItem}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      />
+    <FluidBackground variant="royal">
+      <View style={styles.innerWrap}>
+        <View style={styles.header}>
+          <View>
+            <RoyalBadge title="GLOBAL CAMPUS BOARD" icon="trophy" variant="gold" size="small" style={{ marginBottom: 10 }} />
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Hall of Fame</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              The most influential students on Flayra
+            </Text>
+          </View>
+        </View>
 
-      {myRankData && (
-        <GlassCard intensity={80} style={styles.myRankFooter}>
-           <View style={styles.myRankInfo}>
-              <View style={styles.myRankBadge}>
-                 <Text style={styles.myRankText}>#{myRankData.rank}</Text>
+        <FlatList
+          data={rankedUsers}
+          keyExtractor={(item) => item._id}
+          renderItem={renderItem}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyWrap}>
+              <Icon name="trophy-outline" size={56} color={colors.textMuted} />
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No rankings yet</Text>
+            </View>
+          }
+        />
+
+        {myRankData && (
+          <View
+            style={[
+              styles.myRankFooter,
+              {
+                backgroundColor: isDark ? 'rgba(20, 18, 24, 0.96)' : '#FFFFFF',
+                borderColor: colors.goldBorder,
+              },
+            ]}
+          >
+            <View style={styles.myRankInfo}>
+              <View style={[styles.myRankBadge, { backgroundColor: colors.gold }]}>
+                <Text style={styles.myRankText}>#{myRankData.rank}</Text>
               </View>
-              <View style={{ marginLeft: 15 }}>
-                 <Text style={styles.myName}>Your Standing</Text>
-                 <Text style={styles.myStats}>{myRankData.score.toFixed(0)} Power Score</Text>
+              <View style={{ marginLeft: 14 }}>
+                <Text style={[styles.myName, { color: colors.textMuted }]}>YOUR STANDING</Text>
+                <Text style={[styles.myStats, { color: colors.textPrimary }]}>
+                  {myRankData.score.toFixed(0)} Power Score
+                </Text>
               </View>
-           </View>
-           <TouchableOpacity style={styles.boostBtn}>
-              <Icon name="rocket" size={20} color={COLORS.white} />
+            </View>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={[styles.boostBtn, { backgroundColor: colors.primary }]}
+              onPress={() => {
+                Alert.alert(
+                  'Boost Your Score',
+                  'Upload a Reel, complete your profile, or join a community to climb the campus leaderboard!',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Upload Reel', onPress: () => navigation.navigate('ReelsUpload') },
+                  ]
+                );
+              }}
+            >
+              <Icon name="rocket" size={16} color={COLORS.white} />
               <Text style={styles.boostText}>Boost</Text>
-           </TouchableOpacity>
-        </GlassCard>
-      )}
-    </View>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    </FluidBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.white },
-  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.white },
-  loadingText: { color: COLORS.gray, marginTop: 16, fontSize: 16, fontWeight: '800' },
-  header: { paddingTop: 70, paddingHorizontal: 24, paddingBottom: 20 },
-  title: { fontSize: 34, fontWeight: '900', color: COLORS.secondary, letterSpacing: -1 },
-  subtitle: { fontSize: 13, color: COLORS.gray, marginTop: 4, fontWeight: '700' },
-  listContent: { padding: 20, paddingBottom: 120 },
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, padding: 16, borderRadius: 28, marginBottom: 15, ...SHADOWS.medium, borderWidth: 1, borderColor: 'rgba(0,0,0,0.02)' },
-  top3Row: { borderWidth: 1.5 },
-  meRow: { borderColor: COLORS.primary, backgroundColor: 'rgba(220,38,38,0.02)' },
-  rankBadge: { width: 40, alignItems: 'center' },
-  rankText: { fontSize: 16, fontWeight: '900', color: COLORS.gray, opacity: 0.6 },
-  crownContainer: { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center', ...SHADOWS.light },
-  avatarWrapper: { position: 'relative' },
-  avatar: { width: 62, height: 62, borderRadius: 31, backgroundColor: COLORS.lightGray },
-  meIndicator: { position: 'absolute', bottom: -5, left: -5, right: -5, backgroundColor: COLORS.primary, borderRadius: 8, paddingVertical: 2, alignItems: 'center' },
-  meIndicatorText: { color: COLORS.white, fontSize: 8, fontWeight: '900' },
-  infoContainer: { flex: 1, marginLeft: 18 },
-  name: { fontSize: 18, fontWeight: '800', color: COLORS.secondary, marginBottom: 2 },
-  university: { fontSize: 11, color: COLORS.gray, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  scoreContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.04)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18 },
-  scoreText: { color: COLORS.secondary, fontWeight: '900', fontSize: 17, marginLeft: 5 },
-  myRankFooter: { position: 'absolute', bottom: 30, left: 20, right: 20, height: 80, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, borderRadius: 25, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.3)', ...SHADOWS.heavy },
-
+  innerWrap: {
+    flex: 1,
+    width: '100%',
+    ...Platform.select({
+      web: { maxWidth: 820, alignSelf: 'center' },
+    }),
+  },
+  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  loadingText: { marginTop: 14, fontSize: 14, fontWeight: '700' },
+  header: { paddingTop: 52, paddingHorizontal: 22, paddingBottom: 16 },
+  title: { fontSize: 32, fontWeight: '900', letterSpacing: -0.5 },
+  subtitle: { fontSize: 14, marginTop: 4, fontWeight: '500' },
+  listContent: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 200 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 20,
+    marginBottom: 12,
+    borderWidth: 1,
+    ...SHADOWS.light,
+  },
+  rankBadge: { width: 38, alignItems: 'center' },
+  rankText: { fontSize: 16, fontWeight: '900' },
+  crownContainer: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarWrapper: { position: 'relative', marginLeft: 4 },
+  avatar: { width: 56, height: 56, borderRadius: 28 },
+  meIndicator: {
+    position: 'absolute',
+    bottom: -6,
+    left: 6,
+    right: 6,
+    borderRadius: 8,
+    paddingVertical: 2,
+    alignItems: 'center',
+  },
+  meIndicatorText: { color: '#09090B', fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
+  infoContainer: { flex: 1, marginLeft: 16 },
+  name: { fontSize: 17, fontWeight: '800', marginBottom: 2 },
+  university: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  scoreContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  scoreText: { fontWeight: '900', fontSize: 15, marginLeft: 4 },
+  myRankFooter: {
+    position: 'absolute',
+    bottom: 100, // cleanly above floating bottom tab bar
+    left: 20,
+    right: 20,
+    height: 74,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    borderRadius: 20,
+    borderWidth: 1,
+    ...SHADOWS.medium,
+  },
   myRankInfo: { flexDirection: 'row', alignItems: 'center' },
-  myRankBadge: { width: 45, height: 45, borderRadius: 15, backgroundColor: COLORS.secondary, justifyContent: 'center', alignItems: 'center' },
-  myRankText: { color: COLORS.white, fontWeight: '900', fontSize: 18 },
-  myName: { fontSize: 13, fontWeight: '700', color: COLORS.gray, textTransform: 'uppercase' },
-  myStats: { fontSize: 18, fontWeight: '900', color: COLORS.secondary },
-  boostBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.primary, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 15, gap: 8, ...SHADOWS.medium },
-  boostText: { color: COLORS.white, fontWeight: '800', fontSize: 14 }
+  myRankBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  myRankText: { color: '#09090B', fontWeight: '900', fontSize: 17 },
+  myName: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  myStats: { fontSize: 17, fontWeight: '900' },
+  boostBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    gap: 6,
+  },
+  boostText: { color: COLORS.white, fontWeight: '800', fontSize: 13 },
+  emptyWrap: { alignItems: 'center', marginTop: 80 },
+  emptyText: { marginTop: 12, fontSize: 16, fontWeight: '700' },
 });
-

@@ -22,18 +22,18 @@ export default function PremiumButton({
     switch (variant) {
       case 'gold':
         return {
-          gradient: [COLORS.goldLight, COLORS.gold, COLORS.goldDark],
-          shadow: SHADOWS.glowGold,
-          textColor: '#070709',
-          borderColor: 'rgba(255, 255, 255, 0.4)',
+          gradient: ['#F3DC8D', '#D4AF37', '#B89228'],
+          shadow: {},
+          textColor: '#09090B',
+          borderColor: 'rgba(255, 255, 255, 0.35)',
           isGradient: true,
         };
       case 'rose':
         return {
-          gradient: ['#FF2A5E', '#FF5E8A', '#E0407B'],
-          shadow: SHADOWS.glowRose,
+          gradient: ['#FF3B6B', '#E11D48'],
+          shadow: {},
           textColor: COLORS.white,
-          borderColor: 'rgba(255, 255, 255, 0.3)',
+          borderColor: 'rgba(255, 255, 255, 0.2)',
           isGradient: true,
         };
       case 'royal':
@@ -120,9 +120,9 @@ const styles = StyleSheet.create({
   },
   pressable: {
     width: '100%',
-    paddingVertical: 18,
-    paddingHorizontal: 32,
-    borderRadius: SIZES.radiusMax,
+    paddingVertical: 15,
+    paddingHorizontal: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

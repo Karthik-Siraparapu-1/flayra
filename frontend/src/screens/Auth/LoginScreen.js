@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  KeyboardAvoidingView, 
-  Platform, 
-  Alert, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
   TouchableOpacity,
-  ScrollView
+  ScrollView,
 } from 'react-native';
 import { MotiView, MotiText } from 'moti';
+import Icon from 'react-native-vector-icons/Ionicons';
 import useAuthStore from '../../store/authStore';
-import { COLORS, SPACING, SIZES, TYPOGRAPHY, ANIMATION } from '../../theme/designSystem';
+import { useAppTheme } from '../../store/themeStore';
+import { COLORS, SPACING, TYPOGRAPHY, ANIMATION } from '../../theme/designSystem';
 import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
 import PremiumButton from '../../components/ui/PremiumButton';
 import PremiumInput from '../../components/ui/PremiumInput';
@@ -19,20 +21,26 @@ import ParticleBackground from '../../components/ui/ParticleBackground';
 import FluidBackground from '../../components/ui/FluidBackground';
 import PulseRing from '../../components/ui/PulseRing';
 import RoyalBadge from '../../components/ui/RoyalBadge';
+import ThemeToggle from '../../components/ui/ThemeToggle';
 import SoundService from '../../services/SoundService';
-import Icon from 'react-native-vector-icons/Ionicons';
+import api from '../../config/api';
 
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen() {
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState('');
   const [isLogin, setIsLogin] = useState(true);
+  const [authMethod, setAuthMethod] = useState('otp'); // 'otp' | 'password' (for login)
   const [otpSent, setOtpSent] = useState(false);
-  
+
   const [nickname, setNickname] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [usernameStatus, setUsernameStatus] = useState(null);
 
-  const { requestOTP, resendOTP, verifyOTP, isLoading, error } = useAuthStore();
+  const { requestOTP, resendOTP, verifyOTP, loginWithPassword, clearError, isLoading, error } = useAuthStore();
+  const { colors, isDark } = useAppTheme();
   const [localError, setLocalError] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
 
@@ -46,26 +54,77 @@ export default function LoginScreen({ navigation }) {
     return () => clearInterval(interval);
   }, [resendTimer]);
 
+  // Live debounced username availability check on signup
+  useEffect(() => {
+    if (isLogin || otpSent) {
+      setUsernameStatus(null);
+      return;
+    }
+    const cleaned = nickname.trim();
+    if (!cleaned) {
+      setUsernameStatus(null);
+      return;
+    }
+    setUsernameStatus({ checking: true, available: null, suggestions: [] });
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await api.get(`/auth/check-username?username=${encodeURIComponent(cleaned)}`);
+        setUsernameStatus({ ...data, checking: false });
+      } catch {
+        setUsernameStatus(null);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [nickname, isLogin, otpSent]);
+
+  const resetErrors = () => {
+    setLocalError('');
+    if (clearError) clearError();
+  };
+
+  const handlePasswordLogin = async () => {
+    SoundService.playTap();
+    resetErrors();
+    if (!email.trim() || !password) {
+      setLocalError('Please enter your email/username and password.');
+      return;
+    }
+    const result = await loginWithPassword(email.trim(), password);
+    if (result.success) {
+      SoundService.playMatch();
+    }
+  };
+
   const handleRequestOTP = async () => {
     SoundService.playTap();
-    setLocalError('');
-    if (!email) {
+    resetErrors();
+    if (!email.trim()) {
       setLocalError('Please enter your university email.');
       return;
     }
-    
-    const domain = email.split('@')[1]?.toLowerCase();
-    if (!domain || (!domain.endsWith('.edu') && !domain.endsWith('.ac.in') && !domain.includes('university'))) {
-      setLocalError('Only educational emails (.edu, .ac.in) are allowed.');
+
+    const domain = email.trim().split('@')[1]?.toLowerCase();
+    if (!domain || (!domain.endsWith('.edu') && !domain.endsWith('.ac.in') && !domain.endsWith('.edu.in'))) {
+      setLocalError('Please use a valid university email ending in .edu, .ac.in, or .edu.in.');
       return;
     }
 
-    if (!isLogin && (!firstName || !lastName || !nickname)) {
-      setLocalError('Please fill in your name and username.');
-      return;
+    if (!isLogin) {
+      if (!firstName.trim() || !lastName.trim() || !nickname.trim()) {
+        setLocalError('Please fill in your name and username.');
+        return;
+      }
+      if (password && password.length < 6) {
+        setLocalError('Optional password must be at least 6 characters.');
+        return;
+      }
+      if (usernameStatus && usernameStatus.available === false) {
+        setLocalError(usernameStatus.reason || 'Please pick an available username.');
+        return;
+      }
     }
 
-    const { success, message } = await requestOTP(email, isLogin);
+    const { success } = await requestOTP(email.trim(), isLogin);
     if (success) {
       setOtpSent(true);
       setResendTimer(30);
@@ -77,7 +136,7 @@ export default function LoginScreen({ navigation }) {
   const handleResendOTP = async () => {
     SoundService.playTap();
     if (resendTimer > 0) return;
-    const { success } = await resendOTP(email, isLogin);
+    const { success } = await resendOTP(email.trim(), isLogin);
     if (success) {
       setResendTimer(30);
       SoundService.playMatch();
@@ -87,88 +146,198 @@ export default function LoginScreen({ navigation }) {
 
   const handleVerifyOTP = async () => {
     SoundService.playTap();
-    if (!otp) {
-        setLocalError('Please enter the 6-digit code.');
-        return;
+    resetErrors();
+    if (!otp || otp.length < 6) {
+      setLocalError('Please enter the 6-digit code.');
+      return;
     }
-    
-    const signupData = !isLogin ? {
-        nickname, firstName, lastName, age: 18, gender: 'Other'
-    } : null;
 
-    const success = await verifyOTP(email, otp, isLogin, signupData);
+    const signupData = !isLogin
+      ? {
+          nickname: nickname.trim(),
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          age: 18,
+          gender: 'Other',
+          ...(password ? { password } : {}),
+        }
+      : null;
+
+    const success = await verifyOTP(email.trim(), otp, isLogin, signupData);
     if (success) {
       SoundService.playCrushh();
     }
   };
 
-  return (
-    <FluidBackground variant="flame">
-      <ParticleBackground />
+  const activeError = error || localError;
+  const accentLinkColor = isDark ? COLORS.goldLight : '#6E520B';
 
-      <KeyboardAvoidingView 
-        style={styles.keyboardView} 
+  return (
+    <FluidBackground variant="royal">
+      <ParticleBackground count={isDark ? 14 : 6} color={colors.gold} />
+
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView 
+        <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.content}>
-            
+            {/* Theme toggle cleanly separated from logo animation */}
+            <View style={styles.toggleRow}>
+              <ThemeToggle />
+            </View>
+
             {/* Header / Branding */}
-            <MotiView 
-              from={{ opacity: 0, scale: 0.9, translateY: -20 }}
+            <MotiView
+              from={{ opacity: 0, scale: 0.94, translateY: -12 }}
               animate={{ opacity: 1, scale: 1, translateY: 0 }}
-              transition={{ ...ANIMATION.spring.royal, delay: 100 }}
+              transition={{ ...ANIMATION.spring.royal, delay: 80 }}
               style={styles.header}
             >
-              <PulseRing size={84} color={COLORS.primary} duration={2500}>
-                <View style={styles.logoInner}>
-                  <Icon name="flame" size={42} color={COLORS.primary} />
-                </View>
-              </PulseRing>
+              <View style={styles.ringWrap}>
+                <PulseRing size={76} color={isDark ? COLORS.gold : '#B89228'} duration={2800}>
+                  <View
+                    style={[
+                      styles.logoInner,
+                      {
+                        backgroundColor: isDark ? 'rgba(212,175,55,0.14)' : 'rgba(184,146,40,0.16)',
+                        borderColor: isDark ? 'rgba(212,175,55,0.5)' : 'rgba(150,120,30,0.55)',
+                      },
+                    ]}
+                  >
+                    <Icon name="flame" size={34} color={isDark ? COLORS.gold : '#8C6A11'} />
+                  </View>
+                </PulseRing>
+              </View>
 
-              <Text style={styles.title}>FLAYRA</Text>
-              <Text style={styles.subtitle}>VERIFIED CAMPUS SOCIETY</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>FLAYRA</Text>
+              <Text style={[styles.subtitle, { color: accentLinkColor }]}>
+                VERIFIED CAMPUS SOCIETY
+              </Text>
             </MotiView>
 
             {/* Main Auth Form Card */}
-            <AnimatedGlassCard style={styles.card} delay={250} intensity={60} glow="rose">
-              <RoyalBadge 
-                title="VERIFIED STUDENTS ONLY" 
-                icon="shield-checkmark" 
-                variant="rose" 
-                size="small" 
-                style={{ alignSelf: 'center', marginBottom: SPACING.md }} 
+            <AnimatedGlassCard style={styles.card} delay={160} intensity={60} variant="royal">
+              <RoyalBadge
+                title="VERIFIED STUDENTS ONLY"
+                icon="shield-checkmark"
+                variant="gold"
+                size="small"
+                style={{ alignSelf: 'center', marginBottom: SPACING.md }}
               />
-              
-              <MotiText 
-                key={otpSent ? 'verification' : (isLogin ? 'welcome' : 'join')}
-                from={{ opacity: 0, translateY: -8 }}
+
+              <MotiText
+                key={otpSent ? 'verification' : isLogin ? `login-${authMethod}` : 'join'}
+                from={{ opacity: 0, translateY: -6 }}
                 animate={{ opacity: 1, translateY: 0 }}
                 transition={ANIMATION.spring.royal}
-                style={styles.formTitle}
+                style={[styles.formTitle, { color: colors.textPrimary }]}
               >
-                {otpSent ? 'Verification Code' : (isLogin ? 'Welcome Back' : 'Create Your Account')}
+                {otpSent ? 'Verification Code' : isLogin ? 'Welcome Back' : 'Create Your Account'}
               </MotiText>
-              
+
+              {/* Login Method Switcher (Email Code vs Password) */}
+              {isLogin && !otpSent && (
+                <View
+                  style={[
+                    styles.methodSwitch,
+                    {
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F3F1EA',
+                      borderColor: colors.glassBorder,
+                    },
+                  ]}
+                >
+                  <TouchableOpacity
+                    onPress={() => {
+                      SoundService.playTap();
+                      setAuthMethod('otp');
+                      resetErrors();
+                    }}
+                    style={[
+                      styles.methodBtn,
+                      authMethod === 'otp' && { backgroundColor: colors.gold },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.methodText,
+                        { color: authMethod === 'otp' ? '#09090B' : colors.textSecondary },
+                      ]}
+                    >
+                      Email Code
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => {
+                      SoundService.playTap();
+                      setAuthMethod('password');
+                      resetErrors();
+                    }}
+                    style={[
+                      styles.methodBtn,
+                      authMethod === 'password' && { backgroundColor: colors.gold },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.methodText,
+                        { color: authMethod === 'password' ? '#09090B' : colors.textSecondary },
+                      ]}
+                    >
+                      Password
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
               {!otpSent ? (
                 <View style={styles.formSection}>
                   <PremiumInput
-                    label="University Email"
-                    icon="mail-outline"
-                    placeholder="student@university.edu"
+                    label={isLogin && authMethod === 'password' ? 'University Email or Username' : 'University Email'}
+                    icon={isLogin && authMethod === 'password' ? 'person-outline' : 'mail-outline'}
+                    placeholder={isLogin && authMethod === 'password' ? 'student@university.edu or @username' : 'student@university.edu'}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     value={email}
-                    onChangeText={setEmail}
+                    onChangeText={(txt) => {
+                      setEmail(txt);
+                      if (localError) setLocalError('');
+                    }}
                   />
 
+                  {isLogin && authMethod === 'password' && (
+                    <View style={styles.passwordWrap}>
+                      <PremiumInput
+                        label="Password"
+                        icon="lock-closed-outline"
+                        placeholder="Enter your password"
+                        secureTextEntry={!showPassword}
+                        value={password}
+                        onChangeText={(txt) => {
+                          setPassword(txt);
+                          if (localError) setLocalError('');
+                        }}
+                      />
+                      <TouchableOpacity
+                        onPress={() => setShowPassword((v) => !v)}
+                        style={styles.eyeBtn}
+                      >
+                        <Icon
+                          name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                          size={18}
+                          color={colors.textMuted}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  )}
+
                   {!isLogin && (
-                    <MotiView 
-                      from={{ opacity: 0, translateY: 10 }}
+                    <MotiView
+                      from={{ opacity: 0, translateY: 8 }}
                       animate={{ opacity: 1, translateY: 0 }}
                       transition={ANIMATION.spring.fluid}
                       style={styles.signupFields}
@@ -177,7 +346,7 @@ export default function LoginScreen({ navigation }) {
                         <View style={styles.halfInput}>
                           <PremiumInput
                             label="First Name"
-                            placeholder="John"
+                            placeholder="Karthik"
                             value={firstName}
                             onChangeText={setFirstName}
                           />
@@ -185,106 +354,210 @@ export default function LoginScreen({ navigation }) {
                         <View style={styles.halfInput}>
                           <PremiumInput
                             label="Last Name"
-                            placeholder="Doe"
+                            placeholder="S"
                             value={lastName}
                             onChangeText={setLastName}
                           />
                         </View>
                       </View>
-                      
+
                       <PremiumInput
-                        label="Username"
+                        label="Unique Username"
                         icon="at-outline"
-                        placeholder="johndoe123"
+                        placeholder="karthik.campus"
+                        autoCapitalize="none"
                         value={nickname}
-                        onChangeText={setNickname}
+                        onChangeText={(txt) => setNickname(txt.replace(/\s/g, ''))}
                       />
+
+                      {usernameStatus && !usernameStatus.checking && (
+                        <View style={styles.usernameFeedback}>
+                          <Text
+                            style={[
+                              styles.usernameStatusText,
+                              { color: usernameStatus.available ? '#059669' : '#DC2626' },
+                            ]}
+                          >
+                            {usernameStatus.available
+                              ? `✓ @${usernameStatus.normalized} is available`
+                              : usernameStatus.reason}
+                          </Text>
+                          {!usernameStatus.available && usernameStatus.suggestions?.length > 0 && (
+                            <View style={styles.suggestionRow}>
+                              {usernameStatus.suggestions.map((sug) => (
+                                <TouchableOpacity
+                                  key={sug}
+                                  onPress={() => setNickname(sug)}
+                                  style={[
+                                    styles.suggestionChip,
+                                    {
+                                      borderColor: isDark ? COLORS.goldBorder : 'rgba(150,120,30,0.45)',
+                                      backgroundColor: isDark ? 'rgba(212,175,55,0.10)' : 'rgba(184,146,40,0.12)',
+                                    },
+                                  ]}
+                                >
+                                  <Text style={[styles.suggestionText, { color: accentLinkColor }]}>
+                                    @{sug}
+                                  </Text>
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                          )}
+                        </View>
+                      )}
+
+                      <View style={styles.passwordWrap}>
+                        <PremiumInput
+                          label="Create Password (Optional)"
+                          icon="lock-closed-outline"
+                          placeholder="Min 6 chars — skip OTP next time"
+                          secureTextEntry={!showPassword}
+                          value={password}
+                          onChangeText={setPassword}
+                        />
+                        <TouchableOpacity
+                          onPress={() => setShowPassword((v) => !v)}
+                          style={styles.eyeBtn}
+                        >
+                          <Icon
+                            name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                            size={18}
+                            color={colors.textMuted}
+                          />
+                        </TouchableOpacity>
+                      </View>
                     </MotiView>
                   )}
                 </View>
               ) : (
-                <MotiView 
+                <MotiView
                   key="otp-fields"
-                  from={{ opacity: 0, scale: 0.95 }}
+                  from={{ opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={ANIMATION.spring.fluid}
                   style={styles.otpSection}
                 >
-                  <Text style={styles.otpInstruction}>Enter the 6-digit code sent to {email}</Text>
+                  <Text style={[styles.otpInstruction, { color: colors.textSecondary }]}>
+                    Enter the 6-digit code sent to {email}
+                  </Text>
                   <PremiumInput
                     icon="lock-closed-outline"
-                    placeholder="0 0 0 0 0 0"
+                    placeholder="000000"
                     keyboardType="numeric"
                     maxLength={6}
                     value={otp}
-                    onChangeText={setOtp}
-                    style={styles.otpInput}
+                    onChangeText={(txt) => {
+                      setOtp(txt.replace(/[^0-9]/g, ''));
+                      if (localError) setLocalError('');
+                    }}
+                    style={[styles.otpInput, { color: isDark ? '#F5E298' : '#111115' }]}
                   />
                 </MotiView>
               )}
 
-              {(error || localError) ? (
-                <MotiText 
-                  from={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  style={styles.errorText}
+              {activeError ? (
+                <MotiView
+                  from={{ opacity: 0, translateY: -4 }}
+                  animate={{ opacity: 1, translateY: 0 }}
+                  style={[
+                    styles.errorBanner,
+                    {
+                      backgroundColor: isDark ? 'rgba(239,68,68,0.12)' : 'rgba(220,38,38,0.08)',
+                      borderColor: isDark ? 'rgba(239,68,68,0.35)' : 'rgba(220,38,38,0.3)',
+                    },
+                  ]}
                 >
-                  {error || localError}
-                </MotiText>
+                  <Icon
+                    name="alert-circle-outline"
+                    size={16}
+                    color={isDark ? '#FCA5A5' : '#B91C1C'}
+                    style={{ marginRight: 8 }}
+                  />
+                  <Text style={[styles.errorText, { color: isDark ? '#FCA5A5' : '#991B1B' }]}>
+                    {activeError}
+                  </Text>
+                </MotiView>
               ) : null}
 
-              <PremiumButton 
-                title={isLoading ? 'Please wait...' : (otpSent ? 'Verify Code' : (isLogin ? 'Sign In' : 'Create Account'))}
-                onPress={otpSent ? handleVerifyOTP : handleRequestOTP}
+              <PremiumButton
+                title={
+                  isLoading
+                    ? 'Please wait...'
+                    : otpSent
+                      ? 'Verify Code'
+                      : isLogin
+                        ? authMethod === 'password'
+                          ? 'Sign In'
+                          : 'Send Login Code'
+                        : 'Create Account'
+                }
+                onPress={
+                  otpSent
+                    ? handleVerifyOTP
+                    : isLogin && authMethod === 'password'
+                      ? handlePasswordLogin
+                      : handleRequestOTP
+                }
                 style={styles.mainButton}
-                variant="rose"
+                variant="gold"
               />
-              
+
               {!otpSent ? (
-                <TouchableOpacity 
+                <TouchableOpacity
                   onPress={() => {
                     SoundService.playTap();
                     setIsLogin(!isLogin);
-                    setLocalError('');
-                  }} 
+                    setPassword('');
+                    resetErrors();
+                  }}
                   style={styles.toggleButton}
                 >
-                    <Text style={styles.toggleText}>
-                      {isLogin ? "New to Flayra? " : "Already registered? "}
-                      <Text style={styles.toggleTextBold}>
-                        {isLogin ? "Create Account" : "Sign In"}
-                      </Text>
+                  <Text style={[styles.toggleText, { color: colors.textSecondary }]}>
+                    {isLogin ? 'New to Flayra? ' : 'Already registered? '}
+                    <Text style={[styles.toggleTextBold, { color: accentLinkColor }]}>
+                      {isLogin ? 'Create Account' : 'Sign In'}
                     </Text>
+                  </Text>
                 </TouchableOpacity>
               ) : (
                 <View style={styles.resendContainer}>
-                  <TouchableOpacity onPress={() => { SoundService.playTap(); setOtpSent(false); }} style={styles.smallToggle}>
-                    <Text style={styles.smallToggleText}>Change Email</Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      SoundService.playTap();
+                      setOtpSent(false);
+                      setOtp('');
+                    }}
+                    style={styles.smallToggle}
+                  >
+                    <Text style={[styles.smallToggleText, { color: accentLinkColor }]}>
+                      Change Email
+                    </Text>
                   </TouchableOpacity>
-                  
-                  <TouchableOpacity 
-                    onPress={handleResendOTP} 
+
+                  <TouchableOpacity
+                    onPress={handleResendOTP}
                     disabled={resendTimer > 0 || isLoading}
                     style={[styles.smallToggle, resendTimer > 0 && { opacity: 0.5 }]}
                   >
-                    <Text style={styles.smallToggleText}>
-                      {resendTimer > 0 ? `Resend Code in ${resendTimer}s` : "Resend Code"}
+                    <Text style={[styles.smallToggleText, { color: accentLinkColor }]}>
+                      {resendTimer > 0 ? `Resend Code in ${resendTimer}s` : 'Resend Code'}
                     </Text>
                   </TouchableOpacity>
                 </View>
               )}
             </AnimatedGlassCard>
-            
+
             {/* Footer */}
-            <MotiView 
-              from={{ opacity: 0, translateY: 15 }}
+            <MotiView
+              from={{ opacity: 0, translateY: 10 }}
               animate={{ opacity: 1, translateY: 0 }}
-              transition={{ ...ANIMATION.spring.royal, delay: 500 }}
+              transition={{ ...ANIMATION.spring.royal, delay: 320 }}
               style={styles.footer}
             >
-              <Text style={styles.footerText}>🔒 Encrypted • University Verified • Flayra Club</Text>
+              <Text style={[styles.footerText, { color: colors.textMuted }]}>
+                🔒 Encrypted • University Verified • Flayra Club
+              </Text>
             </MotiView>
-            
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -294,86 +567,135 @@ export default function LoginScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   keyboardView: { flex: 1 },
-  scrollContent: { 
-    flexGrow: 1, 
-    justifyContent: 'center', 
-    paddingVertical: SPACING.xl 
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: SPACING.xl,
   },
-  content: { 
+  content: {
     width: '100%',
     paddingHorizontal: SPACING.lg,
     alignItems: 'center',
     ...Platform.select({
-      web: {
-        maxWidth: 460,
-        alignSelf: 'center',
-      }
-    })
+      web: { maxWidth: 500, alignSelf: 'center' },
+    }),
   },
-  header: { alignItems: 'center', marginBottom: SPACING.lg },
+  toggleRow: {
+    marginBottom: 34,
+    zIndex: 10,
+  },
+  header: { alignItems: 'center', marginBottom: 26 },
+  ringWrap: {
+    width: 96,
+    height: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'visible',
+  },
   logoInner: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: 'rgba(255, 42, 94, 0.12)',
+    width: 66,
+    height: 66,
+    borderRadius: 33,
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 42, 94, 0.4)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  title: { 
+  title: {
     ...TYPOGRAPHY.h1,
-    fontSize: 34,
+    fontSize: 32,
     fontWeight: '900',
-    letterSpacing: 4,
-    marginTop: SPACING.md,
-    color: COLORS.white,
-    textShadowColor: 'rgba(255, 42, 94, 0.5)', 
-    textShadowOffset: { width: 0, height: 4 }, 
-    textShadowRadius: 20 
+    letterSpacing: 6,
+    marginTop: 12,
   },
-  subtitle: { 
-    ...TYPOGRAPHY.label, 
-    marginTop: SPACING.xs,
-    color: COLORS.primaryLight,
+  subtitle: {
+    ...TYPOGRAPHY.label,
+    marginTop: 6,
     fontSize: 11,
+    fontWeight: '800',
     letterSpacing: 3,
   },
-  card: { width: '100%', padding: SPACING.xl },
-  formTitle: { 
+  card: {
+    width: '100%',
+    padding: 28,
+    borderRadius: 24,
+  },
+  formTitle: {
     ...TYPOGRAPHY.h2,
-    marginBottom: SPACING.lg, 
+    fontSize: 24,
+    marginBottom: 16,
     textAlign: 'center',
-    color: COLORS.white,
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
+  },
+  methodSwitch: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 3,
+    marginBottom: 18,
+  },
+  methodBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  methodText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   formSection: { width: '100%' },
-  signupFields: { width: '100%', marginTop: SPACING.xs },
-  row: { 
-    flexDirection: 'row', 
+  signupFields: { width: '100%' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, width: '100%' },
+  halfInput: { flex: 1 },
+  passwordWrap: { position: 'relative', width: '100%' },
+  eyeBtn: {
+    position: 'absolute',
+    right: 14,
+    top: 40,
+    padding: 4,
+    zIndex: 5,
+  },
+  usernameFeedback: { marginTop: -8, marginBottom: 12 },
+  usernameStatusText: { fontSize: 12, fontWeight: '700', marginBottom: 6 },
+  suggestionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  suggestionChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  suggestionText: { fontSize: 12, fontWeight: '700' },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  errorText: { flex: 1, fontSize: 13, fontWeight: '600' },
+  mainButton: { marginTop: SPACING.sm },
+  toggleButton: { marginTop: 18, alignItems: 'center', padding: 6 },
+  toggleText: { fontSize: 14, fontWeight: '500' },
+  toggleTextBold: { fontWeight: '800' },
+  otpSection: { alignItems: 'center', width: '100%' },
+  otpInstruction: { textAlign: 'center', marginBottom: 14, fontSize: 14, fontWeight: '500' },
+  otpInput: {
+    letterSpacing: 10,
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  resendContainer: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
     width: '100%',
+    marginTop: 18,
   },
-  halfInput: {
-    width: '48%',
-  },
-  errorText: { 
-    color: COLORS.error, 
-    ...TYPOGRAPHY.bodySmall,
-    marginTop: SPACING.xs,
-    marginBottom: SPACING.sm, 
-    textAlign: 'center',
-  },
-  mainButton: { marginTop: SPACING.md },
-  toggleButton: { marginTop: SPACING.lg, alignItems: 'center', padding: SPACING.xs },
-  toggleText: { color: COLORS.textSecondary, ...TYPOGRAPHY.bodySmall },
-  toggleTextBold: { color: COLORS.primaryLight, fontWeight: '800' },
-  otpSection: { alignItems: 'center', width: '100%' },
-  otpInstruction: { color: COLORS.textSecondary, textAlign: 'center', marginBottom: SPACING.md, ...TYPOGRAPHY.bodySmall },
-  otpInput: { letterSpacing: 4, textAlign: 'center' },
-  resendContainer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: SPACING.lg },
-  smallToggle: { padding: SPACING.xs },
-  smallToggleText: { color: COLORS.primaryLight, ...TYPOGRAPHY.bodySmall, fontWeight: '700' },
-  footer: { marginTop: SPACING.xl, alignItems: 'center' },
-  footerText: { color: COLORS.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 1 }
+  smallToggle: { padding: 6 },
+  smallToggleText: { fontSize: 13, fontWeight: '700' },
+  footer: { marginTop: 24, alignItems: 'center' },
+  footerText: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6 },
 });

@@ -6,6 +6,15 @@ const UserSchema = new mongoose.Schema({
     required: true,
     unique: true,
   },
+  passwordHash: {
+    type: String,
+    select: false,
+    default: null,
+  },
+  hasPassword: {
+    type: Boolean,
+    default: false,
+  },
   university: {
     type: String, // Extracted from email domain
     required: true,
@@ -13,6 +22,12 @@ const UserSchema = new mongoose.Schema({
   nickname: {
     type: String,
     required: true,
+    trim: true,
+  },
+  nicknameLower: {
+    type: String,
+    lowercase: true,
+    trim: true,
   },
   firstName: {
     type: String,
@@ -38,6 +53,14 @@ const UserSchema = new mongoose.Schema({
   class: { type: String, default: '' },
   interests: [{ type: String }],
   hobbies: [{ type: String }],
+  likes: [{ type: String }],
+  dislikes: [{ type: String }],
+  style: [{ type: String }],
+  mood: { type: String, default: '' },
+  thinkingWay: [{ type: String }],
+  personality: [{ type: String }],
+  favPlaces: [{ type: String }],
+  favFood: [{ type: String }],
   hometown: { type: String, default: '' },
   bio: { type: String, default: '' },
   socialLinks: {
@@ -46,8 +69,22 @@ const UserSchema = new mongoose.Schema({
     facebook: { type: String, default: '' }
   },
   profilePhotos: [{ type: String }], // URLs from Cloudinary
+  followers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   followersCount: { type: Number, default: 0 },
   followingCount: { type: Number, default: 0 },
+  privacySettings: {
+    profileVisibility: {
+      type: String,
+      enum: ['public', 'followers'],
+      default: 'public',
+    },
+    postsVisibility: {
+      type: String,
+      enum: ['public', 'followers'],
+      default: 'public',
+    },
+  },
   location: {
     type: { type: String, default: 'Point' },
     coordinates: { type: [Number], default: [0, 0] }, // [longitude, latitude]
@@ -60,12 +97,21 @@ const UserSchema = new mongoose.Schema({
   },
   auraType: {
     type: String,
-    enum: ['Radiant Rose', 'Midnight Gold', 'Electric Violet', 'Classic Purple'],
+    enum: ['Radiant Rose', 'Midnight Gold', 'Electric Violet', 'Classic Purple', 'Ocean Calm', 'Emerald Zen'],
     default: 'Classic Purple'
   },
   romanticIntent: {
     type: String,
-    enum: ['Deep Conversations', 'Campus Soulmate', 'Late Night Vibes', 'Casual Connections', 'Not Sure Yet'],
+    enum: [
+      'Deep Conversations',
+      'Campus Soulmate',
+      'Late Night Vibes',
+      'Casual Connections',
+      'Study Partner',
+      'New Friends',
+      'Hangout Buddy',
+      'Not Sure Yet'
+    ],
     default: 'Campus Soulmate'
   },
   globalScore: { type: Number, default: 0 },
@@ -110,5 +156,12 @@ const UserSchema = new mongoose.Schema({
 // GeoJSON index for location-based queries
 UserSchema.index({ location: '2dsphere' });
 UserSchema.index({ globalScore: -1 });
+UserSchema.index({ nicknameLower: 1 }, { unique: true, sparse: true });
+
+UserSchema.pre('save', function syncNicknameLower() {
+  if (this.nickname) {
+    this.nicknameLower = String(this.nickname).trim().replace(/^@+/, '').toLowerCase();
+  }
+});
 
 module.exports = mongoose.model('User', UserSchema);

@@ -6,6 +6,15 @@ build/
 
 # Environment & Logs
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.p12
+*.jks
+google-services.json
+GoogleService-Info.plist
 *.log
 npm-debug.log*
 yarn-debug.log*

@@ -9,7 +9,8 @@ import {
   Alert, 
   TouchableOpacity,
   Platform,
-  ImageBackground
+  ImageBackground,
+  ScrollView
 } from 'react-native';
 import Swiper from 'react-native-deck-swiper';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -17,6 +18,7 @@ import { MotiView } from 'moti';
 import api from '../../config/api';
 import useAuthStore from '../../store/authStore';
 import { DEFAULT_AVATAR } from '../../config/constants';
+import { getSafePhotoUri } from '../../config/profileOptions';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { COLORS, SPACING, SIZES, TYPOGRAPHY, SHADOWS, ANIMATION } from '../../theme/designSystem';
 import FluidBackground from '../../components/ui/FluidBackground';
@@ -55,20 +57,29 @@ export default function DiscoverScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [matchedUser, setMatchedUser] = useState(null);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [midnightMode, setMidnightMode] = useState(false);
+  const [refreshNote, setRefreshNote] = useState('');
   const swiperRef = useRef(null);
 
   useEffect(() => {
-    fetchProfiles();
+    fetchProfiles(false);
   }, []);
 
-  const fetchProfiles = async (isLateNight = false) => {
+  const fetchProfiles = async (isLateNight = false, isManualRefresh = false) => {
     try {
       setLoading(true);
+      setRefreshNote('');
+      setMidnightMode(isLateNight);
       const endpoint = isLateNight ? '/users?intent=Late+Night+Vibes' : '/users';
       const response = await api.get(endpoint);
-      const filtered = response.data.filter(p => p._id !== (user?.id || user?._id));
+      const filtered = (Array.isArray(response.data) ? response.data : []).filter(
+        p => p._id !== (user?.id || user?._id)
+      );
       setProfiles(filtered);
       setCurrentIndex(0);
+      if (isManualRefresh && filtered.length === 0) {
+        setRefreshNote('No new students available right now — you are all caught up!');
+      }
     } catch (e) {
       console.error("Error fetching profiles:", e);
       Alert.alert("Error", "Could not load profiles");
@@ -150,7 +161,7 @@ export default function DiscoverScreen({ navigation }) {
           />
         )}
         <Image
-          source={card.profilePhotos && card.profilePhotos.length > 0 ? { uri: card.profilePhotos[0] } : DEFAULT_AVATAR}
+          source={getSafePhotoUri(card.profilePhotos) ? { uri: getSafePhotoUri(card.profilePhotos) } : DEFAULT_AVATAR}
           style={styles.cardImage}
         />
         <LinearGradient
@@ -242,7 +253,8 @@ export default function DiscoverScreen({ navigation }) {
     <View style={styles.container}>
       <ImageBackground
         source={require('../../../assets/images/discover_hero_bg.jpg')}
-        style={StyleSheet.absoluteFillObject}
+        style={[StyleSheet.absoluteFillObject, { width: '100%', height: '100%' }]}
+        imageStyle={{ width: '100%', height: '100%', resizeMode: 'cover' }}
         resizeMode="cover"
       >
         <LinearGradient
@@ -263,63 +275,88 @@ export default function DiscoverScreen({ navigation }) {
             onPress={() => { SoundService.playTap(); navigation.navigate('Profile'); }}
             style={styles.avatarBtn}
           >
-            {user?.profilePhotos?.[0] ? (
-              <Image source={{ uri: user.profilePhotos[0] }} style={styles.profileIcon} />
+            {getSafePhotoUri(user?.profilePhotos) ? (
+              <Image source={{ uri: getSafePhotoUri(user?.profilePhotos) }} style={styles.profileIcon} />
             ) : (
               <View style={[styles.profileIcon, { backgroundColor: COLORS.gold, justifyContent: 'center', alignItems: 'center' }]}>
-                 <Text style={styles.avatarInitial}>{user?.firstName?.charAt(0) || 'F'}</Text>
+                 <Text style={styles.avatarInitial}>{(user?.firstName?.charAt(0) || 'F').toUpperCase()}</Text>
               </View>
             )}
           </TouchableOpacity>
 
           <View style={styles.titleContainer}>
-            <Text style={styles.royalLabelText}>CAMPUS LOUNGE</Text>
-            <Text style={styles.titleText}>Royal Discovery</Text>
+            <Text style={styles.royalLabelText}>{midnightMode ? 'MIDNIGHT LOUNGE' : 'CAMPUS LOUNGE'}</Text>
+            <Text style={styles.titleText}>Discover</Text>
           </View>
 
           <View style={styles.headerActions}>
             <TouchableOpacity 
-              activeOpacity={0.7}
-              style={styles.headerIconBtn}
-              onPress={() => { SoundService.playTap(); navigation.navigate('Map'); }}
+              activeOpacity={0.8}
+              style={styles.labeledHeaderBtn}
+              onPress={() => { SoundService.playTap(); navigation.navigate('CampusWall'); }}
             >
-              <Icon name="compass-outline" size={20} color={COLORS.gold} />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              activeOpacity={0.7}
-              style={[styles.headerIconBtn, styles.headerIconBtnRose]}
-              onPress={() => { SoundService.playTap(); navigation.navigate('BlindDateMatch'); }}
-            >
-              <Icon name="heart" size={18} color={COLORS.white} />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              activeOpacity={0.7}
-              style={[styles.headerIconBtn, styles.headerIconBtnGold]}
-              onPress={() => { SoundService.playTap(); navigation.navigate('RandomCall'); }}
-            >
-              <Icon name="videocam" size={18} color="#070709" />
+              <Icon name="megaphone-outline" size={14} color={COLORS.gold} />
+              <Text style={styles.labeledHeaderText}>Campus Wall</Text>
             </TouchableOpacity>
           </View>
         </MotiView>
 
-        <View style={styles.findersSection}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.quickStrip}
+          contentContainerStyle={styles.quickStripContent}
+        >
           <TouchableOpacity 
             style={styles.finderBtn} 
-            onPress={() => { SoundService.playTap(); fetchProfiles(true); }}
+            onPress={() => { SoundService.playTap(); navigation.navigate('PostsFeed'); }}
           >
-            <Icon name="moon" size={13} color={COLORS.gold} />
-            <Text style={styles.finderText}>Midnight Lounge</Text>
+            <Icon name="images-outline" size={13} color={COLORS.gold} />
+            <Text style={styles.finderText}>Posts</Text>
           </TouchableOpacity>
+
           <TouchableOpacity 
-            style={[styles.finderBtn, styles.finderBtnActive]} 
+            style={[styles.finderBtn, midnightMode && styles.finderBtnActive]} 
+            onPress={() => { SoundService.playTap(); fetchProfiles(!midnightMode); }}
+          >
+            <Icon name={midnightMode ? 'moon' : 'moon-outline'} size={13} color={midnightMode ? '#09090B' : COLORS.gold} />
+            <Text style={[styles.finderText, midnightMode && { color: '#09090B' }]}>
+              {midnightMode ? 'Midnight: On' : 'Midnight Lounge'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.finderBtn} 
+            onPress={() => { SoundService.playTap(); navigation.navigate('Map'); }}
+          >
+            <Icon name="compass-outline" size={13} color={COLORS.gold} />
+            <Text style={styles.finderText}>Map Radar</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.finderBtn, styles.quickPillRose]} 
+            onPress={() => { SoundService.playTap(); navigation.navigate('BlindDateMatch'); }}
+          >
+            <Icon name="heart" size={13} color="#FFFFFF" />
+            <Text style={[styles.finderText, { color: '#FFFFFF' }]}>Blind Date</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.finderBtn, styles.quickPillGold]} 
+            onPress={() => { SoundService.playTap(); navigation.navigate('RandomCall'); }}
+          >
+            <Icon name="videocam" size={13} color="#09090B" />
+            <Text style={[styles.finderText, { color: '#09090B' }]}>Video Talk</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.finderBtn} 
             onPress={() => { SoundService.playTap(); navigation.navigate('CrushhLeaderboard'); }}
           >
-            <Icon name="trophy" size={13} color={COLORS.gold} />
-            <Text style={[styles.finderText, { color: COLORS.goldLight }]}>Hall of Fame</Text>
+            <Icon name="star-outline" size={13} color={COLORS.gold} />
+            <Text style={[styles.finderText, { color: COLORS.goldLight }]}>Crushh Board</Text>
           </TouchableOpacity>
-        </View>
+        </ScrollView>
 
         {profiles.length > 0 ? (
           <View style={styles.mainContent}>
@@ -413,14 +450,30 @@ export default function DiscoverScreen({ navigation }) {
             <View style={styles.emptyIconCircle}>
               <Icon name="sparkles" size={60} color={COLORS.gold} />
             </View>
-            <Text style={styles.emptyTitle}>Lounge is Quiet</Text>
-            <Text style={styles.emptySubtitle}>You have explored all noble campus profiles for now.</Text>
+            <Text style={styles.emptyTitle}>{midnightMode ? 'Midnight Lounge is Quiet' : 'Lounge is Quiet'}</Text>
+            <Text style={styles.emptySubtitle}>
+              {refreshNote
+                ? refreshNote
+                : midnightMode
+                  ? 'No students with Late Night Vibes right now. Tap below to view all profiles.'
+                  : 'You have explored all campus profiles for now.'}
+            </Text>
             <TouchableOpacity 
               style={styles.refreshButton} 
-              onPress={() => { SoundService.playTap(); fetchProfiles(); }}
+              onPress={() => { SoundService.playTap(); fetchProfiles(false, true); }}
             >
-               <Text style={styles.refreshButtonText}>Seek New Connections</Text>
+               <Text style={styles.refreshButtonText}>{midnightMode ? 'Back to All Profiles' : 'Seek New Connections'}</Text>
             </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <TouchableOpacity style={styles.finderBtn} onPress={() => navigation.navigate('CampusWall')}>
+                <Icon name="megaphone-outline" size={13} color={COLORS.gold} />
+                <Text style={styles.finderText}>Campus Wall</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.finderBtn} onPress={() => navigation.navigate('PostsFeed')}>
+                <Icon name="images-outline" size={13} color={COLORS.gold} />
+                <Text style={styles.finderText}>Posts Feed</Text>
+              </TouchableOpacity>
+            </View>
           </MotiView>
         )}
 
@@ -467,14 +520,19 @@ const styles = StyleSheet.create({
   royalLabelText: { fontSize: 9, fontWeight: '800', letterSpacing: 2, color: COLORS.gold, textTransform: 'uppercase' },
   titleText: { ...TYPOGRAPHY.h2, fontSize: 20, letterSpacing: 0.5, color: COLORS.white },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  labeledHeaderBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: SIZES.radiusMax, backgroundColor: 'rgba(212, 175, 55, 0.12)', borderWidth: 1, borderColor: COLORS.goldBorder },
+  labeledHeaderText: { color: COLORS.goldLight, fontSize: 12, fontWeight: '800', letterSpacing: 0.4 },
   headerIconBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(212, 175, 55, 0.08)', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: COLORS.goldBorder },
   headerIconBtnRose: { backgroundColor: COLORS.rose, borderColor: COLORS.primaryLight, ...SHADOWS.glowRose },
   headerIconBtnGold: { backgroundColor: COLORS.gold, borderColor: COLORS.goldLight, ...SHADOWS.glowGold },
   
-  findersSection: { flexDirection: 'row', paddingHorizontal: SPACING.lg, gap: SPACING.sm, paddingBottom: SPACING.sm, zIndex: 10 },
-  finderBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: SIZES.radiusMax, gap: 6, borderWidth: 1, borderColor: COLORS.glassBorder, backgroundColor: 'rgba(255,255,255,0.03)' },
-  finderBtnActive: { borderColor: COLORS.goldBorder, backgroundColor: 'rgba(212, 175, 55, 0.1)' },
-  finderText: { color: COLORS.textSecondary, fontWeight: '700', fontSize: 11, letterSpacing: 0.5 },
+  quickStrip: { maxHeight: 44, zIndex: 10 },
+  quickStripContent: { flexDirection: 'row', paddingHorizontal: SPACING.lg, gap: SPACING.sm, paddingBottom: SPACING.sm, alignItems: 'center' },
+  finderBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingVertical: 7, borderRadius: SIZES.radiusMax, gap: 6, borderWidth: 1, borderColor: COLORS.glassBorder, backgroundColor: 'rgba(255,255,255,0.06)' },
+  finderBtnActive: { borderColor: COLORS.goldLight, backgroundColor: COLORS.gold },
+  quickPillRose: { backgroundColor: COLORS.rose, borderColor: COLORS.primaryLight },
+  quickPillGold: { backgroundColor: COLORS.gold, borderColor: COLORS.goldLight },
+  finderText: { color: COLORS.textSecondary, fontWeight: '700', fontSize: 11, letterSpacing: 0.3 },
 
   mainContent: { flex: 1, zIndex: 1 },
   swiperContainer: { flex: 1, marginTop: -25 }, 

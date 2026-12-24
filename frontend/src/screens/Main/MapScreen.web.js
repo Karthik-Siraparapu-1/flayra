@@ -1,261 +1,333 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Switch, TouchableOpacity, Alert, Image, Platform } from 'react-native';
-import { MapViewMock as MapView, MarkerMock as Marker, CircleMock as Circle } from '../../mocks/WebMocks';
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Switch,
+  Platform,
+  ActivityIndicator,
+  ScrollView,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import { MotiView } from 'moti';
 import api from '../../config/api';
 import useAuthStore from '../../store/authStore';
-import Icon from 'react-native-vector-icons/Ionicons';
-import { COLORS, SHADOWS, TYPOGRAPHY, SPACING, SIZES, ANIMATION } from '../../theme/designSystem';
-import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
+import { useAppTheme } from '../../store/themeStore';
+import { COLORS, SHADOWS } from '../../theme/designSystem';
 import FluidBackground from '../../components/ui/FluidBackground';
-import { DEFAULT_AVATAR } from '../../config/constants';
+import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
+import RoyalBadge from '../../components/ui/RoyalBadge';
 
-function getDistanceFromLatLonInM(lat1, lon1, lat2, lon2) {
-  let R = 6371000; 
-  let dLat = deg2rad(lat2-lat1);  
-  let dLon = deg2rad(lon2-lon1); 
-  let a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon/2) * Math.sin(dLon/2); 
-  let c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
-  return R * c; 
-}
-
-function deg2rad(deg) { return deg * (Math.PI/180); }
-
-// Standard Dark Mode Map Style
-const darkMapStyle = [
-  { elementType: "geometry", stylers: [{ color: "#0F0F13" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#0F0F13" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#A1A1AA" }] },
-  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#FF7391" }] },
-  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#A1A1AA" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#1C1C24" }] },
-  { featureType: "poi.park", elementType: "labels.text.fill", stylers: [{ color: "#A1A1AA" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2E2E38" }] },
-  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#1C1C24" }] },
-  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#52525B" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#FF2A55" }] },
-  { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#0F0F13" }] },
-  { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: "#FFFFFF" }] },
-  { featureType: "transit", elementType: "geometry", stylers: [{ color: "#2E2E38" }] },
-  { featureType: "transit.station", elementType: "labels.text.fill", stylers: [{ color: "#FF2A55" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#000000" }] },
-  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#A1A1AA" }] },
-  { featureType: "water", elementType: "labels.text.stroke", stylers: [{ color: "#0F0F13" }] }
-];
-
-export default function MapScreen() {
+export default function MapScreen({ navigation }) {
   const { user, updateUser } = useAuthStore();
+  const { colors, isDark } = useAppTheme();
   const [location, setLocation] = useState(null);
   const [nearbyUsers, setNearbyUsers] = useState([]);
-  const [isMapVisible, setIsMapVisible] = useState(user?.mapVisibility ?? true);
-  const [crossPathIds, setCrossPathIds] = useState(new Set());
+  const [isMapVisible, setIsMapVisible] = useState(user?.mapVisibility !== false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    (async () => {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Location is required for the Map feature.');
-        return;
-      }
-      
-      let currentLocation = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      setLocation(currentLocation.coords);
-      
-      if (user?.id || user?._id) {
-        try {
-          await api.put('/user/update', {
-            location: { type: 'Point', coordinates: [currentLocation.coords.longitude, currentLocation.coords.latitude] },
-            mapVisibility: isMapVisible
-          });
-        } catch (e) {
-          console.error("Location update failed", e);
-        }
-      }
-    })();
-  }, []);
-
-  useEffect(() => {
-    if (!location || !(user?.id || user?._id)) return;
-
-    let intervalId;
-    if (isMapVisible) {
-      fetchNearby();
-      intervalId = setInterval(fetchNearby, 15000); 
-    }
-
-    return () => clearInterval(intervalId);
-  }, [location, isMapVisible]);
-
-  const fetchNearby = async () => {
-    try {
-      const response = await api.get(`/user/nearby?lng=${location.longitude}&lat=${location.latitude}&radius=1000`);
-      const usersData = response.data;
-      
-      let newCrossPathUsers = [];
-      usersData.forEach(u => {
-        if (!u.location || !u.location.coordinates) return;
-        const dist = getDistanceFromLatLonInM(
-          location.latitude, location.longitude,
-          u.location.coordinates[1], u.location.coordinates[0] // lat is [1], lng is [0]
-        );
-        if (dist <= 100 && !crossPathIds.has(u._id)) {
-           newCrossPathUsers.push(u);
-           setCrossPathIds(prev => new Set([...prev, u._id]));
-        }
-      });
-      setNearbyUsers(usersData);
-      
-      newCrossPathUsers.forEach(u => {
-         Alert.alert(
-           "Cross-Path! 🔔",
-           `You crossed paths with ${u.firstName}!`,
-           [
-             { text: "Ignore", style: "cancel" },
-             { text: "Connect", onPress: () => sendConnectionRequest(u) }
-           ]
-         );
-      });
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const sendConnectionRequest = async (targetUser) => {
-     try {
-       await api.post('/swipe', {
-         swipedOnId: targetUser._id,
-         type: 'right'
-       });
-       Alert.alert("Sent!", `Connection request sent to ${targetUser.firstName}`);
-     } catch (e) {
-       console.error("Failed to send request", e);
-     }
-  };
-
-  const toggleVisibility = async () => {
-    const newValue = !isMapVisible;
-    setIsMapVisible(newValue);
-    updateUser({ mapVisibility: newValue });
-    if (user?.id || user?._id) {
+    let mounted = true;
+    const init = async () => {
       try {
-        await api.put('/user/update', { mapVisibility: newValue });
-      } catch (e) {}
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const pos = await Location.getCurrentPositionAsync({});
+          const coords = {
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+          };
+          if (mounted) setLocation(coords);
+
+          if (isMapVisible && (user?.id || user?._id)) {
+            await api.put('/user/update', {
+              location: { type: 'Point', coordinates: [coords.longitude, coords.latitude] },
+            }).catch(() => {});
+          }
+
+          const res = await api.get(`/user/nearby?lng=${coords.longitude}&lat=${coords.latitude}&radius=1000`);
+          if (mounted) {
+            const filtered = (res.data || []).filter((u) => u._id !== (user?.id || user?._id));
+            setNearbyUsers(filtered);
+          }
+        }
+      } catch (err) {
+        console.warn('Campus radar location fallback:', err?.message);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    init();
+    return () => {
+      mounted = false;
+    };
+  }, [isMapVisible, user?.id, user?._id]);
+
+  const toggleGhostMode = async (ghostOn) => {
+    const newVisibility = !ghostOn;
+    setIsMapVisible(newVisibility);
+    if (updateUser) updateUser({ mapVisibility: newVisibility });
+    try {
+      await api.put('/user/update', { mapVisibility: newVisibility });
+    } catch {
+      // Ignore network hiccup
     }
   };
-
-  if (!location) {
-    return (
-      <FluidBackground variant="dark">
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Calibrating Radar...</Text>
-        </View>
-      </FluidBackground>
-    );
-  }
 
   return (
-    <View style={styles.container}>
-      <MapView 
-        style={styles.map}
-        customMapStyle={darkMapStyle}
-        initialRegion={{
-          latitude: location.latitude,
-          longitude: location.longitude,
-          latitudeDelta: 0.015,
-          longitudeDelta: 0.015,
-        }}
-        showsUserLocation={false} 
-      >
-        {isMapVisible && (
-          <>
-            <Marker coordinate={{ latitude: location.latitude, longitude: location.longitude }} title="You" zIndex={2}>
-              <View style={styles.myMarkerContainer}>
-                <MotiView 
-                  from={{ scale: 0.5, opacity: 1 }}
-                  animate={{ scale: 2, opacity: 0 }}
-                  transition={{ loop: true, type: 'timing', duration: 2000 }}
-                  style={[styles.myMarkerInner, { position: 'absolute' }]} 
-                />
-                <View style={styles.myMarkerInner} />
-              </View>
-            </Marker>
-            <Circle
-              center={{ latitude: location.latitude, longitude: location.longitude }}
-              radius={100}
-              strokeWidth={1}
-              strokeColor="rgba(255, 42, 85, 0.4)"
-              fillColor="rgba(255, 42, 85, 0.1)"
-            />
-          </>
-        )}
-
-        {nearbyUsers.map(u => (
-          <Marker 
-            key={u._id}
-            coordinate={{ latitude: u.location.coordinates[1], longitude: u.location.coordinates[0] }}
-            title={`${u.firstName}, ${u.age}`}
-            description="Tap connection request ->"
-            onCalloutPress={() => sendConnectionRequest(u)}
-            zIndex={1}
+    <FluidBackground variant="royal">
+      <View style={styles.innerWrap}>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={[
+              styles.backBtn,
+              {
+                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+                borderColor: colors.glassBorder,
+              },
+            ]}
           >
-            <View style={styles.userMarkerContainer}>
-               <Image source={u.profilePhotos?.[0] ? { uri: u.profilePhotos[0] } : DEFAULT_AVATAR} style={styles.userMarkerImage} />
+            <Icon name="chevron-back" size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={[styles.eyebrow, { color: isDark ? COLORS.gold : '#7A5C12' }]}>
+              LIVE DISCOVERY
+            </Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Hangout Radar</Text>
+          </View>
+          <RoyalBadge
+            title={isMapVisible ? 'VISIBLE' : 'GHOST'}
+            icon={isMapVisible ? 'radio-outline' : 'eye-off-outline'}
+            variant={isMapVisible ? 'emerald' : 'obsidian'}
+            size="small"
+          />
+        </View>
+
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {/* Real Free Interactive Map (OpenStreetMap + Leaflet, Zero API Key) */}
+          <View
+            style={[
+              styles.radarStage,
+              {
+                backgroundColor: isDark ? '#111115' : '#EFECE3',
+                borderColor: colors.goldBorder,
+                padding: 0,
+              },
+            ]}
+          >
+            {Platform.OS === 'web' ? (
+              <iframe
+                title="Flayra Campus Map"
+                style={{ width: '100%', height: '100%', border: 'none', borderRadius: 24 }}
+                srcDoc={`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html, body, #map { height: 100%; width: 100%; margin: 0; padding: 0; background: ${isDark ? '#0b0b0f' : '#f4f1e8'}; }
+    ${isDark ? '.leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(0.8); }' : ''}
+    .you-pin { width: 18px; height: 18px; border-radius: 50%; background: #D4AF37; border: 3px solid #fff; box-shadow: 0 0 18px rgba(212,175,55,0.9); }
+    .stu-pin { width: 14px; height: 14px; border-radius: 50%; background: #F43F5E; border: 2px solid #fff; box-shadow: 0 0 12px rgba(244,63,94,0.8); }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    const lat = ${location?.latitude ?? 22.3673};
+    const lng = ${location?.longitude ?? 70.7972};
+    const map = L.map('map', { zoomControl: true, attributionControl: false }).setView([lat, lng], 15);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19
+    }).addTo(map);
+    L.marker([lat, lng], { icon: L.divIcon({ className: '', html: '<div class="you-pin"></div>', iconSize: [18,18] }) })
+      .addTo(map)
+      .bindPopup('You are here');
+    L.circle([lat, lng], { radius: 400, color: '#D4AF37', fillColor: '#D4AF37', fillOpacity: 0.08, weight: 1.5 }).addTo(map);
+    const nearby = ${JSON.stringify(
+      nearbyUsers
+        .filter((u) => Array.isArray(u?.location?.coordinates) && u.location.coordinates.length === 2)
+        .map((u) => ({
+          name: u.firstName || 'Student',
+          lng: u.location.coordinates[0],
+          lat: u.location.coordinates[1],
+        }))
+    )};
+    nearby.forEach(s => {
+      L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', html: '<div class="stu-pin"></div>', iconSize: [14,14] }) })
+        .addTo(map)
+        .bindPopup(s.name);
+    });
+  </script>
+</body>
+</html>`}
+              />
+            ) : (
+              <View style={styles.radarCenter}>
+                <LinearGradient colors={['#F5E298', '#D4AF37']} style={styles.radarCenterCore}>
+                  <Icon name="locate" size={24} color="#09090B" />
+                </LinearGradient>
+                <Text style={[styles.youLabel, { color: colors.textPrimary }]}>You</Text>
+              </View>
+            )}
+
+            <View style={[styles.radarCaptionWrap, { backgroundColor: isDark ? 'rgba(9,9,11,0.72)' : 'rgba(255,255,255,0.86)', paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, alignSelf: 'center', left: undefined, right: undefined }]}>
+              {loading ? (
+                <ActivityIndicator color={colors.gold} size="small" />
+              ) : (
+                <Text style={[styles.radarCaption, { color: colors.textPrimary }]}>
+                  {nearbyUsers.length > 0
+                    ? `${nearbyUsers.length} student${nearbyUsers.length === 1 ? '' : 's'} nearby`
+                    : location
+                      ? 'Live OpenStreetMap active • No other students visible yet'
+                      : 'Enable location to center on your campus'}
+                </Text>
+              )}
             </View>
-          </Marker>
-        ))}
-      </MapView>
+          </View>
 
-      <MotiView 
-        from={{ opacity: 0, translateY: -20 }}
-        animate={{ opacity: 1, translateY: 0 }}
-        style={styles.headerOverlay}
-      >
-         <AnimatedGlassCard delay={100} intensity={40} style={styles.headerBadge}>
-            <Text style={styles.headerText}>Hangout Radar</Text>
-         </AnimatedGlassCard>
-      </MotiView>
+          {/* Action Buttons */}
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.actionBtn}
+              onPress={() => navigation.navigate('CreateHangout')}
+            >
+              <LinearGradient
+                colors={['#F5E298', '#D4AF37']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.actionBtnInner}
+              >
+                <Icon name="add-circle-outline" size={20} color="#09090B" />
+                <Text style={styles.actionBtnTextDark}>Broadcast Hangout</Text>
+              </LinearGradient>
+            </TouchableOpacity>
 
-      <MotiView 
-        from={{ opacity: 0, translateY: 40 }}
-        animate={{ opacity: 1, translateY: 0 }}
-        transition={{ delay: 300, ...ANIMATION.spring.fluid }}
-        style={styles.privacyPanelContainer}
-      >
-        <AnimatedGlassCard intensity={40} style={styles.privacyPanel}>
-           <View style={{ flex: 1 }}>
-             <Text style={styles.privacyTitle}>Ghost Mode</Text>
-             <Text style={styles.privacyDesc}>{!isMapVisible ? "Hidden from campus radar" : "Visible to nearby students"}</Text>
-           </View>
-           <Switch
-             value={!isMapVisible}
-             onValueChange={toggleVisibility}
-             trackColor={{ false: 'rgba(255,255,255,0.1)', true: COLORS.accentPurple }}
-             thumbColor={COLORS.white}
-           />
-        </AnimatedGlassCard>
-      </MotiView>
-      
-    </View>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={[
+                styles.actionBtnSecondary,
+                {
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF',
+                  borderColor: colors.goldBorder,
+                },
+              ]}
+              onPress={() => navigation.navigate('HangoutPings')}
+            >
+              <Icon name="flash-outline" size={18} color={isDark ? COLORS.gold : '#8C6A11'} />
+              <Text style={[styles.actionBtnTextLight, { color: colors.textPrimary }]}>
+                My Pings
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Ghost Mode Card */}
+          <AnimatedGlassCard variant="royal" style={styles.ghostCard}>
+            <View style={{ flex: 1, marginRight: 12 }}>
+              <Text style={[styles.ghostTitle, { color: colors.textPrimary }]}>Ghost Mode</Text>
+              <Text style={[styles.ghostDesc, { color: colors.textSecondary }]}>
+                {!isMapVisible
+                  ? 'You are hidden from the campus radar.'
+                  : 'You are visible to nearby followers & friends.'}
+              </Text>
+            </View>
+            <Switch
+              value={!isMapVisible}
+              onValueChange={toggleGhostMode}
+              trackColor={{ false: '#3F3F46', true: COLORS.gold }}
+              thumbColor="#FFFFFF"
+            />
+          </AnimatedGlassCard>
+        </ScrollView>
+      </View>
+    </FluidBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingText: { color: COLORS.textMuted, marginTop: SPACING.md, ...TYPOGRAPHY.body },
-  map: { flex: 1 },
-  headerOverlay: { position: 'absolute', top: 50, left: 20, right: 20, alignItems: 'center', zIndex: 10 },
-  headerBadge: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: SIZES.radiusMax, padding: 0 },
-  headerText: { color: COLORS.white, fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
-  myMarkerContainer: { height: 40, width: 40, borderRadius: 20, backgroundColor: 'rgba(255, 42, 85, 0.1)', justifyContent: 'center', alignItems: 'center' },
-  myMarkerInner: { height: 16, width: 16, borderRadius: 8, backgroundColor: COLORS.primary, borderWidth: 2, borderColor: COLORS.white },
-  userMarkerContainer: { height: 48, width: 48, borderRadius: 24, backgroundColor: COLORS.surface, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: COLORS.accentPurple, ...SHADOWS.glowPurple },
-  userMarkerImage: { height: 44, width: 44, borderRadius: 22 },
-  privacyPanelContainer: { position: 'absolute', bottom: Platform.OS === 'ios' ? 100 : 85, left: 20, right: 20, zIndex: 10 },
-  privacyPanel: { flexDirection: 'row', alignItems: 'center', padding: SPACING.md },
-  privacyTitle: { color: COLORS.white, fontSize: 18, fontWeight: '800', marginBottom: 2 },
-  privacyDesc: { color: COLORS.textMuted, fontSize: 13, fontWeight: '600' }
+  innerWrap: {
+    flex: 1,
+    width: '100%',
+    ...Platform.select({ web: { maxWidth: 820, alignSelf: 'center' } }),
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 54 : 24,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 2 },
+  title: { fontSize: 26, fontWeight: '900', letterSpacing: -0.3 },
+  content: { paddingHorizontal: 20, paddingBottom: 48 },
+  radarStage: {
+    height: 360,
+    borderRadius: 28,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+    overflow: 'hidden',
+    marginBottom: 18,
+    ...SHADOWS.soft,
+  },
+  radarRing: { position: 'absolute', borderWidth: 1.5, borderStyle: 'dashed' },
+  radarCenter: { alignItems: 'center' },
+  radarCenterCore: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...SHADOWS.glowGold,
+  },
+  youLabel: { marginTop: 8, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
+  radarCaptionWrap: { position: 'absolute', bottom: 20, left: 20, right: 20, alignItems: 'center' },
+  radarCaption: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  actionRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+  actionBtn: { flex: 1.3, borderRadius: 16, overflow: 'hidden' },
+  actionBtnInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 15,
+    gap: 8,
+  },
+  actionBtnTextDark: { color: '#09090B', fontSize: 14, fontWeight: '800' },
+  actionBtnSecondary: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingVertical: 15,
+    gap: 6,
+  },
+  actionBtnTextLight: { fontSize: 14, fontWeight: '800' },
+  ghostCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 20,
+    borderRadius: 20,
+  },
+  ghostTitle: { fontSize: 17, fontWeight: '800', marginBottom: 2 },
+  ghostDesc: { fontSize: 13, fontWeight: '500' },
 });
-

@@ -136,7 +136,8 @@ const CrushhLeaderboardScreen = ({ navigation }) => {
     <View style={styles.container}>
       <ImageBackground
         source={require('../../../assets/images/leaderboard_bg.jpg')}
-        style={StyleSheet.absoluteFillObject}
+        style={[StyleSheet.absoluteFillObject, { width: '100%', height: '100%' }]}
+        imageStyle={{ width: '100%', height: '100%', resizeMode: 'cover' }}
         resizeMode="cover"
       >
         <LinearGradient

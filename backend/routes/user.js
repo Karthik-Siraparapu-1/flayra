@@ -5,6 +5,9 @@ const { protect } = require('../middleware/authMiddleware');
 
 router.get('/profile', protect, userController.getProfile);
 router.put('/update', protect, userController.updateProfile);
+router.put('/privacy', protect, userController.updatePrivacy);
+router.get('/search', protect, userController.searchUsers);
+router.post('/:id/follow', protect, userController.toggleFollow);
 router.get('/nearby', protect, userController.getNearbyUsers);
 router.get('/rankings', protect, userController.getRankings);
 router.get('/analytics', protect, userController.getProfileAnalytics);

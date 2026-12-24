@@ -12,6 +12,7 @@ const SecurityService = require('../services/SecurityService');
 const CacheService = require('../services/CacheService');
 const SpatialService = require('../services/SpatialService');
 const AnalyticsService = require('../services/AnalyticsService');
+const { checkUsernameAvailability } = require('../utils/username');
 
 // GET /user/profile
 exports.getProfile = async (req, res) => {
@@ -45,6 +46,14 @@ exports.updateProfile = async (req, res) => {
       class: userClass,
       interests,
       hobbies,
+      likes,
+      dislikes,
+      style,
+      mood,
+      thinkingWay,
+      personality,
+      favPlaces,
+      favFood,
       hometown,
       bio,
       socialLinks,
@@ -64,7 +73,18 @@ exports.updateProfile = async (req, res) => {
       if (gender !== undefined) user.gender = gender;
     }
 
-    if (nickname) user.nickname = SecurityService.filterText(nickname);
+    if (nickname) {
+      const sanitizedNick = SecurityService.filterText(nickname);
+      const availability = await checkUsernameAvailability(sanitizedNick, user._id);
+      if (!availability.available) {
+        return res.status(409).json({
+          error: availability.reason || 'Username is already taken',
+          suggestions: availability.suggestions,
+        });
+      }
+      user.nickname = availability.normalized;
+      user.nicknameLower = availability.normalized;
+    }
     if (country !== undefined) user.country = country;
     if (state !== undefined) user.state = state;
     if (branch !== undefined) user.branch = branch;
@@ -72,6 +92,14 @@ exports.updateProfile = async (req, res) => {
     if (userClass !== undefined) user.class = userClass;
     if (interests) user.interests = interests;
     if (hobbies) user.hobbies = hobbies;
+    if (Array.isArray(likes)) user.likes = likes;
+    if (Array.isArray(dislikes)) user.dislikes = dislikes;
+    if (Array.isArray(style)) user.style = style;
+    if (mood !== undefined) user.mood = mood;
+    if (Array.isArray(thinkingWay)) user.thinkingWay = thinkingWay;
+    if (Array.isArray(personality)) user.personality = personality;
+    if (Array.isArray(favPlaces)) user.favPlaces = favPlaces;
+    if (Array.isArray(favFood)) user.favFood = favFood;
     if (hometown !== undefined) user.hometown = hometown;
     if (bio !== undefined) user.bio = SecurityService.filterText(bio);
     if (socialLinks) user.socialLinks = socialLinks;
@@ -236,6 +264,130 @@ exports.blockUser = async (req, res) => {
   } catch (err) {
     console.error('Error blocking user:', err);
     res.status(500).json({ error: 'Server error blocking user' });
+  }
+};
+
+// GET /user/search?q=
+exports.searchUsers = async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim();
+    const me = await User.findById(req.user._id).select('following blockedUsers');
+    const followingSet = new Set((me?.following || []).map((id) => id.toString()));
+    const excluded = [req.user._id, ...(me?.blockedUsers || [])];
+
+    const filter = {
+      _id: { $nin: excluded },
+      blockedUsers: { $ne: req.user._id },
+    };
+
+    if (q) {
+      const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [
+        { firstName: rx },
+        { lastName: rx },
+        { nickname: rx },
+        { university: rx },
+        { branch: rx },
+      ];
+    }
+
+    const users = await User.find(filter)
+      .select('firstName lastName nickname university branch academicYear profilePhotos auraType followersCount followingCount privacySettings')
+      .sort({ followersCount: -1, createdAt: -1 })
+      .limit(30);
+
+    res.json(
+      users.map((u) => ({
+        _id: u._id,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        nickname: u.nickname,
+        university: u.university,
+        branch: u.branch,
+        academicYear: u.academicYear,
+        profilePhotos: u.profilePhotos || [],
+        auraType: u.auraType,
+        followersCount: u.followersCount || 0,
+        followingCount: u.followingCount || 0,
+        isFollowing: followingSet.has(u._id.toString()),
+        isPrivate: u.privacySettings?.profileVisibility === 'followers',
+      }))
+    );
+  } catch (err) {
+    console.error('Error searching users:', err);
+    res.status(500).json({ error: 'Server error searching students' });
+  }
+};
+
+// POST /user/:id/follow
+exports.toggleFollow = async (req, res) => {
+  try {
+    const targetId = req.params.id;
+    const myId = req.user._id;
+
+    if (!targetId || targetId === myId.toString()) {
+      return res.status(400).json({ error: 'You cannot follow yourself.' });
+    }
+
+    const [me, target] = await Promise.all([
+      User.findById(myId),
+      User.findById(targetId),
+    ]);
+
+    if (!target) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    const already = (me.following || []).some((id) => id.toString() === targetId);
+    if (already) {
+      me.following = me.following.filter((id) => id.toString() !== targetId);
+      target.followers = (target.followers || []).filter((id) => id.toString() !== myId.toString());
+    } else {
+      me.following = [...(me.following || []), target._id];
+      target.followers = [...(target.followers || []), myId];
+    }
+
+    me.followingCount = me.following.length;
+    target.followersCount = target.followers.length;
+    await Promise.all([me.save(), target.save()]);
+
+    res.json({
+      isFollowing: !already,
+      followersCount: target.followersCount,
+      myFollowingCount: me.followingCount,
+    });
+  } catch (err) {
+    console.error('Error toggling follow:', err);
+    res.status(500).json({ error: 'Server error updating follow status' });
+  }
+};
+
+// PUT /user/privacy
+exports.updatePrivacy = async (req, res) => {
+  try {
+    const { profileVisibility, postsVisibility } = req.body;
+    const update = {};
+    if (['public', 'followers'].includes(profileVisibility)) {
+      update['privacySettings.profileVisibility'] = profileVisibility;
+      update.isPrivateProfile = profileVisibility === 'followers';
+    }
+    if (['public', 'followers'].includes(postsVisibility)) {
+      update['privacySettings.postsVisibility'] = postsVisibility;
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: update },
+      { new: true }
+    ).select('-passwordHash');
+
+    res.json({
+      privacySettings: updated.privacySettings,
+      isPrivateProfile: updated.isPrivateProfile,
+    });
+  } catch (err) {
+    console.error('Error updating privacy settings:', err);
+    res.status(500).json({ error: 'Server error updating privacy settings' });
   }
 };
 

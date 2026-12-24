@@ -13,12 +13,14 @@ import SoundService from '../../services/SoundService';
 import { MotiView } from 'moti';
 import HapticService from '../../services/HapticService';
 import RoyalBadge from '../../components/ui/RoyalBadge';
+import { useAppTheme } from '../../store/themeStore';
 
 export default function ChatListScreen({ navigation }) {
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const isFocused = useIsFocused();
   const { user } = useAuthStore();
+  const { colors, isDark } = useAppTheme();
 
   useEffect(() => {
     if (isFocused && (user?.id || user?._id)) {
@@ -105,20 +107,24 @@ export default function ChatListScreen({ navigation }) {
         resizeMode="cover"
       >
         <LinearGradient
-          colors={['rgba(7,7,9,0.75)', 'rgba(7,7,9,0.9)', '#070709']}
+          colors={
+            isDark
+              ? ['rgba(7,7,9,0.75)', 'rgba(7,7,9,0.9)', '#070709']
+              : ['rgba(247,246,242,0.88)', 'rgba(247,246,242,0.95)', '#F7F6F2']
+          }
           style={StyleSheet.absoluteFillObject}
         />
-        <ParticleBackground count={12} color={COLORS.gold} />
+        <ParticleBackground count={isDark ? 12 : 4} color={colors.gold} />
 
         <MotiView 
           from={{ opacity: 0, translateY: -20 }} 
           animate={{ opacity: 1, translateY: 0 }}
           transition={ANIMATION.spring.royal}
-          style={styles.header}
+          style={[styles.header, styles.innerWrap]}
         >
           <View>
-            <Text style={styles.royalLabel}>CONFIDENTIAL SALON</Text>
-            <Text style={styles.headerTitle}>Royal Lounge</Text>
+            <Text style={[styles.royalLabel, { color: isDark ? COLORS.gold : '#7A5C12' }]}>PRIVATE MESSAGES</Text>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Chats</Text>
           </View>
           <RoyalBadge title="ENCRYPTED" icon="lock-closed" variant="gold" size="small" />
         </MotiView>
@@ -128,14 +134,26 @@ export default function ChatListScreen({ navigation }) {
             from={{ opacity: 0, scale: 0.94 }} 
             animate={{ opacity: 1, scale: 1 }} 
             transition={ANIMATION.spring.royal}
-            style={styles.centerContainer}
+            style={[styles.centerContainer, styles.innerWrap]}
           >
-            <AnimatedGlassCard style={styles.emptyCard} variant="royal" glow="gold">
+            <AnimatedGlassCard style={styles.emptyCard} variant="royal">
               <View style={styles.emptyIconWrap}>
-                <Icon name="chatbubbles" size={44} color={COLORS.gold} />
+                <Icon name="chatbubbles" size={40} color={isDark ? COLORS.gold : '#8C6A11'} />
               </View>
-              <Text style={styles.emptyText}>Salon is Quiet</Text>
-              <Text style={styles.emptySubText}>Discover students and spark mutual flames to unlock private encrypted salons.</Text>
+              <Text style={[styles.emptyText, { color: colors.textPrimary }]}>No chats yet</Text>
+              <Text style={[styles.emptySubText, { color: colors.textSecondary }]}>
+                Connect with students on Discover to start a private encrypted chat.
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.emptyCta}
+                onPress={() => navigation.navigate('Discover')}
+              >
+                <LinearGradient colors={['#F5E298', '#D4AF37']} style={styles.emptyCtaInner}>
+                  <Icon name="flame" size={16} color="#09090B" />
+                  <Text style={styles.emptyCtaText}>Explore Discover</Text>
+                </LinearGradient>
+              </TouchableOpacity>
             </AnimatedGlassCard>
           </MotiView>
         ) : (
@@ -143,7 +161,7 @@ export default function ChatListScreen({ navigation }) {
             data={matches}
             keyExtractor={(item) => item.matchId}
             renderItem={renderItem}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, styles.innerWrap]}
             showsVerticalScrollIndicator={false}
           />
         )}
@@ -154,6 +172,7 @@ export default function ChatListScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
+  innerWrap: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: SPACING.xl },
   header: { 
     paddingTop: 56, 
@@ -188,5 +207,8 @@ const styles = StyleSheet.create({
   emptyCard: { padding: SPACING.xl, alignItems: 'center', width: '100%', borderWidth: 1, borderColor: COLORS.goldBorder },
   emptyIconWrap: { width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(212, 175, 55, 0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: SPACING.lg, borderWidth: 1, borderColor: COLORS.goldBorder },
   emptyText: { ...TYPOGRAPHY.h2, color: COLORS.white, letterSpacing: 0.5, marginBottom: SPACING.xs },
-  emptySubText: { ...TYPOGRAPHY.body, color: COLORS.textMuted, textAlign: 'center', lineHeight: 22, fontSize: 14 }
+  emptySubText: { ...TYPOGRAPHY.body, color: COLORS.textMuted, textAlign: 'center', lineHeight: 22, fontSize: 14, maxWidth: 340 },
+  emptyCta: { marginTop: 22, borderRadius: 999, overflow: 'hidden' },
+  emptyCtaInner: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999 },
+  emptyCtaText: { color: '#09090B', fontWeight: '800', fontSize: 14 },
 });

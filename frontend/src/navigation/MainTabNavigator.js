@@ -5,6 +5,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { Platform, View, StyleSheet } from 'react-native';
 import { COLORS, SHADOWS } from '../theme/designSystem';
+import { useAppTheme } from '../store/themeStore';
 
 import DiscoverScreen from '../screens/Main/DiscoverScreen';
 import MapScreen from '../screens/Main/MapScreen';
@@ -20,8 +21,11 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function BottomTabs() {
+  const { isDark, colors } = useAppTheme();
+
   return (
     <Tab.Navigator
+      initialRouteName="Discover"
       screenOptions={({ route }) => ({
         tabBarIcon: ({ focused, color }) => {
           let iconName;
@@ -37,12 +41,17 @@ function BottomTabs() {
             return (
               <View style={[
                 styles.discoverTabWrapper,
-                focused ? styles.discoverTabActive : styles.discoverTabInactive
+                focused
+                  ? styles.discoverTabActive
+                  : {
+                      backgroundColor: isDark ? 'rgba(212, 175, 55, 0.14)' : 'rgba(184, 146, 40, 0.14)',
+                      borderColor: isDark ? 'rgba(212, 175, 55, 0.42)' : 'rgba(150, 120, 30, 0.4)',
+                    }
               ]}>
                 <Icon 
                   name={iconName} 
-                  size={26} 
-                  color={focused ? '#070709' : COLORS.gold} 
+                  size={24} 
+                  color={focused ? '#09090B' : (isDark ? COLORS.gold : '#8C6A11')} 
                 />
               </View>
             );
@@ -51,34 +60,52 @@ function BottomTabs() {
           return (
             <View style={styles.tabIconWrapper}>
               <Icon name={iconName} size={22} color={color} />
-              {focused && <View style={styles.activeTabDot} />}
+              {focused && (
+                <View
+                  style={[
+                    styles.activeTabDot,
+                    { backgroundColor: isDark ? COLORS.gold : '#8C6A11' },
+                  ]}
+                />
+              )}
             </View>
           );
         },
-        tabBarActiveTintColor: COLORS.gold,
-        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarActiveTintColor: isDark ? COLORS.gold : '#8C6A11',
+        tabBarInactiveTintColor: isDark ? '#71717A' : '#6B7280',
         tabBarShowLabel: false,
+        tabBarItemStyle: Platform.OS === 'web' ? { outlineStyle: 'none', borderRightWidth: 0, borderLeftWidth: 0 } : undefined,
         tabBarStyle: { 
           position: 'absolute',
-          bottom: Platform.OS === 'ios' ? 28 : 20,
+          bottom: Platform.OS === 'ios' ? 26 : 18,
           left: 18,
           right: 18,
-          height: 68,
-          borderRadius: 34,
-          backgroundColor: Platform.OS === 'ios' ? 'rgba(14, 13, 20, 0.78)' : 'rgba(14, 13, 20, 0.92)',
-          borderTopWidth: 0,
+          height: 66,
+          borderRadius: 33,
+          backgroundColor: isDark
+            ? (Platform.OS === 'ios' ? 'rgba(14, 13, 18, 0.84)' : 'rgba(14, 13, 18, 0.96)')
+            : (Platform.OS === 'ios' ? 'rgba(255, 255, 255, 0.90)' : 'rgba(255, 255, 255, 0.98)'),
+          borderTopWidth: 1,
           borderWidth: 1,
-          borderColor: 'rgba(212, 175, 55, 0.22)',
-          ...SHADOWS.royalCard,
+          borderColor: isDark ? 'rgba(212, 175, 55, 0.24)' : 'rgba(17, 17, 21, 0.12)',
+          ...(isDark ? SHADOWS.royalCard : {
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.12,
+            shadowRadius: 20,
+            elevation: 8,
+          }),
           paddingBottom: 0,
           overflow: 'hidden',
+          ...(Platform.OS === 'web' ? { maxWidth: 680, marginLeft: 'auto', marginRight: 'auto' } : {}),
         },
         tabBarBackground: () => (
           Platform.OS === 'ios' ? (
-            <BlurView intensity={70} tint="dark" style={StyleSheet.absoluteFillObject} />
+            <BlurView intensity={70} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFillObject} />
           ) : null
         ),
-        headerShown: false
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
       })}
     >
       <Tab.Screen name="Community" component={CommunityStackNavigator} />
@@ -132,7 +159,7 @@ export default function MainTabNavigator() {
         name="Profile" 
         component={ProfileScreen} 
         options={{ 
-          presentation: 'transparentModal',
+          presentation: 'card',
           animation: 'slide_from_right',
         }}
       />
@@ -179,6 +206,16 @@ export default function MainTabNavigator() {
       <Stack.Screen 
         name="HangoutPings" 
         component={require('../screens/HangoutPingsScreen').default} 
+        options={{ animation: 'slide_from_right' }}
+      />
+      <Stack.Screen
+        name="CampusWall"
+        component={require('../screens/Main/CampusWallScreen').default}
+        options={{ animation: 'slide_from_bottom' }}
+      />
+      <Stack.Screen
+        name="PostsFeed"
+        component={require('../screens/Main/PostsFeedScreen').default}
         options={{ animation: 'slide_from_right' }}
       />
     </Stack.Navigator>

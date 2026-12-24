@@ -76,6 +76,40 @@ const useAuthStore = create((set, get) => ({
     }
   },
 
+  loginWithPassword: async (identifier, password) => {
+    try {
+      set({ isLoading: true, error: null });
+      const { data } = await api.post('/auth/login/password', { identifier, password });
+      await AsyncStorage.setItem('token', data.token);
+      socketService.connect();
+      set({
+        user: data.user,
+        isAuthenticated: true,
+        isLoading: false,
+      });
+      return { success: true };
+    } catch (error) {
+      const errorMessage = error.response?.data?.error || 'Could not sign in with password';
+      set({ error: errorMessage, isLoading: false });
+      return { success: false, error: errorMessage };
+    }
+  },
+
+  setPassword: async (password) => {
+    try {
+      const { data } = await api.post('/auth/set-password', { password });
+      set({ user: { ...get().user, hasPassword: true } });
+      return { success: true, message: data.message };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.error || 'Could not save password',
+      };
+    }
+  },
+
+  clearError: () => set({ error: null }),
+
   logout: async () => {
     socketService.disconnect();
     await AsyncStorage.removeItem('token');
