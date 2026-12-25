@@ -20,6 +20,7 @@ import { COLORS } from '../../theme/designSystem';
 import FluidBackground from '../../components/ui/FluidBackground';
 import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
 import RoyalBadge from '../../components/ui/RoyalBadge';
+import MentionInput from '../../components/ui/MentionInput';
 
 const CATEGORIES = [
   { id: 'All', label: 'All', icon: 'apps-outline' },
@@ -274,6 +275,16 @@ export default function CampusWallScreen({ navigation }) {
     }
   };
 
+  const handleDeletePost = async (postId) => {
+    try {
+      setPosts((prev) => prev.filter((p) => p._id !== postId));
+      await api.delete(`/wall/${postId}`);
+    } catch (err) {
+      Alert.alert('Error', err?.response?.data?.error || 'Could not delete post.');
+      fetchPosts();
+    }
+  };
+
   const goldText = isDark ? COLORS.goldLight : '#7A5C12';
 
   return (
@@ -297,7 +308,7 @@ export default function CampusWallScreen({ navigation }) {
             <Text style={[styles.eyebrow, { color: goldText }]}>
               {isViewingOtherCampus ? 'CROSS-CAMPUS EXPLORE' : myCampus.toUpperCase()}
             </Text>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>Campus Wall</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Echo Wall</Text>
           </View>
           <RoyalBadge title="ANTI-ABUSE ON" icon="shield-checkmark" variant="emerald" size="small" />
         </View>
@@ -503,7 +514,7 @@ export default function CampusWallScreen({ navigation }) {
                 })}
               </ScrollView>
 
-              <TextInput
+              <MentionInput
                 value={composerText}
                 onChangeText={setComposerText}
                 placeholder="Share a thought, thank someone, @mention friends, or start a #hashtag..."
@@ -716,9 +727,16 @@ export default function CampusWallScreen({ navigation }) {
                       </Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.actionItem} onPress={() => handleReport(post._id)}>
-                      <Icon name="flag-outline" size={15} color={colors.textMuted} />
-                    </TouchableOpacity>
+                    {post.isOwner ? (
+                      <TouchableOpacity style={styles.actionItem} onPress={() => handleDeletePost(post._id)}>
+                        <Icon name="trash-outline" size={16} color="#F87171" />
+                        <Text style={{ color: '#F87171', fontSize: 12, fontWeight: '700' }}>Delete</Text>
+                      </TouchableOpacity>
+                    ) : (
+                      <TouchableOpacity style={styles.actionItem} onPress={() => handleReport(post._id)}>
+                        <Icon name="flag-outline" size={15} color={colors.textMuted} />
+                      </TouchableOpacity>
+                    )}
                   </View>
 
                   {/* Comments Drawer */}
@@ -751,13 +769,15 @@ export default function CampusWallScreen({ navigation }) {
                       ))}
 
                       <View style={styles.commentInputRow}>
-                        <TextInput
+                        <MentionInput
                           value={commentInputs[post._id] || ''}
                           onChangeText={(txt) =>
                             setCommentInputs((prev) => ({ ...prev, [post._id]: txt }))
                           }
-                          placeholder="Add a respectful reply or hype..."
+                          placeholder="Add a respectful reply or @mention..."
                           placeholderTextColor={colors.textMuted}
+                          dropdownPosition="above"
+                          containerStyle={{ flex: 1 }}
                           style={[
                             styles.commentInput,
                             {

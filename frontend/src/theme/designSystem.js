@@ -3,55 +3,55 @@ import { Dimensions } from 'react-native';
 const { width, height } = Dimensions.get('window');
 
 // ----------------------------------------------------------------------------
-// FLAYRA ROYAL LUXURY AESTHETIC DESIGN SYSTEM (ROYAL OBSIDIAN & CHAMPAGNE GOLD)
+// FLAYRA DESIGN SYSTEM — ELECTRIC VIOLET & ROSE MIST (#8B5CF6 + #F43F5E)
 // ----------------------------------------------------------------------------
 
 export const COLORS = {
-  // Brand / Royal Flame & Velvet Rose
-  primary: '#FF2A5E',          // Royal Velvet Flame
-  primaryDark: '#B31238',      // Deep Royal Crimson
-  primaryLight: '#FFA0B4',     // Rose Dust
-  rose: '#FF2A5E',
-  roseDark: '#9E0E31',
-  roseGlow: 'rgba(255, 42, 94, 0.4)',
-  accentPink: '#FF2A5E',       // Compatibility alias
+  // Brand / Electric Violet & Rose Mist
+  primary: '#F43F5E',          // Rose Mist
+  primaryDark: '#BE123C',      // Deep Rose
+  primaryLight: '#FDA4AF',     // Soft Rose Mist
+  rose: '#F43F5E',
+  roseDark: '#9F1239',
+  roseGlow: 'rgba(244, 63, 94, 0.38)',
+  accentPink: '#EC4899',
   
-  // Royal Champagne & Imperial Gold
-  gold: '#D4AF37',             // Imperial Champagne Gold
-  goldLight: '#F5E298',        // Gilded Highlights
-  goldDark: '#96781E',         // Rich Antique Gold
-  goldMuted: 'rgba(212, 175, 55, 0.65)',
-  goldGlow: 'rgba(212, 175, 55, 0.45)',
+  // Primary Accent (Electric Violet — mapped onto gold tokens for app-wide harmony)
+  gold: '#8B5CF6',             // Electric Violet
+  goldLight: '#C4B5FD',        // Soft Lavender highlight
+  goldDark: '#6D28D9',         // Deep Violet
+  goldMuted: 'rgba(139, 92, 246, 0.65)',
+  goldGlow: 'rgba(139, 92, 246, 0.42)',
   
-  // Base / Clean Midnight Obsidian Surfaces
-  background: '#09090B',       // Crisp Zinc-950 Obsidian
-  surface: '#111115',          // Refined Slate Charcoal
-  surfaceElevated: '#18181F',  // Elevated Card Surface
-  surfaceCard: '#14141A',      // Card Surface
-  secondary: '#111115',        // Compatibility fallback
-  gray: '#71717A',             // Compatibility fallback
-  lightGray: '#A1A1AA',        // Compatibility fallback
-  text: '#FFFFFF',             // Compatibility fallback
+  // Base / Deep Velvet Night Surfaces (#0D0B14)
+  background: '#0D0B14',
+  surface: '#151221',
+  surfaceElevated: '#1D1830',
+  surfaceCard: '#171326',
+  secondary: '#151221',
+  gray: '#8A83A6',
+  lightGray: '#B4AFCC',
+  text: '#FFFFFF',
   
   // Accents
-  accent: '#00FFD1',           // Cyber Cyan Glow
-  accentPurple: '#8B5CF6',     // Royal Amethyst Aura
-  accentEmerald: '#10B981',    // Imperial Emerald
+  accent: '#38BDF8',           // Sky Cyan
+  accentPurple: '#8B5CF6',     // Electric Violet
+  accentEmerald: '#10B981',    // Emerald
   
-  // Luxury Glassmorphism
-  glass: 'rgba(255, 255, 255, 0.04)',        // Diamond frost
-  glassDiamond: 'rgba(255, 255, 255, 0.08)', // Frosted diamond glass
-  glassGold: 'rgba(212, 175, 55, 0.08)',      // Subtle gilded frost
-  glassDark: 'rgba(7, 7, 9, 0.78)',          // Heavy obsidian blur tint
-  glassBorder: 'rgba(255, 255, 255, 0.08)',  // Precision hairline border
-  goldBorder: 'rgba(212, 175, 55, 0.28)',    // Gilded metallic hairline
-  roseBorder: 'rgba(255, 42, 94, 0.3)',      // Rose hairline border
+  // Glassmorphism
+  glass: 'rgba(139, 92, 246, 0.06)',
+  glassDiamond: 'rgba(255, 255, 255, 0.08)',
+  glassGold: 'rgba(139, 92, 246, 0.12)',
+  glassDark: 'rgba(13, 11, 20, 0.84)',
+  glassBorder: 'rgba(196, 181, 253, 0.14)',
+  goldBorder: 'rgba(139, 92, 246, 0.34)',
+  roseBorder: 'rgba(244, 63, 94, 0.34)',
   
   // Typography
-  textPrimary: '#FFFFFF',
-  textSecondary: '#D4D4D8',    // Soft platinum
-  textMuted: '#71717A',        // Zinc 500
-  textGold: '#F5E298',         // Royal text highlight
+  textPrimary: '#F8F7FC',
+  textSecondary: '#C8C3DA',
+  textMuted: '#8D86A8',
+  textGold: '#C4B5FD',
 
   // Standard Status
   white: '#FFFFFF',
@@ -61,31 +61,31 @@ export const COLORS = {
   warning: '#F59E0B',
 };
 
-// Elegant Warm Ivory & Champagne Gold Light Theme
+// Crisp Light Theme — Soft Lavender Mist (#FAF9FE)
 export const LIGHT_COLORS = {
   ...COLORS,
-  background: '#F7F6F2',
+  background: '#FAF9FE',
   surface: '#FFFFFF',
-  surfaceElevated: '#F1EFE9',
+  surfaceElevated: '#F2EFFB',
   surfaceCard: '#FFFFFF',
-  secondary: '#18181B',
-  text: '#111115',
-  gray: '#6B7280',
-  lightGray: '#9CA3AF',
+  secondary: '#1B1430',
+  text: '#1B1430',
+  gray: '#6E6687',
+  lightGray: '#9D95B5',
 
-  glass: 'rgba(17, 17, 21, 0.04)',
-  glassDiamond: 'rgba(17, 17, 21, 0.06)',
-  glassGold: 'rgba(184, 146, 40, 0.10)',
-  glassDark: 'rgba(255, 255, 255, 0.90)',
-  glassBorder: 'rgba(17, 17, 21, 0.10)',
-  goldBorder: 'rgba(184, 146, 40, 0.35)',
-  roseBorder: 'rgba(225, 29, 72, 0.25)',
+  glass: 'rgba(139, 92, 246, 0.05)',
+  glassDiamond: 'rgba(139, 92, 246, 0.08)',
+  glassGold: 'rgba(139, 92, 246, 0.10)',
+  glassDark: 'rgba(255, 255, 255, 0.92)',
+  glassBorder: 'rgba(109, 40, 217, 0.12)',
+  goldBorder: 'rgba(124, 58, 237, 0.28)',
+  roseBorder: 'rgba(244, 63, 94, 0.25)',
 
-  textPrimary: '#111115',
-  textSecondary: '#374151',
-  textMuted: '#52525B',
-  textGold: '#6E520B',
-  goldLight: '#7A5C12',
+  textPrimary: '#1B1430',
+  textSecondary: '#473E63',
+  textMuted: '#6E6687',
+  textGold: '#6D28D9',
+  goldLight: '#6D28D9',
 };
 
 export const DARK_COLORS = COLORS;

@@ -8,7 +8,9 @@ import {
   Alert,
   TouchableOpacity,
   ScrollView,
+  useWindowDimensions,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { MotiView, MotiText } from 'moti';
 import Icon from 'react-native-vector-icons/Ionicons';
 import useAuthStore from '../../store/authStore';
@@ -20,7 +22,6 @@ import PremiumInput from '../../components/ui/PremiumInput';
 import ParticleBackground from '../../components/ui/ParticleBackground';
 import FluidBackground from '../../components/ui/FluidBackground';
 import PulseRing from '../../components/ui/PulseRing';
-import RoyalBadge from '../../components/ui/RoyalBadge';
 import ThemeToggle from '../../components/ui/ThemeToggle';
 import SoundService from '../../services/SoundService';
 import api from '../../config/api';
@@ -41,6 +42,8 @@ export default function LoginScreen() {
 
   const { requestOTP, resendOTP, verifyOTP, loginWithPassword, clearError, isLoading, error } = useAuthStore();
   const { colors, isDark } = useAppTheme();
+  const { width } = useWindowDimensions();
+  const isSplit = Platform.OS === 'web' && width >= 900;
   const [localError, setLocalError] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
 
@@ -181,64 +184,101 @@ export default function LoginScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, isSplit && { maxWidth: 1120, alignSelf: 'center', width: '100%' }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.content}>
-            {/* Theme toggle cleanly separated from logo animation */}
-            <View style={styles.toggleRow}>
-              <ThemeToggle />
-            </View>
+          <View style={[styles.content, isSplit && styles.splitContainer]}>
+            {/* Desktop Left Showcase Hero */}
+            {isSplit && (
+              <MotiView
+                from={{ opacity: 0, translateX: -18 }}
+                animate={{ opacity: 1, translateX: 0 }}
+                transition={{ type: 'timing', duration: 280 }}
+                style={styles.heroCol}
+              >
+                <View style={styles.heroBrandRow}>
+                  <LinearGradient colors={['#F43F5E', '#D4AF37']} style={styles.heroBrandMark}>
+                    <Icon name="flame" size={22} color="#FFFFFF" />
+                  </LinearGradient>
+                  <Text style={[styles.heroBrandName, { color: colors.textPrimary }]}>FLAYRA</Text>
+                </View>
 
-            {/* Header / Branding */}
-            <MotiView
-              from={{ opacity: 0, scale: 0.94, translateY: -12 }}
-              animate={{ opacity: 1, scale: 1, translateY: 0 }}
-              transition={{ ...ANIMATION.spring.royal, delay: 80 }}
-              style={styles.header}
-            >
-              <View style={styles.ringWrap}>
-                <PulseRing size={76} color={isDark ? COLORS.gold : '#B89228'} duration={2800}>
-                  <View
-                    style={[
-                      styles.logoInner,
-                      {
-                        backgroundColor: isDark ? 'rgba(212,175,55,0.14)' : 'rgba(184,146,40,0.16)',
-                        borderColor: isDark ? 'rgba(212,175,55,0.5)' : 'rgba(150,120,30,0.55)',
-                      },
-                    ]}
-                  >
-                    <Icon name="flame" size={34} color={isDark ? COLORS.gold : '#8C6A11'} />
-                  </View>
-                </PulseRing>
+                <Text style={[styles.heroHeadline, { color: colors.textPrimary }]}>
+                  Spark real moments{'\n'}across your{' '}
+                  <Text style={{ color: '#F43F5E' }}>campus.</Text>
+                </Text>
+
+                <Text style={[styles.heroSub, { color: colors.textSecondary }]}>
+                  Meet classmates, drop Echo Wall thoughts, share Vibes, and connect in private Whispers — built exclusively for your college community.
+                </Text>
+
+                <View style={styles.heroPillsRow}>
+                  {[
+                    { icon: 'megaphone-outline', label: 'Echo Wall', color: '#D4AF37' },
+                    { icon: 'images-outline', label: 'Vibes', color: '#F43F5E' },
+                    { icon: 'compass-outline', label: 'Orbit Map', color: '#0EA5E9' },
+                    { icon: 'chatbubbles-outline', label: 'Whispers', color: '#8B5CF6' },
+                  ].map((item) => (
+                    <View
+                      key={item.label}
+                      {...(Platform.OS === 'web' ? { className: 'flayra-card-hover' } : {})}
+                      style={[
+                        styles.heroFeaturePill,
+                        {
+                          backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#FFFFFF',
+                          borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(17,17,21,0.09)',
+                        },
+                      ]}
+                    >
+                      <Icon name={item.icon} size={16} color={item.color} />
+                      <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '700' }}>
+                        {item.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </MotiView>
+            )}
+
+            {/* Right Auth Column (centered single-column on mobile) */}
+            <View style={[styles.formCol, isSplit && { maxWidth: 440 }]}>
+              {/* Theme toggle tucked neatly at top */}
+              <View style={[styles.toggleRow, isSplit && { alignSelf: 'flex-end', marginBottom: 14 }]}>
+                <ThemeToggle compact={isSplit} />
               </View>
 
-              <Text style={[styles.title, { color: colors.textPrimary }]}>FLAYRA</Text>
-              <Text style={[styles.subtitle, { color: accentLinkColor }]}>
-                VERIFIED CAMPUS SOCIETY
-              </Text>
-            </MotiView>
+              {/* Mobile Branding Header */}
+              {!isSplit && (
+                <MotiView
+                  from={{ opacity: 0, scale: 0.94, translateY: -12 }}
+                  animate={{ opacity: 1, scale: 1, translateY: 0 }}
+                  transition={{ ...ANIMATION.spring.royal, delay: 80 }}
+                  style={styles.header}
+                >
+                  <View style={styles.ringWrap}>
+                    <PulseRing size={72} color={isDark ? '#F43F5E' : '#D4AF37'} duration={2800}>
+                      <LinearGradient colors={['#F43F5E', '#D4AF37']} style={styles.logoInner}>
+                        <Icon name="flame" size={32} color="#FFFFFF" />
+                      </LinearGradient>
+                    </PulseRing>
+                  </View>
 
-            {/* Main Auth Form Card */}
-            <AnimatedGlassCard style={styles.card} delay={160} intensity={60} variant="royal">
-              <RoyalBadge
-                title="VERIFIED STUDENTS ONLY"
-                icon="shield-checkmark"
-                variant="gold"
-                size="small"
-                style={{ alignSelf: 'center', marginBottom: SPACING.md }}
-              />
+                  <Text style={[styles.title, { color: colors.textPrimary }]}>FLAYRA</Text>
+                </MotiView>
+              )}
 
-              <MotiText
-                key={otpSent ? 'verification' : isLogin ? `login-${authMethod}` : 'join'}
-                from={{ opacity: 0, translateY: -6 }}
-                animate={{ opacity: 1, translateY: 0 }}
-                transition={ANIMATION.spring.royal}
-                style={[styles.formTitle, { color: colors.textPrimary }]}
-              >
-                {otpSent ? 'Verification Code' : isLogin ? 'Welcome Back' : 'Create Your Account'}
-              </MotiText>
+              {/* Main Auth Form Card (no bulky top badge!) */}
+              <AnimatedGlassCard style={styles.card} delay={120} intensity={60} variant="royal">
+                <MotiText
+                  key={otpSent ? 'verification' : isLogin ? `login-${authMethod}` : 'join'}
+                  from={{ opacity: 0, translateY: -6 }}
+                  animate={{ opacity: 1, translateY: 0 }}
+                  transition={ANIMATION.spring.royal}
+                  style={[styles.formTitle, { color: colors.textPrimary }]}
+                >
+                  {otpSent ? 'Verification Code' : isLogin ? 'Sign in to Flayra' : 'Create Your Account'}
+                </MotiText>
 
               {/* Login Method Switcher (Email Code vs Password) */}
               {isLogin && !otpSent && (
@@ -555,9 +595,10 @@ export default function LoginScreen() {
               style={styles.footer}
             >
               <Text style={[styles.footerText, { color: colors.textMuted }]}>
-                🔒 Encrypted • University Verified • Flayra Club
+                Private • Campus Only • Flayra
               </Text>
             </MotiView>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -579,6 +620,66 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { maxWidth: 500, alignSelf: 'center' },
     }),
+  },
+  splitContainer: {
+    maxWidth: 1080,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 56,
+  },
+  heroCol: {
+    flex: 1.1,
+    paddingRight: 16,
+  },
+  heroBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 24,
+  },
+  heroBrandMark: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBrandName: {
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 3,
+  },
+  heroHeadline: {
+    fontSize: 48,
+    fontWeight: '900',
+    lineHeight: 56,
+    letterSpacing: -1.2,
+    marginBottom: 16,
+  },
+  heroSub: {
+    fontSize: 16,
+    lineHeight: 25,
+    maxWidth: 460,
+    marginBottom: 28,
+  },
+  heroPillsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  heroFeaturePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  formCol: {
+    width: '100%',
+    alignItems: 'center',
   },
   toggleRow: {
     marginBottom: 34,

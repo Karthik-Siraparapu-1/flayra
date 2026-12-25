@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   Alert,
   Share,
+  Switch,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -23,6 +24,7 @@ import { COLORS } from '../../theme/designSystem';
 import { getSafePhotoUri } from '../../config/profileOptions';
 import FluidBackground from '../../components/ui/FluidBackground';
 import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
+import MentionInput from '../../components/ui/MentionInput';
 
 const formatTimeAgo = (dateStr) => {
   if (!dateStr) return 'now';
@@ -33,6 +35,9 @@ const formatTimeAgo = (dateStr) => {
   return `${Math.floor(diff / 86400)}d`;
 };
 
+const webClass = (cls) => (Platform.OS === 'web' ? { className: cls } : {});
+const QUICK_EMOJIS = ['🔥', '❤️', '✨', '😍', '👏', '🎉', '💯', '😂', '🙌', '🤩'];
+
 export default function PostsFeedScreen({ navigation }) {
   const { user } = useAuthStore();
   const { colors, isDark } = useAppTheme();
@@ -41,16 +46,15 @@ export default function PostsFeedScreen({ navigation }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // User search
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
-  const [searching, setSearching] = useState(false);
-
-  // Create Post Modal
+  // Create Post Studio Modal
   const [createOpen, setCreateOpen] = useState(false);
   const [mediaUrl, setMediaUrl] = useState('');
   const [mediaType, setMediaType] = useState('image');
   const [caption, setCaption] = useState('');
+  const [locationTag, setLocationTag] = useState('');
+  const [hideLikes, setHideLikes] = useState(false);
+  const [turnOffComments, setTurnOffComments] = useState(false);
+  const [showEmojiBar, setShowEmojiBar] = useState(false);
   const [visibility, setVisibility] = useState(user?.privacySettings?.postsVisibility || 'public');
   const [creating, setCreating] = useState(false);
 
@@ -75,25 +79,6 @@ export default function PostsFeedScreen({ navigation }) {
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
-
-  useEffect(() => {
-    const t = setTimeout(async () => {
-      if (!searchQuery.trim()) {
-        setSearchResults([]);
-        return;
-      }
-      setSearching(true);
-      try {
-        const res = await api.get(`/user/search?q=${encodeURIComponent(searchQuery.trim())}`);
-        setSearchResults(Array.isArray(res.data) ? res.data : []);
-      } catch {
-        setSearchResults([]);
-      } finally {
-        setSearching(false);
-      }
-    }, 300);
-    return () => clearTimeout(t);
-  }, [searchQuery]);
 
   const pickMediaFromDevice = async () => {
     try {
@@ -132,12 +117,14 @@ export default function PostsFeedScreen({ navigation }) {
       const res = await api.post('/posts', {
         mediaUrl: mediaUrl.trim(),
         mediaType,
-        caption: caption.trim(),
+        caption: locationTag.trim() ? `${caption.trim()} 📍 ${locationTag.trim()}`.trim() : caption.trim(),
         visibility,
       });
       setPosts((prev) => [res.data, ...prev]);
       setMediaUrl('');
       setCaption('');
+      setLocationTag('');
+      setShowEmojiBar(false);
       setCreateOpen(false);
     } catch (err) {
       Alert.alert('Could not post', err?.response?.data?.error || 'Please try again.');
@@ -149,13 +136,6 @@ export default function PostsFeedScreen({ navigation }) {
   const handleToggleFollow = async (targetUserId) => {
     try {
       const res = await api.post(`/user/${targetUserId}/follow`);
-      setSearchResults((prev) =>
-        prev.map((u) =>
-          u._id === targetUserId
-            ? { ...u, isFollowing: res.data.isFollowing, followersCount: res.data.followersCount }
-            : u
-        )
-      );
       setPosts((prev) =>
         prev.map((p) =>
           p.author?._id === targetUserId ? { ...p, isFollowing: res.data.isFollowing } : p
@@ -211,6 +191,16 @@ export default function PostsFeedScreen({ navigation }) {
     }
   };
 
+  const handleDeletePost = async (postId) => {
+    setPosts((prev) => prev.filter((p) => p._id !== postId));
+    try {
+      await api.delete(`/posts/${postId}`);
+    } catch (err) {
+      Alert.alert('Error', err?.response?.data?.error || 'Could not delete post.');
+      fetchPosts();
+    }
+  };
+
   return (
     <FluidBackground variant="royal">
       <View style={styles.innerWrap}>
@@ -230,7 +220,7 @@ export default function PostsFeedScreen({ navigation }) {
           </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={[styles.eyebrow, { color: goldText }]}>MOMENTS & MEDIA</Text>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>Posts Feed</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Vibes</Text>
           </View>
           <TouchableOpacity onPress={() => setCreateOpen(true)} activeOpacity={0.85}>
             <LinearGradient colors={['#F5E298', '#D4AF37']} style={styles.newPostBtn}>
@@ -241,63 +231,6 @@ export default function PostsFeedScreen({ navigation }) {
         </View>
 
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          {/* Search & Follow Students */}
-          <AnimatedGlassCard variant="royal" style={styles.searchCard}>
-            <View style={[styles.searchBox, { borderColor: colors.glassBorder, backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F8F5EC' }]}>
-              <Icon name="search-outline" size={18} color={colors.textMuted} />
-              <TextInput
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                placeholder="Search students by name, @username, or college..."
-                placeholderTextColor={colors.textMuted}
-                style={[styles.searchInput, { color: colors.textPrimary }]}
-              />
-              {searching ? <ActivityIndicator size="small" color={COLORS.gold} /> : null}
-            </View>
-            {searchResults.length > 0 && (
-              <View style={{ marginTop: 10 }}>
-                {searchResults.map((u) => {
-                  const photo = getSafePhotoUri(u.profilePhotos);
-                  return (
-                    <View key={u._id} style={[styles.userRow, { borderTopColor: colors.glassBorder }]}>
-                      {photo ? (
-                        <Image source={{ uri: photo }} style={styles.smallAvatar} />
-                      ) : (
-                        <View style={[styles.smallAvatar, { backgroundColor: COLORS.gold, alignItems: 'center', justifyContent: 'center' }]}>
-                          <Text style={{ color: '#09090B', fontWeight: '900' }}>
-                            {(u.firstName?.charAt(0) || 'S').toUpperCase()}
-                          </Text>
-                        </View>
-                      )}
-                      <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 13 }}>
-                          {u.firstName} {u.lastName}
-                        </Text>
-                        <Text style={{ color: colors.textMuted, fontSize: 11 }}>
-                          @{u.nickname} • {u.university}
-                        </Text>
-                      </View>
-                      <TouchableOpacity
-                        onPress={() => handleToggleFollow(u._id)}
-                        style={[
-                          styles.followBtn,
-                          {
-                            backgroundColor: u.isFollowing ? 'transparent' : COLORS.gold,
-                            borderColor: COLORS.gold,
-                          },
-                        ]}
-                      >
-                        <Text style={{ color: u.isFollowing ? goldText : '#09090B', fontSize: 12, fontWeight: '800' }}>
-                          {u.isFollowing ? 'Following' : 'Follow'}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-          </AnimatedGlassCard>
-
           {/* Feed Tabs */}
           <View style={styles.tabsRow}>
             {[
@@ -361,7 +294,14 @@ export default function PostsFeedScreen({ navigation }) {
                         {post.visibility === 'followers' ? 'Followers Only' : 'Public'}
                       </Text>
                     </View>
-                    {!post.isOwner && (
+                    {post.isOwner ? (
+                      <TouchableOpacity
+                        onPress={() => handleDeletePost(post._id)}
+                        style={{ padding: 6 }}
+                      >
+                        <Icon name="trash-outline" size={18} color="#F87171" />
+                      </TouchableOpacity>
+                    ) : (
                       <TouchableOpacity
                         onPress={() => handleToggleFollow(post.author._id)}
                         style={[
@@ -442,11 +382,13 @@ export default function PostsFeedScreen({ navigation }) {
                         </View>
                       ))}
                       <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-                        <TextInput
+                        <MentionInput
                           value={commentText[post._id] || ''}
                           onChangeText={(txt) => setCommentText((p) => ({ ...p, [post._id]: txt }))}
-                          placeholder="Write a comment..."
+                          placeholder="Write a comment or @mention..."
                           placeholderTextColor={colors.textMuted}
+                          dropdownPosition="above"
+                          containerStyle={{ flex: 1 }}
                           style={[
                             styles.commentInput,
                             {
@@ -471,97 +413,225 @@ export default function PostsFeedScreen({ navigation }) {
           )}
         </ScrollView>
 
-        {/* Create Post Modal */}
+        {/* Sleek 2-Pane Create Vibe Studio Modal */}
         <Modal visible={createOpen} transparent animationType="fade" onRequestClose={() => setCreateOpen(false)}>
           <View style={styles.modalBackdrop}>
-            <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.goldBorder }]}>
-              <View style={styles.modalHeader}>
-                <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: '900' }}>Create Post</Text>
-                <TouchableOpacity onPress={() => setCreateOpen(false)}>
+            <View
+              {...webClass('flayra-fade-in')}
+              style={[
+                styles.studioCard,
+                {
+                  backgroundColor: isDark ? '#15141B' : '#FFFFFF',
+                  borderColor: colors.goldBorder,
+                },
+              ]}
+            >
+              {/* Modal Top Bar */}
+              <View style={[styles.studioTopBar, { borderBottomColor: colors.glassBorder }]}>
+                <TouchableOpacity onPress={() => setCreateOpen(false)} style={{ padding: 4 }}>
                   <Icon name="close" size={22} color={colors.textSecondary} />
+                </TouchableOpacity>
+                <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: '900' }}>
+                  Create new Vibe
+                </Text>
+                <TouchableOpacity onPress={handleCreatePost} disabled={creating}>
+                  <Text style={{ color: goldText, fontSize: 14, fontWeight: '900' }}>
+                    {creating ? 'Sharing...' : 'Share'}
+                  </Text>
                 </TouchableOpacity>
               </View>
 
-              <TouchableOpacity
-                onPress={pickMediaFromDevice}
-                style={[styles.pickBtn, { borderColor: colors.goldBorder, backgroundColor: isDark ? 'rgba(212,175,55,0.08)' : '#FDF8E7' }]}
-              >
-                <Icon name="image-outline" size={20} color={goldText} />
-                <Text style={{ color: goldText, fontWeight: '800', fontSize: 13 }}>
-                  Pick Photo from Device
-                </Text>
-              </TouchableOpacity>
+              <View style={styles.studioBody}>
+                {/* Left Pane: Media Dropzone / Live Preview */}
+                <View
+                  style={[
+                    styles.studioMediaPane,
+                    {
+                      backgroundColor: isDark ? '#0D0C11' : '#F6F3EA',
+                      borderRightColor: colors.glassBorder,
+                    },
+                  ]}
+                >
+                  {mediaUrl ? (
+                    <View style={{ width: '100%', height: '100%', position: 'relative' }}>
+                      {mediaType === 'video' && Platform.OS === 'web' ? (
+                        <video
+                          src={mediaUrl}
+                          controls
+                          muted
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        <Image
+                          source={{ uri: mediaUrl }}
+                          style={{ width: '100%', height: '100%' }}
+                          resizeMode="cover"
+                        />
+                      )}
+                      <TouchableOpacity
+                        onPress={() => setMediaUrl('')}
+                        style={styles.changeMediaPill}
+                      >
+                        <Icon name="refresh" size={14} color="#FFFFFF" />
+                        <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Change</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <View style={{ alignItems: 'center', padding: 28 }}>
+                      <View style={[styles.dropIconCircle, { borderColor: colors.goldBorder }]}>
+                        <Icon name="images-outline" size={34} color={goldText} />
+                      </View>
+                      <Text style={{ color: colors.textPrimary, fontSize: 17, fontWeight: '800', marginTop: 12 }}>
+                        Add a photo or video
+                      </Text>
+                      <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>
+                        Choose from your device or paste a direct link
+                      </Text>
+                      <TouchableOpacity
+                        onPress={pickMediaFromDevice}
+                        {...webClass('flayra-btn-hover')}
+                      >
+                        <LinearGradient colors={['#F5E298', '#D4AF37']} style={styles.selectDeviceBtn}>
+                          <Text style={{ color: '#09090B', fontWeight: '900', fontSize: 13 }}>
+                            Select From Device
+                          </Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
 
-              <TextInput
-                value={mediaUrl}
-                onChangeText={setMediaUrl}
-                placeholder="Or paste image / video URL..."
-                placeholderTextColor={colors.textMuted}
-                style={[styles.modalInput, { color: colors.textPrimary, borderColor: colors.glassBorder }]}
-              />
-
-              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-                {['image', 'video'].map((t) => (
-                  <TouchableOpacity
-                    key={t}
-                    onPress={() => setMediaType(t)}
-                    style={[
-                      styles.pill,
-                      {
-                        borderColor: mediaType === t ? COLORS.gold : colors.glassBorder,
-                        backgroundColor: mediaType === t ? 'rgba(212,175,55,0.18)' : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: mediaType === t ? goldText : colors.textSecondary, fontWeight: '700', fontSize: 12 }}>
-                      {t === 'image' ? 'Photo' : 'Video'}
+                {/* Right Pane: Caption, Emoji, Location, Visibility & Options */}
+                <ScrollView style={styles.studioMetaPane} showsVerticalScrollIndicator={false}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                    <View style={[styles.smallAvatar, { backgroundColor: COLORS.gold, alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 16 }]}>
+                      <Text style={{ color: '#09090B', fontWeight: '900', fontSize: 12 }}>
+                        {(user?.firstName?.charAt(0) || 'F').toUpperCase()}
+                      </Text>
+                    </View>
+                    <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 13, marginLeft: 10 }}>
+                      ✦ {String(user?.nickname || user?.firstName || 'student').replace(/^@+/, '').replace(/@+/g, '.')}
                     </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                  </View>
 
-              <TextInput
-                value={caption}
-                onChangeText={setCaption}
-                placeholder="Write a caption with #hashtags..."
-                placeholderTextColor={colors.textMuted}
-                multiline
-                style={[styles.modalInput, { height: 80, textAlignVertical: 'top', color: colors.textPrimary, borderColor: colors.glassBorder }]}
-              />
+                  <MentionInput
+                    value={caption}
+                    onChangeText={setCaption}
+                    placeholder="Add a caption, @mention friends, or add #hashtags..."
+                    placeholderTextColor={colors.textMuted}
+                    multiline
+                    maxLength={1000}
+                    style={[styles.studioCaption, { color: colors.textPrimary, borderColor: colors.glassBorder }]}
+                  />
 
-              <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>
-                WHO CAN SEE THIS POST?
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
-                {[
-                  { id: 'public', label: 'Public' },
-                  { id: 'followers', label: 'Followers & Friends' },
-                ].map((v) => (
-                  <TouchableOpacity
-                    key={v.id}
-                    onPress={() => setVisibility(v.id)}
-                    style={[
-                      styles.pill,
-                      {
-                        borderColor: visibility === v.id ? COLORS.gold : colors.glassBorder,
-                        backgroundColor: visibility === v.id ? 'rgba(212,175,55,0.18)' : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: visibility === v.id ? goldText : colors.textSecondary, fontWeight: '700', fontSize: 12 }}>
-                      {v.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, marginBottom: 12 }}>
+                    <TouchableOpacity
+                      onPress={() => setShowEmojiBar((s) => !s)}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                    >
+                      <Icon name="happy-outline" size={18} color={goldText} />
+                      <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '600' }}>Emoji</Text>
+                    </TouchableOpacity>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>{caption.length}/1000</Text>
+                  </View>
 
-              <TouchableOpacity onPress={handleCreatePost} disabled={creating}>
-                <LinearGradient colors={['#F5E298', '#D4AF37']} style={styles.submitBtn}>
-                  <Text style={{ color: '#09090B', fontWeight: '900', fontSize: 14 }}>
-                    {creating ? 'Publishing...' : 'Publish Post'}
+                  {showEmojiBar && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                      {QUICK_EMOJIS.map((em) => (
+                        <TouchableOpacity
+                          key={em}
+                          onPress={() => setCaption((c) => `${c}${em}`)}
+                          style={[styles.emojiBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F5F2E8' }]}
+                        >
+                          <Text style={{ fontSize: 17 }}>{em}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+
+                  <View style={[styles.metaRow, { borderTopColor: colors.glassBorder }]}>
+                    <Icon name="link-outline" size={16} color={colors.textMuted} />
+                    <TextInput
+                      value={mediaUrl}
+                      onChangeText={setMediaUrl}
+                      placeholder="Paste image / video URL..."
+                      placeholderTextColor={colors.textMuted}
+                      style={{ flex: 1, color: colors.textPrimary, fontSize: 13, marginLeft: 8 }}
+                    />
+                  </View>
+
+                  <View style={[styles.metaRow, { borderTopColor: colors.glassBorder }]}>
+                    <Icon name="location-outline" size={16} color={colors.textMuted} />
+                    <TextInput
+                      value={locationTag}
+                      onChangeText={setLocationTag}
+                      placeholder="Add location"
+                      placeholderTextColor={colors.textMuted}
+                      style={{ flex: 1, color: colors.textPrimary, fontSize: 13, marginLeft: 8 }}
+                    />
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 8, marginVertical: 10 }}>
+                    {['image', 'video'].map((t) => (
+                      <TouchableOpacity
+                        key={t}
+                        onPress={() => setMediaType(t)}
+                        style={[
+                          styles.pill,
+                          {
+                            borderColor: mediaType === t ? COLORS.gold : colors.glassBorder,
+                            backgroundColor: mediaType === t ? 'rgba(212,175,55,0.18)' : 'transparent',
+                          },
+                        ]}
+                      >
+                        <Text style={{ color: mediaType === t ? goldText : colors.textSecondary, fontWeight: '700', fontSize: 12 }}>
+                          {t === 'image' ? 'Photo' : 'Video'}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginBottom: 6 }}>
+                    WHO CAN SEE THIS?
                   </Text>
-                </LinearGradient>
-              </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                    {[
+                      { id: 'public', label: 'Public' },
+                      { id: 'followers', label: 'Followers & Friends' },
+                    ].map((v) => (
+                      <TouchableOpacity
+                        key={v.id}
+                        onPress={() => setVisibility(v.id)}
+                        style={[
+                          styles.pill,
+                          {
+                            borderColor: visibility === v.id ? COLORS.gold : colors.glassBorder,
+                            backgroundColor: visibility === v.id ? 'rgba(212,175,55,0.18)' : 'transparent',
+                          },
+                        ]}
+                      >
+                        <Text style={{ color: visibility === v.id ? goldText : colors.textSecondary, fontWeight: '700', fontSize: 11 }}>
+                          {v.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  <View style={[styles.toggleRow, { borderTopColor: colors.glassBorder }]}>
+                    <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '600', flex: 1 }}>
+                      Hide like counts
+                    </Text>
+                    <Switch value={hideLikes} onValueChange={setHideLikes} trackColor={{ false: '#52525B', true: COLORS.gold }} thumbColor="#FFF" />
+                  </View>
+
+                  <View style={[styles.toggleRow, { borderTopColor: colors.glassBorder }]}>
+                    <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '600', flex: 1 }}>
+                      Turn off commenting
+                    </Text>
+                    <Switch value={turnOffComments} onValueChange={setTurnOffComments} trackColor={{ false: '#52525B', true: COLORS.gold }} thumbColor="#FFF" />
+                  </View>
+                </ScrollView>
+              </View>
             </View>
           </View>
         </Modal>
@@ -611,6 +681,18 @@ const styles = StyleSheet.create({
   commentInput: { flex: 1, height: 40, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, fontSize: 13 },
   sendBtn: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  studioCard: { width: '100%', maxWidth: 820, borderRadius: 24, borderWidth: 1, overflow: 'hidden', maxHeight: '90%' },
+  studioTopBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  studioBody: { flexDirection: Platform.OS === 'web' ? 'row' : 'column', flexWrap: 'wrap', minHeight: Platform.OS === 'web' ? 430 : undefined },
+  studioMediaPane: { flex: 1.15, minWidth: 280, minHeight: 280, justifyContent: 'center', alignItems: 'center', borderRightWidth: Platform.OS === 'web' ? StyleSheet.hairlineWidth : 0 },
+  studioMetaPane: { flex: 1, minWidth: 280, padding: 16, maxHeight: 460 },
+  dropIconCircle: { width: 72, height: 72, borderRadius: 36, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  selectDeviceBtn: { paddingHorizontal: 20, paddingVertical: 11, borderRadius: 12 },
+  changeMediaPill: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.68)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  studioCaption: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 13, minHeight: 88, textAlignVertical: 'top' },
+  emojiBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 10 },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 10 },
   modalCard: { width: '100%', maxWidth: 460, borderRadius: 24, borderWidth: 1, padding: 20 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   pickBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 14, borderWidth: 1, marginBottom: 12 },

@@ -9,39 +9,39 @@ export default function FluidBackground({ children, variant = 'dark' }) {
 
   const darkGradients = {
     dark: {
-      layer1: ['#09090B', '#111115', '#09090B'],
-      layer2: ['#0D0D12', '#16141B', '#09090B'],
+      layer1: ['#0D0B14', '#161126', '#0D0B14'],
+      layer2: ['#110D1C', '#1D122E', '#0D0B14'],
     },
     flame: {
-      layer1: ['#09090B', '#1A0D12', '#09090B'],
-      layer2: ['#09090B', '#211018', '#0D0B0E'],
+      layer1: ['#0D0B14', '#1E0F24', '#0D0B14'],
+      layer2: ['#0D0B14', '#281228', '#120C1E'],
     },
     royal: {
-      layer1: ['#09090B', '#131114', '#09090B'],
-      layer2: ['#0B0A0E', '#181410', '#09090B'],
+      layer1: ['#0D0B14', '#171128', '#0D0B14'],
+      layer2: ['#110C1E', '#211330', '#0D0B14'],
     },
     royalGold: {
-      layer1: ['#09090B', '#17140D', '#09090B'],
-      layer2: ['#0C0B08', '#1D180E', '#09090B'],
+      layer1: ['#0D0B14', '#1C1330', '#0D0B14'],
+      layer2: ['#140E24', '#251436', '#0D0B14'],
     },
   };
 
   const lightGradients = {
     dark: {
-      layer1: ['#F7F6F2', '#EFECE3', '#F7F6F2'],
-      layer2: ['#FFFFFF', '#F3EFE4', '#F7F6F2'],
+      layer1: ['#FAF9FE', '#F1ECFC', '#FAF9FE'],
+      layer2: ['#FFFFFF', '#F7ECF5', '#FAF9FE'],
     },
     flame: {
-      layer1: ['#FAF6F4', '#F6EAE6', '#FAF7F2'],
-      layer2: ['#FFFFFF', '#F5E7E3', '#FAF6F4'],
+      layer1: ['#FAF9FE', '#FBEAF2', '#FAF9FE'],
+      layer2: ['#FFFFFF', '#F3ECFD', '#FAF9FE'],
     },
     royal: {
-      layer1: ['#F8F7F3', '#F1ECE0', '#F8F7F3'],
-      layer2: ['#FFFFFF', '#EFE9D9', '#F8F7F3'],
+      layer1: ['#FAF9FE', '#F2EDFD', '#FAF9FE'],
+      layer2: ['#FFFFFF', '#FAEBF3', '#FAF9FE'],
     },
     royalGold: {
-      layer1: ['#F8F6EE', '#EFE8D2', '#F8F6EE'],
-      layer2: ['#FFFFFF', '#F2EBD5', '#F8F6EE'],
+      layer1: ['#FAF9FE', '#EFE9FD', '#FAF9FE'],
+      layer2: ['#FFFFFF', '#F9EAF2', '#FAF9FE'],
     },
   };
 

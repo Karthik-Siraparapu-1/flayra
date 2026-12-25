@@ -124,7 +124,7 @@ export default function ChatListScreen({ navigation }) {
         >
           <View>
             <Text style={[styles.royalLabel, { color: isDark ? COLORS.gold : '#7A5C12' }]}>PRIVATE MESSAGES</Text>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Chats</Text>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Whispers</Text>
           </View>
           <RoyalBadge title="ENCRYPTED" icon="lock-closed" variant="gold" size="small" />
         </MotiView>
@@ -140,9 +140,9 @@ export default function ChatListScreen({ navigation }) {
               <View style={styles.emptyIconWrap}>
                 <Icon name="chatbubbles" size={40} color={isDark ? COLORS.gold : '#8C6A11'} />
               </View>
-              <Text style={[styles.emptyText, { color: colors.textPrimary }]}>No chats yet</Text>
+              <Text style={[styles.emptyText, { color: colors.textPrimary }]}>No Whispers yet</Text>
               <Text style={[styles.emptySubText, { color: colors.textSecondary }]}>
-                Connect with students on Discover to start a private encrypted chat.
+                Connect with students on Pulse to unlock private encrypted Whispers.
               </Text>
               <TouchableOpacity
                 activeOpacity={0.85}
@@ -151,7 +151,7 @@ export default function ChatListScreen({ navigation }) {
               >
                 <LinearGradient colors={['#F5E298', '#D4AF37']} style={styles.emptyCtaInner}>
                   <Icon name="flame" size={16} color="#09090B" />
-                  <Text style={styles.emptyCtaText}>Explore Discover</Text>
+                  <Text style={styles.emptyCtaText}>Explore Pulse</Text>
                 </LinearGradient>
               </TouchableOpacity>
             </AnimatedGlassCard>
@@ -172,7 +172,7 @@ export default function ChatListScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  innerWrap: { width: '100%', maxWidth: 680, alignSelf: 'center' },
+  innerWrap: { width: '100%', maxWidth: 680, marginLeft: 'auto', marginRight: 'auto' },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: SPACING.xl },
   header: { 
     paddingTop: 56, 

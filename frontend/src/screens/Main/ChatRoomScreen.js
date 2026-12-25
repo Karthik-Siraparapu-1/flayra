@@ -11,6 +11,7 @@ import { MotiView, AnimatePresence } from 'moti';
 import { COLORS, SHADOWS, TYPOGRAPHY, SPACING, ANIMATION } from '../../theme/designSystem';
 import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
 import ParticleBackground from '../../components/ui/ParticleBackground';
+import MentionInput from '../../components/ui/MentionInput';
 import HapticService from '../../services/HapticService';
 import SoundService from '../../services/SoundService';
 import { CHAT_SECRET_KEY } from '../../config/constants';
@@ -136,10 +137,12 @@ export default function ChatRoomScreen({ route, navigation }) {
     }
     
     if (socketRef.current) {
+      const mentionMatches = textToSend.match(/@[a-zA-Z0-9._](?:[a-zA-Z0-9._@]{0,28}[a-zA-Z0-9._])?/g) || [];
       socketRef.current.emit('send_message', {
         matchId,
         senderId: user._id || user.id,
-        text: encryptedText
+        text: encryptedText,
+        mentions: [...new Set(mentionMatches)],
       });
     }
   };
@@ -308,9 +311,11 @@ export default function ChatRoomScreen({ route, navigation }) {
               <TouchableOpacity style={styles.attachBtn} onPress={() => SoundService.playTap()}>
                 <Icon name="sparkles" size={20} color={COLORS.gold} />
               </TouchableOpacity>
-              <TextInput
+              <MentionInput
                 style={styles.input}
-                placeholder="Send a noble message..."
+                containerStyle={{ flex: 1 }}
+                dropdownPosition="above"
+                placeholder="Type a message or @mention someone..."
                 placeholderTextColor={COLORS.textMuted}
                 value={inputText}
                 onChangeText={handleInputChange}

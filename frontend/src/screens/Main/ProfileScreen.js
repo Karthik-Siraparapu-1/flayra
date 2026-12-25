@@ -12,6 +12,7 @@ import {
   Linking,
   TextInput,
   Platform,
+  Modal,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -67,6 +68,10 @@ export default function ProfileScreen({ navigation }) {
     postsVisibility: user?.privacySettings?.postsVisibility || 'public',
   });
   const [savingPrivacy, setSavingPrivacy] = useState(false);
+  const [connections, setConnections] = useState({ followers: [], following: [] });
+  const [connectionTab, setConnectionTab] = useState('followers'); // 'followers' | 'following'
+  const [myPosts, setMyPosts] = useState([]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [traits, setTraits] = useState({
     mood: user?.mood || '',
     style: Array.isArray(user?.style) ? user.style : [],
@@ -114,6 +119,42 @@ export default function ProfileScreen({ navigation }) {
       Alert.alert('Error', 'Could not save traits right now.');
     } finally {
       setSavingTraits(false);
+    }
+  };
+
+  useEffect(() => {
+    const loadProfileExtras = async () => {
+      try {
+        const [cRes, pRes] = await Promise.all([
+          api.get('/user/connections').catch(() => ({ data: { followers: [], following: [] } })),
+          api.get('/posts?scope=mine').catch(() => ({ data: [] })),
+        ]);
+        setConnections({
+          followers: Array.isArray(cRes.data?.followers) ? cRes.data.followers : [],
+          following: Array.isArray(cRes.data?.following) ? cRes.data.following : [],
+        });
+        setMyPosts(Array.isArray(pRes.data) ? pRes.data : []);
+      } catch {
+        // Ignore
+      }
+    };
+    loadProfileExtras();
+  }, []);
+
+  const handleToggleFollowInProfile = async (targetUserId) => {
+    try {
+      const res = await api.post(`/user/${targetUserId}/follow`);
+      setConnections((prev) => ({
+        followers: prev.followers.map((u) =>
+          u._id === targetUserId ? { ...u, isFollowing: res.data.isFollowing } : u
+        ),
+        following: res.data.isFollowing
+          ? prev.following
+          : prev.following.filter((u) => u._id !== targetUserId),
+      }));
+      if (updateUser) updateUser({ followingCount: res.data.myFollowingCount });
+    } catch {
+      // Ignore
     }
   };
 
@@ -216,7 +257,9 @@ export default function ProfileScreen({ navigation }) {
   };
 
   const userInitial = (user?.firstName || user?.nickname || 'F').charAt(0).toUpperCase();
-  const cleanHandle = String(user?.nickname || user?.username || 'not_set').replace(/^@+/, '');
+  const cleanHandle = String(user?.nickname || user?.username || 'not_set')
+    .replace(/^@+/, '')
+    .replace(/@+/g, '.');
 
   return (
     <View style={[styles.fullScreenWrap, { backgroundColor: colors.background }]}>
@@ -248,7 +291,21 @@ export default function ProfileScreen({ navigation }) {
             <Icon name="chevron-back" size={20} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={[styles.topBarTitle, { color: colors.textPrimary }]}>My Profile</Text>
-          <ThemeToggle compact />
+          <TouchableOpacity
+            onPress={() => {
+              SoundService.playTap();
+              setSettingsOpen(true);
+            }}
+            style={[
+              styles.closeBtn,
+              {
+                backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF',
+                borderColor: borderSubtle,
+              },
+            ]}
+          >
+            <Icon name="settings-outline" size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -280,7 +337,7 @@ export default function ProfileScreen({ navigation }) {
             <Text style={[styles.name, { color: colors.textPrimary }]}>
               {user?.firstName} {user?.lastName}
             </Text>
-            <Text style={[styles.handle, { color: goldText }]}>@{cleanHandle}</Text>
+            <Text style={[styles.handle, { color: goldText }]}>✦ {cleanHandle}</Text>
             {user?.university ? (
               <RoyalBadge
                 title={formatUniversity(user.university)}
@@ -562,287 +619,436 @@ export default function ProfileScreen({ navigation }) {
             )}
           </AnimatePresence>
 
-          {/* Rich Express Yourself Section */}
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 10 }]}>
-            Express Yourself
-          </Text>
-          <AnimatedGlassCard variant="royal" style={styles.vibeCard}>
-            <SelectDropdown
-              label="Current Mood"
-              icon="happy-outline"
-              placeholder="How are you feeling today?"
-              options={MOOD_OPTIONS}
-              value={traits.mood}
-              searchable={false}
-              onSelect={(v) => setTraits((prev) => ({ ...prev, mood: v }))}
-            />
-            <SelectDropdown
-              label="Your Style"
-              icon="shirt-outline"
-              placeholder="Pick your personal styles"
-              options={STYLE_OPTIONS}
-              value={traits.style}
-              multiple
-              maxSelect={4}
-              allowCustom
-              onSelect={(v) => setTraits((prev) => ({ ...prev, style: v }))}
-            />
-            <SelectDropdown
-              label="Way of Thinking"
-              icon="bulb-outline"
-              placeholder="How do you think?"
-              options={THINKING_OPTIONS}
-              value={traits.thinkingWay}
-              multiple
-              maxSelect={4}
-              onSelect={(v) => setTraits((prev) => ({ ...prev, thinkingWay: v }))}
-            />
-            <SelectDropdown
-              label="Personality & Actions"
-              icon="people-outline"
-              placeholder="How do friends describe you?"
-              options={PERSONALITY_OPTIONS}
-              value={traits.personality}
-              multiple
-              maxSelect={5}
-              onSelect={(v) => setTraits((prev) => ({ ...prev, personality: v }))}
-            />
-            <SelectDropdown
-              label="Things You Like"
-              icon="heart-outline"
-              placeholder="Pick what makes you smile"
-              options={LIKES_OPTIONS}
-              value={traits.likes}
-              multiple
-              maxSelect={6}
-              allowCustom
-              onSelect={(v) => setTraits((prev) => ({ ...prev, likes: v }))}
-            />
-            <SelectDropdown
-              label="Dislikes / Pet Peeves"
-              icon="close-circle-outline"
-              placeholder="What turns you off?"
-              options={DISLIKES_OPTIONS}
-              value={traits.dislikes}
-              multiple
-              maxSelect={5}
-              allowCustom
-              onSelect={(v) => setTraits((prev) => ({ ...prev, dislikes: v }))}
-            />
-            <SelectDropdown
-              label="Favourite Places"
-              icon="location-outline"
-              placeholder="Where do you love hanging out?"
-              options={PLACE_OPTIONS}
-              value={traits.favPlaces}
-              multiple
-              maxSelect={5}
-              allowCustom
-              onSelect={(v) => setTraits((prev) => ({ ...prev, favPlaces: v }))}
-            />
-            <SelectDropdown
-              label="Favourite Food"
-              icon="restaurant-outline"
-              placeholder="Pick your go-to cravings"
-              options={FOOD_OPTIONS}
-              value={traits.favFood}
-              multiple
-              maxSelect={5}
-              allowCustom
-              onSelect={(v) => setTraits((prev) => ({ ...prev, favFood: v }))}
-            />
-            <TouchableOpacity disabled={savingTraits} style={styles.saveVibeBtn} onPress={handleSaveTraits}>
-              <LinearGradient
-                colors={['#F5E298', '#D4AF37']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <Text style={styles.saveVibeText}>
-                {savingTraits ? 'Saving...' : 'Save Expression Profile'}
-              </Text>
-            </TouchableOpacity>
-          </AnimatedGlassCard>
-
-          {/* Account Info */}
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 10 }]}>
-            Account Details
-          </Text>
-          <View style={[styles.infoCard, { backgroundColor: surfaceCardBg, borderColor: borderSubtle }]}>
-            <View style={styles.infoRow}>
-              <Icon name="at-circle-outline" size={20} color={goldText} style={{ marginRight: 12 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>USERNAME</Text>
-                <Text style={[styles.infoValue, { color: colors.textPrimary }]}>@{cleanHandle}</Text>
-              </View>
-            </View>
-            <View style={[styles.divider, { backgroundColor: borderSubtle, marginVertical: 12 }]} />
-            <View style={styles.infoRow}>
-              <Icon name="mail-outline" size={20} color={goldText} style={{ marginRight: 12 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.infoLabel, { color: colors.textMuted }]}>EMAIL ADDRESS</Text>
-                <Text style={[styles.infoValue, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {user?.email}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Password Setup Card */}
-          <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder }]}>
+          {/* Connections (Followers / Following) — placed right above Vibes */}
+          <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder, marginBottom: 16 }]}>
             <Text style={[styles.passwordTitle, { color: colors.textPrimary }]}>
-              {user?.hasPassword ? 'Update Login Password' : 'Create Login Password'}
-            </Text>
-            <Text style={[styles.passwordSub, { color: colors.textSecondary }]}>
-              Sign in instantly next time without waiting for an email OTP.
-            </Text>
-            <View style={styles.passwordRow}>
-              <TextInput
-                placeholder="Min 6 characters"
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry
-                value={newPassword}
-                onChangeText={setNewPassword}
-                style={[
-                  styles.passwordInput,
-                  {
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F5F4F0',
-                    borderColor: borderSubtle,
-                    color: colors.textPrimary,
-                  },
-                ]}
-              />
-              <TouchableOpacity
-                activeOpacity={0.85}
-                disabled={savingPassword}
-                style={[styles.passwordSaveBtn, { backgroundColor: colors.gold }]}
-                onPress={handleSavePassword}
-              >
-                <Text style={styles.passwordSaveText}>{savingPassword ? '...' : 'Save'}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Posts & Followers Quick Row */}
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => navigation.navigate('PostsFeed')}
-            style={[styles.infoCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder, flexDirection: 'row', alignItems: 'center', marginBottom: 14 }]}
-          >
-            <Icon name="images-outline" size={22} color={goldText} style={{ marginRight: 12 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.passwordTitle, { color: colors.textPrimary, marginBottom: 2 }]}>
-                Posts & Followers
-              </Text>
-              <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
-                {user?.followersCount || 0} Followers • {user?.followingCount || 0} Following — Open Feed
-              </Text>
-            </View>
-            <Icon name="chevron-forward" size={18} color={goldText} />
-          </TouchableOpacity>
-
-          {/* Privacy Settings Card */}
-          <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder }]}>
-            <Text style={[styles.passwordTitle, { color: colors.textPrimary }]}>Privacy Settings</Text>
-            <Text style={[styles.passwordSub, { color: colors.textSecondary }]}>
-              Choose who can see your profile and posts ({savingPrivacy ? 'saving...' : 'auto-saved'}).
-            </Text>
-            <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>
-              PROFILE VISIBILITY
+              Connections
             </Text>
             <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
               {[
-                { id: 'public', label: 'Public' },
-                { id: 'followers', label: 'Followers & Friends' },
-              ].map((opt) => (
-                <TouchableOpacity
-                  key={opt.id}
-                  onPress={() => handleUpdatePrivacy('profileVisibility', opt.id)}
-                  style={{
-                    flex: 1,
-                    paddingVertical: 9,
-                    borderRadius: 12,
-                    borderWidth: 1,
-                    alignItems: 'center',
-                    borderColor: privacy.profileVisibility === opt.id ? COLORS.gold : borderSubtle,
-                    backgroundColor: privacy.profileVisibility === opt.id ? 'rgba(212,175,55,0.18)' : 'transparent',
-                  }}
-                >
-                  <Text style={{ color: privacy.profileVisibility === opt.id ? goldText : colors.textSecondary, fontWeight: '700', fontSize: 12 }}>
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                { id: 'followers', label: `Followers (${connections.followers.length})` },
+                { id: 'following', label: `Following (${connections.following.length})` },
+              ].map((tab) => {
+                const active = connectionTab === tab.id;
+                return (
+                  <TouchableOpacity
+                    key={tab.id}
+                    onPress={() => setConnectionTab(tab.id)}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 9,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      alignItems: 'center',
+                      borderColor: active ? COLORS.gold : borderSubtle,
+                      backgroundColor: active ? 'rgba(212,175,55,0.18)' : 'transparent',
+                    }}
+                  >
+                    <Text style={{ color: active ? goldText : colors.textSecondary, fontWeight: '800', fontSize: 12 }}>
+                      {tab.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
-            <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>
-              DEFAULT POSTS VISIBILITY
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[
-                { id: 'public', label: 'Public' },
-                { id: 'followers', label: 'Followers & Friends' },
-              ].map((opt) => (
-                <TouchableOpacity
-                  key={opt.id}
-                  onPress={() => handleUpdatePrivacy('postsVisibility', opt.id)}
-                  style={{
-                    flex: 1,
-                    paddingVertical: 9,
-                    borderRadius: 12,
-                    borderWidth: 1,
-                    alignItems: 'center',
-                    borderColor: privacy.postsVisibility === opt.id ? COLORS.gold : borderSubtle,
-                    backgroundColor: privacy.postsVisibility === opt.id ? 'rgba(212,175,55,0.18)' : 'transparent',
-                  }}
-                >
-                  <Text style={{ color: privacy.postsVisibility === opt.id ? goldText : colors.textSecondary, fontWeight: '700', fontSize: 12 }}>
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            {(connectionTab === 'followers' ? connections.followers : connections.following).length === 0 ? (
+              <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', paddingVertical: 10 }}>
+                {connectionTab === 'followers'
+                  ? 'No followers yet — search & connect with students on Pulse!'
+                  : 'You are not following anyone yet — find friends on Pulse!'}
+              </Text>
+            ) : (
+              (connectionTab === 'followers' ? connections.followers : connections.following).map((u) => {
+                const pic = getSafePhotoUri(u.profilePhotos);
+                const h = String(u.nickname || '').replace(/^@+/, '').replace(/@+/g, '.');
+                return (
+                  <View key={u._id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: borderSubtle }}>
+                    {pic ? (
+                      <Image source={{ uri: pic }} style={{ width: 34, height: 34, borderRadius: 17 }} />
+                    ) : (
+                      <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.gold, alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ color: '#09090B', fontWeight: '900' }}>{(u.firstName?.charAt(0) || 'S').toUpperCase()}</Text>
+                      </View>
+                    )}
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 13 }}>
+                        {u.firstName} {u.lastName}
+                      </Text>
+                      <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+                        ✦ {h} • {u.university}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => handleToggleFollowInProfile(u._id)}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 5,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: COLORS.gold,
+                        backgroundColor: u.isFollowing ? 'transparent' : COLORS.gold,
+                      }}
+                    >
+                      <Text style={{ color: u.isFollowing ? goldText : '#09090B', fontSize: 11, fontWeight: '800' }}>
+                        {u.isFollowing ? 'Following' : 'Follow'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })
+            )}
+          </View>
+
+          {/* Instagram-style Vibes Grid directly on Profile */}
+          <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder, marginBottom: 18 }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icon name="grid-outline" size={16} color={goldText} />
+                <Text style={[styles.passwordTitle, { color: colors.textPrimary, marginBottom: 0 }]}>
+                  Vibes ({myPosts.length})
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('PostsFeed')}
+                style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: COLORS.gold, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+              >
+                <Icon name="add" size={14} color="#09090B" />
+                <Text style={{ color: '#09090B', fontSize: 12, fontWeight: '900' }}>New Vibe</Text>
+              </TouchableOpacity>
             </View>
+            {myPosts.length === 0 ? (
+              <TouchableOpacity
+                onPress={() => navigation.navigate('PostsFeed')}
+                style={{ alignItems: 'center', paddingVertical: 28, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.goldBorder }}
+              >
+                <Icon name="camera-outline" size={32} color={goldText} />
+                <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '800', marginTop: 8 }}>
+                  Share Your First Vibe
+                </Text>
+                <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
+                  Your photos and videos appear here in a clean gallery grid.
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {myPosts.map((p) => (
+                  <TouchableOpacity
+                    key={p._id}
+                    activeOpacity={0.85}
+                    onPress={() => navigation.navigate('PostsFeed')}
+                    {...(Platform.OS === 'web' ? { className: 'flayra-card-hover' } : {})}
+                    style={{ width: '32%', aspectRatio: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: '#18181B', borderWidth: 1, borderColor: borderSubtle }}
+                  >
+                    <Image source={{ uri: p.mediaUrl }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
           </View>
 
-          {/* Theme */}
-          <View style={{ marginBottom: 16 }}>
-            <ThemeToggle />
-          </View>
-
-          {/* Logout */}
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={[
-              styles.logoutButton,
-              {
-                backgroundColor: isDark ? 'rgba(244,63,94,0.12)' : 'rgba(225,29,72,0.08)',
-                borderColor: isDark ? 'rgba(244,63,94,0.3)' : 'rgba(225,29,72,0.25)',
-              },
-            ]}
-            onPress={() => {
-              SoundService.playTap();
-              logout();
-            }}
-          >
-            <Icon name="log-out-outline" size={20} color={isDark ? '#FDA4AF' : '#BE123C'} style={{ marginRight: 8 }} />
-            <Text style={[styles.logoutText, { color: isDark ? '#FDA4AF' : '#BE123C' }]}>Logout</Text>
-          </TouchableOpacity>
-
-          <View style={styles.legalRow}>
-            <TouchableOpacity onPress={() => Linking.openURL('https://karthik-siraparapu-1.github.io/flayra/privacy.html')}>
-              <Text style={[styles.legalLink, { color: goldText }]}>Privacy Policy</Text>
-            </TouchableOpacity>
-            <Text style={{ color: colors.textMuted }}>•</Text>
-            <TouchableOpacity onPress={() => Linking.openURL('https://karthik-siraparapu-1.github.io/flayra/terms.html')}>
-              <Text style={[styles.legalLink, { color: goldText }]}>Terms of Service</Text>
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity activeOpacity={0.7} style={styles.deleteAccountBtn} onPress={handleDeleteAccount}>
-            <Icon name="trash-outline" size={15} color={colors.textMuted} style={{ marginRight: 6 }} />
-            <Text style={[styles.deleteAccountText, { color: colors.textMuted }]}>Delete Account</Text>
-          </TouchableOpacity>
         </ScrollView>
       </View>
+
+      {/* Dedicated Settings Sidebar Drawer (Privacy + Password + Appearance + Account) */}
+      <Modal
+        visible={settingsOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSettingsOpen(false)}
+      >
+        <View style={{ flex: 1, flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.58)' }}>
+          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setSettingsOpen(false)} />
+          <MotiView
+            from={{ translateX: 360 }}
+            animate={{ translateX: 0 }}
+            transition={{ type: 'timing', duration: 220 }}
+            style={{
+              width: Platform.OS === 'web' ? 380 : '86%',
+              maxWidth: 400,
+              height: '100%',
+              backgroundColor: colors.background,
+              borderLeftWidth: 1,
+              borderLeftColor: colors.goldBorder,
+              padding: 20,
+              paddingTop: Platform.OS === 'ios' ? 54 : 24,
+            }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+              <Text style={{ color: colors.textPrimary, fontSize: 20, fontWeight: '900' }}>Settings</Text>
+              <TouchableOpacity onPress={() => setSettingsOpen(false)} style={{ padding: 6 }}>
+                <Icon name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8 }}>
+                ACCOUNT DETAILS
+              </Text>
+              <View style={[styles.infoCard, { backgroundColor: surfaceCardBg, borderColor: borderSubtle, marginBottom: 16 }]}>
+                <View style={styles.infoRow}>
+                  <Icon name="sparkles-outline" size={18} color={goldText} style={{ marginRight: 10 }} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.infoLabel, { color: colors.textMuted }]}>HANDLE</Text>
+                    <Text style={[styles.infoValue, { color: colors.textPrimary }]}>✦ {cleanHandle}</Text>
+                  </View>
+                </View>
+                <View style={[styles.divider, { backgroundColor: borderSubtle, marginVertical: 10 }]} />
+                <View style={styles.infoRow}>
+                  <Icon name="mail-outline" size={18} color={goldText} style={{ marginRight: 10 }} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.infoLabel, { color: colors.textMuted }]}>EMAIL ADDRESS</Text>
+                    <Text style={[styles.infoValue, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {user?.email}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8 }}>
+                EXPRESS YOURSELF
+              </Text>
+              <AnimatedGlassCard variant="royal" style={[styles.vibeCard, { marginBottom: 16 }]}>
+                <SelectDropdown
+                  label="Current Mood"
+                  icon="happy-outline"
+                  placeholder="How are you feeling today?"
+                  options={MOOD_OPTIONS}
+                  value={traits.mood}
+                  searchable={false}
+                  onSelect={(v) => setTraits((prev) => ({ ...prev, mood: v }))}
+                />
+                <SelectDropdown
+                  label="Your Style"
+                  icon="shirt-outline"
+                  placeholder="Pick your personal styles"
+                  options={STYLE_OPTIONS}
+                  value={traits.style}
+                  multiple
+                  maxSelect={4}
+                  allowCustom
+                  onSelect={(v) => setTraits((prev) => ({ ...prev, style: v }))}
+                />
+                <SelectDropdown
+                  label="Way of Thinking"
+                  icon="bulb-outline"
+                  placeholder="How do you think?"
+                  options={THINKING_OPTIONS}
+                  value={traits.thinkingWay}
+                  multiple
+                  maxSelect={4}
+                  onSelect={(v) => setTraits((prev) => ({ ...prev, thinkingWay: v }))}
+                />
+                <SelectDropdown
+                  label="Personality & Actions"
+                  icon="people-outline"
+                  placeholder="How do friends describe you?"
+                  options={PERSONALITY_OPTIONS}
+                  value={traits.personality}
+                  multiple
+                  maxSelect={5}
+                  onSelect={(v) => setTraits((prev) => ({ ...prev, personality: v }))}
+                />
+                <SelectDropdown
+                  label="Things You Like"
+                  icon="heart-outline"
+                  placeholder="Pick what makes you smile"
+                  options={LIKES_OPTIONS}
+                  value={traits.likes}
+                  multiple
+                  maxSelect={6}
+                  allowCustom
+                  onSelect={(v) => setTraits((prev) => ({ ...prev, likes: v }))}
+                />
+                <SelectDropdown
+                  label="Dislikes / Pet Peeves"
+                  icon="close-circle-outline"
+                  placeholder="What turns you off?"
+                  options={DISLIKES_OPTIONS}
+                  value={traits.dislikes}
+                  multiple
+                  maxSelect={5}
+                  allowCustom
+                  onSelect={(v) => setTraits((prev) => ({ ...prev, dislikes: v }))}
+                />
+                <SelectDropdown
+                  label="Favourite Places"
+                  icon="location-outline"
+                  placeholder="Where do you love hanging out?"
+                  options={PLACE_OPTIONS}
+                  value={traits.favPlaces}
+                  multiple
+                  maxSelect={5}
+                  allowCustom
+                  onSelect={(v) => setTraits((prev) => ({ ...prev, favPlaces: v }))}
+                />
+                <SelectDropdown
+                  label="Favourite Food"
+                  icon="restaurant-outline"
+                  placeholder="Pick your go-to cravings"
+                  options={FOOD_OPTIONS}
+                  value={traits.favFood}
+                  multiple
+                  maxSelect={5}
+                  allowCustom
+                  onSelect={(v) => setTraits((prev) => ({ ...prev, favFood: v }))}
+                />
+                <TouchableOpacity disabled={savingTraits} style={styles.saveVibeBtn} onPress={handleSaveTraits}>
+                  <LinearGradient
+                    colors={['#F5E298', '#D4AF37']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={StyleSheet.absoluteFill}
+                  />
+                  <Text style={styles.saveVibeText}>
+                    {savingTraits ? 'Saving...' : 'Save Expression Profile'}
+                  </Text>
+                </TouchableOpacity>
+              </AnimatedGlassCard>
+
+              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8 }}>
+                PRIVACY SETTINGS
+              </Text>
+              <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder }]}>
+                <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 10 }}>
+                  Choose who can view your profile & posts ({savingPrivacy ? 'saving...' : 'auto-saved'}).
+                </Text>
+                <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>
+                  PROFILE VISIBILITY
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                  {[
+                    { id: 'public', label: 'Public' },
+                    { id: 'followers', label: 'Followers & Friends' },
+                  ].map((opt) => (
+                    <TouchableOpacity
+                      key={opt.id}
+                      onPress={() => handleUpdatePrivacy('profileVisibility', opt.id)}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 9,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        alignItems: 'center',
+                        borderColor: privacy.profileVisibility === opt.id ? COLORS.gold : borderSubtle,
+                        backgroundColor: privacy.profileVisibility === opt.id ? 'rgba(212,175,55,0.18)' : 'transparent',
+                      }}
+                    >
+                      <Text style={{ color: privacy.profileVisibility === opt.id ? goldText : colors.textSecondary, fontWeight: '700', fontSize: 11 }}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+                <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>
+                  DEFAULT POSTS VISIBILITY
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {[
+                    { id: 'public', label: 'Public' },
+                    { id: 'followers', label: 'Followers & Friends' },
+                  ].map((opt) => (
+                    <TouchableOpacity
+                      key={opt.id}
+                      onPress={() => handleUpdatePrivacy('postsVisibility', opt.id)}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 9,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        alignItems: 'center',
+                        borderColor: privacy.postsVisibility === opt.id ? COLORS.gold : borderSubtle,
+                        backgroundColor: privacy.postsVisibility === opt.id ? 'rgba(212,175,55,0.18)' : 'transparent',
+                      }}
+                    >
+                      <Text style={{ color: privacy.postsVisibility === opt.id ? goldText : colors.textSecondary, fontWeight: '700', fontSize: 11 }}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8, marginTop: 6 }}>
+                SECURITY & PASSWORD
+              </Text>
+              <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder }]}>
+                <Text style={[styles.passwordTitle, { color: colors.textPrimary }]}>
+                  {user?.hasPassword ? 'Update Login Password' : 'Create Login Password'}
+                </Text>
+                <Text style={[styles.passwordSub, { color: colors.textSecondary }]}>
+                  Sign in instantly without waiting for an email OTP.
+                </Text>
+                <View style={styles.passwordRow}>
+                  <TextInput
+                    placeholder="Min 6 characters"
+                    placeholderTextColor={colors.textMuted}
+                    secureTextEntry
+                    value={newPassword}
+                    onChangeText={setNewPassword}
+                    style={[
+                      styles.passwordInput,
+                      {
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F5F4F0',
+                        borderColor: borderSubtle,
+                        color: colors.textPrimary,
+                      },
+                    ]}
+                  />
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    disabled={savingPassword}
+                    style={[styles.passwordSaveBtn, { backgroundColor: colors.gold }]}
+                    onPress={handleSavePassword}
+                  >
+                    <Text style={styles.passwordSaveText}>{savingPassword ? '...' : 'Save'}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8, marginTop: 6 }}>
+                APPEARANCE
+              </Text>
+              <View style={{ marginBottom: 18 }}>
+                <ThemeToggle />
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={[
+                  styles.logoutButton,
+                  {
+                    backgroundColor: isDark ? 'rgba(244,63,94,0.12)' : 'rgba(225,29,72,0.08)',
+                    borderColor: isDark ? 'rgba(244,63,94,0.3)' : 'rgba(225,29,72,0.25)',
+                  },
+                ]}
+                onPress={() => {
+                  SoundService.playTap();
+                  setSettingsOpen(false);
+                  logout();
+                }}
+              >
+                <Icon name="log-out-outline" size={20} color={isDark ? '#FDA4AF' : '#BE123C'} style={{ marginRight: 8 }} />
+                <Text style={[styles.logoutText, { color: isDark ? '#FDA4AF' : '#BE123C' }]}>Logout</Text>
+              </TouchableOpacity>
+
+              <View style={styles.legalRow}>
+                <TouchableOpacity onPress={() => Linking.openURL('https://karthik-siraparapu-1.github.io/flayra/privacy.html')}>
+                  <Text style={[styles.legalLink, { color: goldText }]}>Privacy Policy</Text>
+                </TouchableOpacity>
+                <Text style={{ color: colors.textMuted }}>•</Text>
+                <TouchableOpacity onPress={() => Linking.openURL('https://karthik-siraparapu-1.github.io/flayra/terms.html')}>
+                  <Text style={[styles.legalLink, { color: goldText }]}>Terms of Service</Text>
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity activeOpacity={0.7} style={styles.deleteAccountBtn} onPress={handleDeleteAccount}>
+                <Icon name="trash-outline" size={15} color={colors.textMuted} style={{ marginRight: 6 }} />
+                <Text style={[styles.deleteAccountText, { color: colors.textMuted }]}>Delete Account</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </MotiView>
+        </View>
+      </Modal>
 
       <PhotoEditorModal
         visible={editorOpen}

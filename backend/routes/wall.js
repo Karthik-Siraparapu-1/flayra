@@ -16,5 +16,6 @@ router.post('/:id/react', limitDefault, wallController.toggleReaction);
 router.post('/:id/comment', limitStrict, wallController.addComment);
 router.post('/:id/comments/:commentId/hype', limitDefault, wallController.toggleCommentHype);
 router.post('/:id/report', limitStrict, wallController.reportWallPost);
+router.delete('/:id', limitStrict, wallController.deleteWallPost);
 
 module.exports = router;

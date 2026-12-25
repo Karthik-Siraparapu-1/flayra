@@ -1,6 +1,7 @@
 const Post = require('../models/Post');
 const User = require('../models/User');
 const SecurityService = require('../services/SecurityService');
+const { dispatchMentionNotifications } = require('../utils/mentions');
 
 const extractHashtags = (text = '') => {
   const matches = String(text).match(/#[a-zA-Z0-9_]{2,32}/g) || [];
@@ -137,6 +138,17 @@ exports.createPost = async (req, res) => {
     });
 
     await post.populate('authorId', 'firstName lastName nickname university profilePhotos');
+    if (cleanCaption) {
+      const io = req.app?.get ? req.app.get('io') : null;
+      dispatchMentionNotifications({
+        text: cleanCaption,
+        sender: req.user,
+        type: 'post_mention',
+        sourceId: post._id,
+        isAnonymous: false,
+        io,
+      });
+    }
     res.status(201).json(serializePost(post, req.user._id, new Set()));
   } catch (err) {
     console.error('Error creating post:', err);
@@ -181,6 +193,15 @@ exports.addComment = async (req, res) => {
     await post.populate('comments.authorId', 'firstName lastName nickname');
 
     const latest = post.comments[post.comments.length - 1];
+    const io = req.app?.get ? req.app.get('io') : null;
+    dispatchMentionNotifications({
+      text: trimmed,
+      sender: req.user,
+      type: 'post_mention',
+      sourceId: post._id,
+      isAnonymous: false,
+      io,
+    });
     res.status(201).json({
       _id: latest._id,
       text: latest.text,

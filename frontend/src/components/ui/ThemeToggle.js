@@ -41,13 +41,13 @@ export default function ThemeToggle({ compact = false, style }) {
             <Icon
               name={opt.icon}
               size={compact ? 14 : 15}
-              color={active ? '#09090B' : colors.textSecondary}
+              color={active ? '#FFFFFF' : colors.textSecondary}
             />
             {!compact && (
               <Text
                 style={[
                   styles.label,
-                  { color: active ? '#09090B' : colors.textSecondary },
+                  { color: active ? '#FFFFFF' : colors.textSecondary },
                 ]}
               >
                 {opt.label}

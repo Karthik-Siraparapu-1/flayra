@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import React, { useEffect, useState } from 'react';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator, StyleSheet, Platform, Text, ImageBackground } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -58,17 +58,152 @@ async function registerForPushNotificationsAsync() {
 
 import HangoutRadar from './src/components/HangoutRadar';
 
+export const navigationRef = createNavigationContainerRef();
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'Unexpected rendering error' };
+  }
+  componentDidCatch(error) {
+    console.error('Flayra ErrorBoundary caught:', error);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <View style={{ flex: 1, backgroundColor: '#09090B', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <Text style={{ color: '#F5E298', fontSize: 22, fontWeight: '900', marginBottom: 8 }}>Flayra</Text>
+          <Text style={{ color: '#E4E4E7', fontSize: 14, textAlign: 'center', marginBottom: 16 }}>
+            {this.state.message}
+          </Text>
+          <Text
+            onPress={() => this.setState({ hasError: false, message: '' })}
+            style={{ color: '#09090B', backgroundColor: '#D4AF37', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 999, fontWeight: '800' }}
+          >
+            Reload View
+          </Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const getActiveRouteName = (state) => {
+  if (!state || !state.routes || !state.routes.length) return 'Discover';
+  const route = state.routes[state.index];
+  if (route?.state) return getActiveRouteName(route.state);
+  return route?.name || 'Discover';
+};
+
+const linking = {
+  prefixes: ['http://localhost:8081', 'flayra://'],
+  config: {
+    screens: {
+      BottomTabs: {
+        path: '',
+        screens: {
+          Discover: 'pulse',
+          Community: 'circles',
+          Reels: 'flicks',
+          Chats: 'whispers',
+          Rankings: 'rankings',
+        },
+      },
+      Profile: 'profile',
+      Map: 'orbit',
+      CampusWall: 'echo-wall',
+      PostsFeed: 'vibes',
+      CampusCatalog: 'catalog',
+      CrushhLeaderboard: 'crownboard',
+      MyCrushhList: 'my-crushh',
+      BlindDateOnboarding: 'veil-date/setup',
+      BlindDateMatch: 'veil-date',
+      RandomCall: 'spark-live',
+      ReelsUpload: 'flicks/upload',
+      CreateHangout: 'orbit/new-ping',
+      HangoutPings: 'orbit/pings',
+      Login: 'login',
+      ProfileSetup: 'setup',
+    },
+  },
+};
+
 export default function App() {
   const { isAuthenticated, user, initAuthListener, isInitializing, updateUser } = useAuthStore();
   const initTheme = useThemeStore((s) => s.initTheme);
   const { isDark } = useAppTheme();
+  const [activeRouteName, setActiveRouteName] = useState('Discover');
 
   useEffect(() => {
     initTheme();
     initAuthListener();
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const styleId = 'flayra-clean-focus';
+      if (!document.getElementById(styleId)) {
+        const s = document.createElement('style');
+        s.id = styleId;
+        s.textContent = `
+          input:focus, textarea:focus, select:focus {
+            outline: none !important;
+            box-shadow: none !important;
+          }
+          * { -webkit-tap-highlight-color: transparent; }
+          .flayra-nav-item {
+            transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                        color 180ms ease;
+          }
+          .flayra-nav-item:hover {
+            background-color: rgba(212, 175, 55, 0.12) !important;
+            transform: translateX(3px);
+          }
+          .flayra-ring-item {
+            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .flayra-ring-item:hover {
+            transform: translateY(-4px) scale(1.06);
+          }
+          .flayra-card-hover {
+            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 220ms ease,
+                        box-shadow 220ms ease;
+          }
+          .flayra-card-hover:hover {
+            transform: translateY(-3px);
+            border-color: rgba(212, 175, 55, 0.45) !important;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18) !important;
+          }
+          .flayra-btn-hover {
+            transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 180ms ease,
+                        box-shadow 180ms ease;
+          }
+          .flayra-btn-hover:hover {
+            transform: scale(1.03);
+            filter: brightness(1.06);
+          }
+          .flayra-rail-transition {
+            transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 240ms ease;
+          }
+          .flayra-fade-in {
+            animation: flayraFadeSlide 220ms cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          @keyframes flayraFadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+        `;
+        document.head.appendChild(s);
+      }
+    }
     setTimeout(async () => {
       await SplashScreen.hideAsync().catch(console.warn);
-    }, 1500);
+    }, 400);
   }, []);
 
   useEffect(() => {
@@ -132,19 +267,24 @@ export default function App() {
   const isSetupRequired = isAuthenticated && user && !user.profileCompleted;
 
   return (
-    <>
-      <NavigationContainer>
+    <AppErrorBoundary>
+      <NavigationContainer
+        ref={navigationRef}
+        linking={linking}
+        onReady={() => setActiveRouteName(getActiveRouteName(navigationRef.getRootState()))}
+        onStateChange={(state) => setActiveRouteName(getActiveRouteName(state))}
+      >
         {!isAuthenticated || isSetupRequired ? (
           <AuthNavigator />
         ) : (
           <>
-            <MainTabNavigator />
+            <MainTabNavigator activeRouteName={activeRouteName} navigationRef={navigationRef} />
             <HangoutRadar />
           </>
         )}
       </NavigationContainer>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-    </>
+    </AppErrorBoundary>
   );
 }
 

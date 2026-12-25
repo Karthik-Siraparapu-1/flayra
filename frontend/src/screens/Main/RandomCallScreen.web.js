@@ -129,7 +129,7 @@ export default function RandomCallScreen({ navigation }) {
 
             <Text style={[styles.stageTitle, { color: colors.textPrimary }]}>
               {callStatus === 'Searching'
-                ? 'Finding a verified student...'
+                ? 'Finding someone live...'
                 : callStatus === 'Connected'
                   ? 'Connected!'
                   : callStatus === 'Left'
@@ -137,9 +137,7 @@ export default function RandomCallScreen({ navigation }) {
                     : 'Meet someone spontaneous'}
             </Text>
             <Text style={[styles.stageSub, { color: colors.textSecondary }]}>
-              {Platform.OS === 'web'
-                ? 'Full peer-to-peer WebRTC camera calling runs natively on the iOS & Android app. You can still join the matchmaking queue here.'
-                : 'Tap below to match with a random verified student online right now.'}
+              Tap Start Matching to connect live 1-on-1 with someone on campus.
             </Text>
           </View>
         </AnimatedGlassCard>

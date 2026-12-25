@@ -59,7 +59,7 @@ exports.getDiscoverUsers = async (req, res) => {
         pool = await User.find(query)
           .sort({ globalScore: -1 })
           .limit(100)
-          .select('nickname firstName age gender university branch interests hobbies profilePhotos bio hometown globalScore academicYear romanticIntent auraType')
+          .select('nickname firstName age gender university branch interests hobbies likes personality thinkingWay favPlaces favFood mood profilePhotos bio hometown globalScore academicYear romanticIntent auraType')
           .lean();
         
         // Store in cache for 5 minutes

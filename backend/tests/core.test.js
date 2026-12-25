@@ -87,6 +87,8 @@ test('SecurityService filters toxic regex and trie words', () => {
   assert.equal(filtered.includes('spam'), false);
   assert.equal(filtered.includes('fuck'), false);
   assert.equal(SecurityService.isToxic('this is a scam'), true);
+  assert.equal(SecurityService.isToxic('stuuupid loser'), true);
+  assert.equal(SecurityService.isToxic('Big thanks for sharing exam notes and homework help!'), false);
   assert.equal(SecurityService.isToxic('grabbing coffee on campus'), false);
 });
 
@@ -459,5 +461,31 @@ test('wallController.createWallPost blocks abusive text and strips identity on a
     assert.deepEqual(anonRes.body.hashtags, ['#campuslove', '#respect']);
   } finally {
     WallPost.create = origCreate;
+  }
+});
+
+test('wallController.deleteWallPost allows only the author and mentions keep inner @ handles', async () => {
+  const { extractMentions } = require('../utils/mentions');
+  assert.deepEqual(extractMentions('shoutout to @karthik@2006 and @maya'), ['@karthik@2006', '@maya']);
+
+  const origFindById = WallPost.findById;
+  let deleted = false;
+  WallPost.findById = async () => ({
+    _id: 'w1',
+    authorId: { toString: () => 'owner_1' },
+    async deleteOne() { deleted = true; },
+  });
+  try {
+    const denied = createMockRes();
+    await wallController.deleteWallPost({ params: { id: 'w1' }, user: { _id: 'other_2' } }, denied);
+    assert.equal(denied.statusCode, 403);
+    assert.equal(deleted, false);
+
+    const ok = createMockRes();
+    await wallController.deleteWallPost({ params: { id: 'w1' }, user: { _id: 'owner_1' } }, ok);
+    assert.equal(ok.statusCode, 200);
+    assert.equal(deleted, true);
+  } finally {
+    WallPost.findById = origFindById;
   }
 });

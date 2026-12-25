@@ -51,6 +51,8 @@ const UserSchema = new mongoose.Schema({
   branch: { type: String, default: '' },
   academicYear: { type: String, default: '' },
   class: { type: String, default: '' },
+  enrollmentId: { type: String, default: '', trim: true, index: true },
+  gangName: { type: String, default: '', trim: true, index: true },
   interests: [{ type: String }],
   hobbies: [{ type: String }],
   likes: [{ type: String }],

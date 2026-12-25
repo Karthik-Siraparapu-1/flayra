@@ -1,13 +1,9 @@
 const WallPost = require('../models/WallPost');
 const Report = require('../models/Report');
 const SecurityService = require('../services/SecurityService');
+const { extractMentions, dispatchMentionNotifications } = require('../utils/mentions');
 
 const REACTION_KEYS = ['fire', 'clap', 'love', 'wow'];
-
-const extractMentions = (text = '') => {
-  const matches = String(text).match(/@[a-zA-Z0-9._]{2,24}/g) || [];
-  return [...new Set(matches.map((m) => m.toLowerCase()))];
-};
 
 const extractHashtags = (text = '') => {
   const matches = String(text).match(/#[a-zA-Z0-9_]{2,32}/g) || [];
@@ -225,6 +221,18 @@ exports.createWallPost = async (req, res) => {
     });
 
     await post.populate('authorId', 'firstName lastName nickname');
+
+    // Notify any mentioned users (hides sender identity if isAnonymous)
+    const io = req.app?.get ? req.app.get('io') : null;
+    dispatchMentionNotifications({
+      text: trimmed,
+      sender: req.user,
+      type: 'wall_mention',
+      sourceId: post._id,
+      isAnonymous: !!isAnonymous,
+      io,
+    });
+
     res.status(201).json(serializePost(post, req.user));
   } catch (err) {
     console.error('Error creating wall post:', err);
@@ -366,6 +374,16 @@ exports.addComment = async (req, res) => {
         ? `${latest.authorId.firstName}${latest.authorId.lastName ? ` ${latest.authorId.lastName}` : ''}`
         : 'Campus Student';
 
+    const io = req.app?.get ? req.app.get('io') : null;
+    dispatchMentionNotifications({
+      text: trimmed,
+      sender: req.user,
+      type: 'wall_comment_mention',
+      sourceId: post._id,
+      isAnonymous: !!isAnonymous,
+      io,
+    });
+
     res.status(201).json({
       _id: latest._id,
       text: latest.text,
@@ -442,5 +460,23 @@ exports.reportWallPost = async (req, res) => {
   } catch (err) {
     console.error('Error reporting wall post:', err);
     res.status(500).json({ error: 'Server error reporting post' });
+  }
+};
+
+// DELETE /wall/:id — only the author can delete their own wall post
+exports.deleteWallPost = async (req, res) => {
+  try {
+    const post = await WallPost.findById(req.params.id);
+    if (!post) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+    if (post.authorId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ error: 'You can only delete your own posts.' });
+    }
+    await post.deleteOne();
+    res.json({ message: 'Post deleted', _id: req.params.id });
+  } catch (err) {
+    console.error('Error deleting wall post:', err);
+    res.status(500).json({ error: 'Server error deleting post' });
   }
 };

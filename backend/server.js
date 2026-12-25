@@ -66,6 +66,7 @@ app.use('/crushh', require('./routes/crushh'));
 app.use('/hangout', require('./routes/hangout'));
 app.use('/wall', require('./routes/wall'));
 app.use('/posts', require('./routes/posts'));
+app.use('/notifications', require('./routes/notifications'));
 
 app.get('/', (req, res) => {
   res.send('Flayra API is running...');

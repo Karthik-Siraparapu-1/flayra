@@ -44,6 +44,8 @@ exports.updateProfile = async (req, res) => {
       branch,
       academicYear,
       class: userClass,
+      enrollmentId,
+      gangName,
       interests,
       hobbies,
       likes,
@@ -90,6 +92,8 @@ exports.updateProfile = async (req, res) => {
     if (branch !== undefined) user.branch = branch;
     if (academicYear !== undefined) user.academicYear = academicYear;
     if (userClass !== undefined) user.class = userClass;
+    if (enrollmentId !== undefined) user.enrollmentId = String(enrollmentId).trim().slice(0, 40);
+    if (gangName !== undefined) user.gangName = String(gangName).trim().slice(0, 40);
     if (interests) user.interests = interests;
     if (hobbies) user.hobbies = hobbies;
     if (Array.isArray(likes)) user.likes = likes;
@@ -267,35 +271,90 @@ exports.blockUser = async (req, res) => {
   }
 };
 
-// GET /user/search?q=
+// GET /user/search/facets — real colleges, places, branches, classes, years for filter dropdowns
+exports.getSearchFacets = async (req, res) => {
+  try {
+    const clean = (arr) =>
+      [...new Set((arr || []).map((v) => String(v || '').trim()).filter(Boolean))].sort();
+
+    const [universities, branches, classes, years, hometowns, states] = await Promise.all([
+      User.distinct('university'),
+      User.distinct('branch'),
+      User.distinct('class'),
+      User.distinct('academicYear'),
+      User.distinct('hometown'),
+      User.distinct('state'),
+    ]);
+
+    res.json({
+      myUniversity: req.user.university || '',
+      universities: clean(universities),
+      branches: clean(branches),
+      classes: clean(classes),
+      years: clean(years),
+      places: clean([...hometowns, ...states]),
+    });
+  } catch (err) {
+    console.error('Error loading search facets:', err);
+    res.status(500).json({ error: 'Server error loading filter options' });
+  }
+};
+
+// GET /user/search?q=&university=&branch=&place=&className=&academicYear=
 exports.searchUsers = async (req, res) => {
   try {
-    const q = String(req.query.q || '').trim();
-    const me = await User.findById(req.user._id).select('following blockedUsers');
+    const q = String(req.query.q || '').trim().replace(/^@+/, '');
+    const { university, branch, place, className, academicYear } = req.query;
+    const me = await User.findById(req.user._id).select('following blockedUsers').lean();
     const followingSet = new Set((me?.following || []).map((id) => id.toString()));
-    const excluded = [req.user._id, ...(me?.blockedUsers || [])];
+    const blockedIds = me?.blockedUsers || [];
 
+    const escapeRx = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const filter = {
-      _id: { $nin: excluded },
       blockedUsers: { $ne: req.user._id },
     };
+    if (blockedIds.length > 0) {
+      filter._id = { $nin: blockedIds };
+    }
 
     if (q) {
-      const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const rx = new RegExp(escapeRx(q), 'i');
       filter.$or = [
         { firstName: rx },
         { lastName: rx },
         { nickname: rx },
+        { nicknameLower: rx },
         { university: rx },
         { branch: rx },
+        { hometown: rx },
+        { state: rx },
+        { class: rx },
       ];
+    }
+    if (university && university !== 'All') {
+      filter.university = new RegExp(`^${escapeRx(university)}$`, 'i');
+    }
+    if (branch && branch !== 'All') {
+      filter.branch = new RegExp(escapeRx(branch), 'i');
+    }
+    if (place && place !== 'All') {
+      const pRx = new RegExp(escapeRx(place), 'i');
+      filter.$and = [...(filter.$and || []), { $or: [{ hometown: pRx }, { state: pRx }] }];
+    }
+    if (className && className !== 'All') {
+      filter.class = new RegExp(escapeRx(className), 'i');
+    }
+    if (academicYear && academicYear !== 'All') {
+      filter.academicYear = new RegExp(escapeRx(academicYear), 'i');
     }
 
     const users = await User.find(filter)
-      .select('firstName lastName nickname university branch academicYear profilePhotos auraType followersCount followingCount privacySettings')
+      .select('firstName lastName nickname university branch academicYear class hometown state profilePhotos auraType followersCount followingCount privacySettings')
       .sort({ followersCount: -1, createdAt: -1 })
-      .limit(30);
+      .limit(30)
+      .lean();
 
+    const myIdStr = req.user._id.toString();
     res.json(
       users.map((u) => ({
         _id: u._id,
@@ -305,10 +364,13 @@ exports.searchUsers = async (req, res) => {
         university: u.university,
         branch: u.branch,
         academicYear: u.academicYear,
+        className: u.class || '',
+        place: [u.hometown, u.state].filter(Boolean).join(', '),
         profilePhotos: u.profilePhotos || [],
         auraType: u.auraType,
         followersCount: u.followersCount || 0,
         followingCount: u.followingCount || 0,
+        isMe: u._id.toString() === myIdStr,
         isFollowing: followingSet.has(u._id.toString()),
         isPrivate: u.privacySettings?.profileVisibility === 'followers',
       }))
@@ -359,6 +421,141 @@ exports.toggleFollow = async (req, res) => {
   } catch (err) {
     console.error('Error toggling follow:', err);
     res.status(500).json({ error: 'Server error updating follow status' });
+  }
+};
+
+// GET /user/connections — followers & following lists for Profile page
+exports.getConnections = async (req, res) => {
+  try {
+    const me = await User.findById(req.user._id)
+      .select('followers following')
+      .populate('followers', 'firstName lastName nickname university branch profilePhotos followersCount')
+      .populate('following', 'firstName lastName nickname university branch profilePhotos followersCount')
+      .lean();
+
+    if (!me) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const followingSet = new Set((me.following || []).map((u) => u._id.toString()));
+    const mapUser = (u) => ({
+      _id: u._id,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      nickname: u.nickname,
+      university: u.university,
+      branch: u.branch,
+      profilePhotos: u.profilePhotos || [],
+      followersCount: u.followersCount || 0,
+      isFollowing: followingSet.has(u._id.toString()),
+    });
+
+    res.json({
+      followers: (me.followers || []).map(mapUser),
+      following: (me.following || []).map(mapUser),
+    });
+  } catch (err) {
+    console.error('Error loading connections:', err);
+    res.status(500).json({ error: 'Server error loading followers and following' });
+  }
+};
+
+// GET /user/catalog — personalized campus/class/gang catalog + grouped college directory
+exports.getCampusCatalog = async (req, res) => {
+  try {
+    const me = await User.findById(req.user._id)
+      .select('university branch academicYear class enrollmentId gangName following')
+      .lean();
+    if (!me) return res.status(404).json({ error: 'User not found' });
+
+    const followingSet = new Set((me.following || []).map((id) => id.toString()));
+    const escapeRx = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const selectedCampus = req.query.campus ? String(req.query.campus).trim() : '';
+
+    const toCard = (u) => ({
+      _id: u._id,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      nickname: u.nickname,
+      university: u.university,
+      branch: u.branch || '',
+      academicYear: u.academicYear || '',
+      className: u.class || '',
+      gangName: u.gangName || '',
+      profilePhotos: u.profilePhotos || [],
+      isMe: u._id.toString() === req.user._id.toString(),
+      isFollowing: followingSet.has(u._id.toString()),
+    });
+
+    const selectCols = 'firstName lastName nickname university branch academicYear class gangName profilePhotos';
+
+    const [campusUsers, classUsers, gangUsers, campusDirectory] = await Promise.all([
+      User.find({
+        university: new RegExp(`^${escapeRx(selectedCampus || me.university)}$`, 'i'),
+      })
+        .select(selectCols)
+        .sort({ createdAt: -1 })
+        .limit(60)
+        .lean(),
+      me.branch || me.class
+        ? User.find({
+            university: new RegExp(`^${escapeRx(me.university)}$`, 'i'),
+            ...(me.branch ? { branch: new RegExp(escapeRx(me.branch), 'i') } : {}),
+            ...(me.class ? { class: new RegExp(escapeRx(me.class), 'i') } : {}),
+          })
+            .select(selectCols)
+            .limit(60)
+            .lean()
+        : Promise.resolve([]),
+      me.gangName
+        ? User.find({ gangName: new RegExp(`^${escapeRx(me.gangName)}$`, 'i') })
+            .select(selectCols)
+            .limit(60)
+            .lean()
+        : Promise.resolve([]),
+      User.aggregate([
+        {
+          $group: {
+            _id: '$university',
+            studentCount: { $sum: 1 },
+            branches: { $addToSet: '$branch' },
+            classes: { $addToSet: '$class' },
+            gangs: { $addToSet: '$gangName' },
+          },
+        },
+        { $sort: { studentCount: -1, _id: 1 } },
+        { $limit: 50 },
+      ]),
+    ]);
+
+    const cleanArr = (arr) =>
+      [...new Set((arr || []).map((v) => String(v || '').trim()).filter(Boolean))];
+
+    res.json({
+      profile: {
+        university: me.university,
+        branch: me.branch || '',
+        academicYear: me.academicYear || '',
+        className: me.class || '',
+        enrollmentId: me.enrollmentId || '',
+        gangName: me.gangName || '',
+      },
+      myCampus: campusUsers.map(toCard),
+      myClass: classUsers.map(toCard),
+      myGang: gangUsers.map(toCard),
+      campuses: campusDirectory
+        .filter((c) => c._id)
+        .map((c) => ({
+          name: c._id,
+          studentCount: c.studentCount,
+          branches: cleanArr(c.branches),
+          classes: cleanArr(c.classes),
+          gangs: cleanArr(c.gangs),
+        })),
+    });
+  } catch (err) {
+    console.error('Error fetching campus catalog:', err);
+    res.status(500).json({ error: 'Server error loading campus catalog' });
   }
 };
 

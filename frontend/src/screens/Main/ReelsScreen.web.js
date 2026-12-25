@@ -4,8 +4,11 @@ import { VideoMock as Video } from '../../mocks/WebMocks';
 import api from '../../config/api';
 import Icon from 'react-native-vector-icons/Ionicons';
 import useAuthStore from '../../store/authStore';
+import { useAppTheme } from '../../store/themeStore';
 import { COLORS, SHADOWS, TYPOGRAPHY, SPACING, ANIMATION } from '../../theme/designSystem';
 import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
+import FluidBackground from '../../components/ui/FluidBackground';
+import PageTransition from '../../components/ui/PageTransition';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MotiView, AnimatePresence } from 'moti';
 import { DEFAULT_AVATAR } from '../../config/constants';
@@ -112,6 +115,7 @@ const SingleReel = ({ item, isVisible, onLike }) => {
 };
 
 export default function ReelsScreen({ navigation }) {
+  const { colors, isDark } = useAppTheme();
   const [reels, setReels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
@@ -148,27 +152,43 @@ export default function ReelsScreen({ navigation }) {
 
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
 
-  if (loading) return <View style={styles.loadingContainer}><ActivityIndicator color={COLORS.primary} size="large"/></View>;
+  if (loading) {
+    return (
+      <FluidBackground variant="royal">
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator color={COLORS.gold} size="large" />
+        </View>
+      </FluidBackground>
+    );
+  }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: reels.length === 0 ? colors.background : '#000' }]}>
       {reels.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <MotiView from={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ alignItems: 'center' }}>
-            <Icon name="videocam-outline" size={80} color={COLORS.primary} />
-            <Text style={styles.emptyText}>No Reels yet.</Text>
-            <TouchableOpacity 
-               style={styles.uploadBtn}
-               onPress={() => navigation.navigate('ReelsUpload')}
-            >
-               <Text style={styles.uploadBtnText}>Upload the First Reel</Text>
-            </TouchableOpacity>
-          </MotiView>
-        </View>
+        <FluidBackground variant="royal">
+          <View style={styles.emptyContainer}>
+            <PageTransition distance={14} duration={240} style={{ alignItems: 'center', maxWidth: 420, paddingHorizontal: 28 }}>
+              <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: isDark ? 'rgba(212,175,55,0.14)' : '#FDF8E7', borderWidth: 1.5, borderColor: colors.goldBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 18 }}>
+                <Icon name="videocam-outline" size={44} color={isDark ? COLORS.gold : '#8C6A11'} />
+              </View>
+              <Text style={[styles.emptyText, { color: colors.textPrimary, fontSize: 24, fontWeight: '900', marginTop: 0 }]}>No Flicks Yet</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 14, textAlign: 'center', marginTop: 6, marginBottom: 22, lineHeight: 20 }}>
+                Be the first student on campus to drop a short clip and climb the Hall of Fame.
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={[styles.uploadBtn, { backgroundColor: COLORS.gold }]}
+                onPress={() => navigation.navigate('ReelsUpload')}
+              >
+                <Text style={[styles.uploadBtnText, { color: '#09090B', fontWeight: '900' }]}>Upload the First Flick</Text>
+              </TouchableOpacity>
+            </PageTransition>
+          </View>
+        </FluidBackground>
       ) : (
         <React.Fragment>
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>Reels</Text>
+            <Text style={styles.headerTitle}>Flicks</Text>
             <TouchableOpacity onPress={() => navigation.navigate('ReelsUpload')}>
                <Icon name="add-circle" size={36} color={COLORS.white} style={{...SHADOWS.glowLight}} />
             </TouchableOpacity>

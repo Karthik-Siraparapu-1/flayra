@@ -6,6 +6,8 @@ const Community = require('../models/Community');
 const CommunityMessage = require('../models/CommunityMessage');
 const EventService = require('../services/EventService');
 const SecurityService = require('../services/SecurityService');
+const User = require('../models/User');
+const { dispatchMentionNotifications } = require('../utils/mentions');
 
 let waitingQueue = [];
 let activeCalls = new Map(); // Map socket.id -> peer socket.id
@@ -62,7 +64,7 @@ module.exports = (io) => {
         // 3. Emit the message to the room
         io.to(matchId).emit('receive_message', newMessage);
 
-        // 4. [ASYNC] Handle Push Notification in background
+        // 4. [ASYNC] Handle Mention & Push Notifications in background
         const matchData = await Match.findById(matchId).populate('users');
         if (matchData) {
           const receiver = matchData.users.find(u => u._id.toString() !== senderId.toString());
@@ -71,6 +73,19 @@ module.exports = (io) => {
                 receiverId: receiver._id, 
                 text: sanitizedText, 
                 matchId 
+            });
+          }
+        }
+        if (Array.isArray(data.mentions) && data.mentions.length > 0) {
+          const senderUser = await User.findById(senderId).select('_id firstName lastName nickname').lean();
+          if (senderUser) {
+            dispatchMentionNotifications({
+              text: data.mentions.map((m) => (m.startsWith('@') ? m : `@${m}`)).join(' '),
+              sender: senderUser,
+              type: 'message_mention',
+              sourceId: matchId,
+              isAnonymous: false,
+              io,
             });
           }
         }

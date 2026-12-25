@@ -3,9 +3,10 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
-import { Platform, View, StyleSheet } from 'react-native';
+import { Platform, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { COLORS, SHADOWS } from '../theme/designSystem';
 import { useAppTheme } from '../store/themeStore';
+import DesktopSideNav from '../components/ui/DesktopSideNav';
 
 import DiscoverScreen from '../screens/Main/DiscoverScreen';
 import MapScreen from '../screens/Main/MapScreen';
@@ -22,11 +23,17 @@ const Stack = createNativeStackNavigator();
 
 function BottomTabs() {
   const { isDark, colors } = useAppTheme();
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 860;
 
   return (
     <Tab.Navigator
       initialRouteName="Discover"
+      backBehavior="history"
+      detachInactiveScreens={false}
       screenOptions={({ route }) => ({
+        animation: 'fade',
+        lazy: true,
         tabBarIcon: ({ focused, color }) => {
           let iconName;
           const isDiscover = route.name === 'Discover';
@@ -75,7 +82,9 @@ function BottomTabs() {
         tabBarInactiveTintColor: isDark ? '#71717A' : '#6B7280',
         tabBarShowLabel: false,
         tabBarItemStyle: Platform.OS === 'web' ? { outlineStyle: 'none', borderRightWidth: 0, borderLeftWidth: 0 } : undefined,
-        tabBarStyle: { 
+        tabBarStyle: isDesktopWeb
+          ? { display: 'none' }
+          : {
           position: 'absolute',
           bottom: Platform.OS === 'ios' ? 26 : 18,
           left: 18,
@@ -151,9 +160,21 @@ const styles = StyleSheet.create({
   }
 });
 
-export default function MainTabNavigator() {
+export default function MainTabNavigator({ activeRouteName = 'Discover', navigationRef }) {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 860;
+
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <View style={{ flex: 1, flexDirection: 'row' }}>
+      <DesktopSideNav activeRouteName={activeRouteName} navigationRef={navigationRef} />
+      <View style={{ flex: 1, marginLeft: isDesktopWeb ? 80 : 0 }}>
+        <Stack.Navigator
+          screenOptions={{
+            headerShown: false,
+            animation: 'fade_from_bottom',
+            animationDuration: 220,
+          }}
+        >
       <Stack.Screen name="BottomTabs" component={BottomTabs} />
       <Stack.Screen 
         name="Profile" 
@@ -218,6 +239,13 @@ export default function MainTabNavigator() {
         component={require('../screens/Main/PostsFeedScreen').default}
         options={{ animation: 'slide_from_right' }}
       />
-    </Stack.Navigator>
+      <Stack.Screen
+        name="CampusCatalog"
+        component={require('../screens/Main/CampusCatalogScreen').default}
+        options={{ animation: 'slide_from_right' }}
+      />
+        </Stack.Navigator>
+      </View>
+    </View>
   );
 }

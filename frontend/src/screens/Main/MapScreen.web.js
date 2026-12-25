@@ -45,7 +45,7 @@ export default function MapScreen({ navigation }) {
           if (isMapVisible && (user?.id || user?._id)) {
             await api.put('/user/update', {
               location: { type: 'Point', coordinates: [coords.longitude, coords.latitude] },
-            }).catch(() => {});
+            }).catch(() => { });
           }
 
           const res = await api.get(`/user/nearby?lng=${coords.longitude}&lat=${coords.latitude}&radius=1000`);
@@ -96,9 +96,9 @@ export default function MapScreen({ navigation }) {
           </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={[styles.eyebrow, { color: isDark ? COLORS.gold : '#7A5C12' }]}>
-              LIVE DISCOVERY
+              LIVE CAMPUS MAP
             </Text>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>Hangout Radar</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Orbit</Text>
           </View>
           <RoyalBadge
             title={isMapVisible ? 'VISIBLE' : 'GHOST'}
@@ -152,14 +152,14 @@ export default function MapScreen({ navigation }) {
       .bindPopup('You are here');
     L.circle([lat, lng], { radius: 400, color: '#D4AF37', fillColor: '#D4AF37', fillOpacity: 0.08, weight: 1.5 }).addTo(map);
     const nearby = ${JSON.stringify(
-      nearbyUsers
-        .filter((u) => Array.isArray(u?.location?.coordinates) && u.location.coordinates.length === 2)
-        .map((u) => ({
-          name: u.firstName || 'Student',
-          lng: u.location.coordinates[0],
-          lat: u.location.coordinates[1],
-        }))
-    )};
+                  nearbyUsers
+                    .filter((u) => Array.isArray(u?.location?.coordinates) && u.location.coordinates.length === 2)
+                    .map((u) => ({
+                      name: u.firstName || 'Student',
+                      lng: u.location.coordinates[0],
+                      lat: u.location.coordinates[1],
+                    }))
+                )};
     nearby.forEach(s => {
       L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', html: '<div class="stu-pin"></div>', iconSize: [14,14] }) })
         .addTo(map)

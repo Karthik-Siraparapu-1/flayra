@@ -90,12 +90,21 @@ exports.calculateAuraChemistry = (currentUser, targetUser) => {
 
     const interestSim = jaccardSimilarity(currentUser.interests, targetUser.interests);
     const hobbySim = jaccardSimilarity(currentUser.hobbies, targetUser.hobbies);
-    score += ((interestSim + hobbySim) / 2) * 0.25;
+    const likesSim = jaccardSimilarity(currentUser.likes, targetUser.likes);
+    const vibeSim = jaccardSimilarity(
+      [...(currentUser.personality || []), ...(currentUser.thinkingWay || []), ...(currentUser.favPlaces || []), ...(currentUser.favFood || [])],
+      [...(targetUser.personality || []), ...(targetUser.thinkingWay || []), ...(targetUser.favPlaces || []), ...(targetUser.favFood || [])]
+    );
+    score += ((interestSim + hobbySim + likesSim + vibeSim) / 4) * 0.25;
 
-    // 4. Bio Sentiment/Campus Alignment (Identity Similarity - Weight: 0.15)
-    if (currentUser.branch === targetUser.branch) {
+    // 4. Bio / Campus / Mood Alignment (Identity Similarity - Weight: 0.15)
+    if (currentUser.branch && targetUser.branch && currentUser.branch === targetUser.branch) {
         score += 0.05;
         factors.push(`Same Branch`);
+    }
+    if (currentUser.mood && targetUser.mood && currentUser.mood === targetUser.mood) {
+        score += 0.03;
+        factors.push(`Same Mood`);
     }
     
     if (currentUser.bio && targetUser.bio) {
