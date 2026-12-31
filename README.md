@@ -14,10 +14,11 @@ Built exclusively for `.edu`, `.ac.in`, and `.edu.in` campuses.
   <img src="https://img.shields.io/badge/Socket.IO-4-010101?style=for-the-badge&logo=socketdotio&logoColor=white" alt="Socket.IO" />
   <img src="https://img.shields.io/badge/Expo-54%20%7C%20RN%200.81-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo 54" />
   <img src="https://img.shields.io/badge/Tests-19%2F19%20Passing-10B981?style=for-the-badge" alt="Tests Passing" />
+  <a href="https://flayra-app.onrender.com"><img src="https://img.shields.io/badge/Web%20App-Live%20on%20Render-F43F5E?style=for-the-badge&logo=render&logoColor=white" alt="Live Web App" /></a>
   <a href="https://flayra.onrender.com"><img src="https://img.shields.io/badge/API-Live%20on%20Render-8B5CF6?style=for-the-badge&logo=render&logoColor=white" alt="Live API" /></a>
 </p>
 
-[Live API](https://flayra.onrender.com) • [Features](#-features) • [Showcase](#-product-showcase) • [Architecture](#-system-architecture) • [Workflows](#-core-workflows) • [Setup](#-getting-started) • [API](#-api-overview)
+[Live Web App](https://flayra-app.onrender.com) • [Live API](https://flayra.onrender.com) • [Features](#-features) • [Visual System](#-visual-identity--electric-violet--rose-mist) • [Architecture](#-system-architecture) • [Workflows](#-core-workflows) • [Setup](#-getting-started) • [API](#-api-overview)
 
 </div>
 
@@ -52,10 +53,11 @@ Built exclusively for `.edu`, `.ac.in`, and `.edu.in` campuses.
 
 | Service | URL | Status |
 | :--- | :--- | :--- |
-| **Backend API (REST + Socket.IO)** | [`https://flayra.onrender.com`](https://flayra.onrender.com) | ✅ Live on Render (MongoDB Atlas connected) |
+| **Web App (Frontend UI)** | [`https://flayra-app.onrender.com`](https://flayra-app.onrender.com) | ✅ Live on Render Static CDN |
+| **Backend API (REST + Socket.IO)** | [`https://flayra.onrender.com`](https://flayra.onrender.com) | ✅ Live on Render (MongoDB Atlas + Brevo API) |
 | **Android APK (EAS Preview)** | Built via `eas build --platform android --profile preview` | 📦 Ready to build |
 
-> **Note:** Opening `https://flayra.onrender.com` in a browser shows `Flayra API is running...` because it serves the backend REST & Socket.IO API. The frontend UI runs via Expo (Web / Android APK / iOS).
+> **Note:** Opening `https://flayra.onrender.com` returns `Flayra API is running...` because it serves the REST & Socket.IO backend. Visit **[`https://flayra-app.onrender.com`](https://flayra-app.onrender.com)** for the full interactive Flayra UI.
 
 ---
 
@@ -63,30 +65,11 @@ Built exclusively for `.edu`, `.ac.in`, and `.edu.in` campuses.
 
 Designed with **Electric Violet (`#8B5CF6`)** and **Rose Mist (`#F43F5E`)** on `#0D0B14` (Dark) / `#FAF9FE` (Light), featuring a **curved S-wave hover-expandable desktop sidebar**, glowing mode rings, and smooth page transitions.
 
-Real artwork shipped inside [`frontend/assets/images/`](frontend/assets/images/):
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="frontend/assets/images/splash_screen_bg.jpg" alt="Flayra Royal Splash" height="260" /><br />
-      <sub><b>Splash &amp; Brand Identity</b> — Royal Obsidian &amp; Gold Crown</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="frontend/assets/images/leaderboard_bg.jpg" alt="Flayra Crushh &amp; Rankings Podium" height="260" /><br />
-      <sub><b>Crushh Hall of Fame</b> — Campus &amp; Global Podium</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="frontend/assets/images/discover_hero_bg.jpg" alt="Flayra Discover Backdrop" height="220" /><br />
-      <sub><b>Discover Surface</b> — Velvet Rose &amp; Champagne Bokeh</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="frontend/assets/images/chat_lounge_bg.jpg" alt="Flayra Chat Lounge Backdrop" height="220" /><br />
-      <sub><b>Chat Lounge</b> — Ambient Late-Night Theme</sub>
-    </td>
-  </tr>
-</table>
+<div align="center">
+  <img src="assets/readme/visual-system.jpg" alt="Flayra Electric Violet & Rose Mist UI Design System — Pulse, Echo Wall, and Whispers" width="100%" />
+  <br />
+  <sub><b>Electric Violet &amp; Rose Mist UI System</b> — Pulse Discovery, Echo Wall, and Encrypted Whispers</sub>
+</div>
 
 ---
 

@@ -26,12 +26,13 @@ import ThemeToggle from '../../components/ui/ThemeToggle';
 import SoundService from '../../services/SoundService';
 import api from '../../config/api';
 
-export default function LoginScreen() {
+export default function LoginScreen({ route }) {
+  const initialMode = route?.params?.initialMode;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState('');
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(initialMode !== 'signup');
   const [authMethod, setAuthMethod] = useState('otp'); // 'otp' | 'password' (for login)
   const [otpSent, setOtpSent] = useState(false);
 
@@ -46,6 +47,23 @@ export default function LoginScreen() {
   const isSplit = Platform.OS === 'web' && width >= 900;
   const [localError, setLocalError] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
+
+  // Sync login/signup mode when navigated from LandingScreen CTAs
+  useEffect(() => {
+    if (route?.params?.initialMode === 'signup') {
+      setIsLogin(false);
+      setOtpSent(false);
+      setOtp('');
+      setLocalError('');
+      if (clearError) clearError();
+    } else if (route?.params?.initialMode === 'login') {
+      setIsLogin(true);
+      setOtpSent(false);
+      setOtp('');
+      setLocalError('');
+      if (clearError) clearError();
+    }
+  }, [route?.params?.initialMode]);
 
   useEffect(() => {
     let interval;
