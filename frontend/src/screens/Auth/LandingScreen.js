@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -61,6 +61,69 @@ const FEATURES = [
   },
 ];
 
+const PREVIEW_SLIDES = [
+  {
+    key: 'afterglow',
+    ringLabel: 'Afterglow',
+    icon: 'moon',
+    grad: ['#A78BFA', '#6D28D9'],
+    title: 'Afterglow • Night Lounge',
+    meta: 'Echo Wall • Live campus energy',
+    tag: '#LateNight',
+    body: 'Huge shoutout to the evening hackathon crew near Block C — best energy on campus all semester!',
+    cta: 'Open Echo Wall',
+    reactions: ['🔥 42', '💜 19', '💬 8'],
+  },
+  {
+    key: 'orbit',
+    ringLabel: 'Orbit',
+    icon: 'compass',
+    grad: ['#38BDF8', '#0284C7'],
+    title: 'Orbit • Nearby Radar',
+    meta: '3 active hangout pings within 2 km',
+    tag: '#ChaiBreak',
+    body: 'Coffee & DSA prep at the Central Lawn gazebo in 15 mins — tap to join safely with nearby classmates.',
+    cta: 'Explore Orbit Map',
+    reactions: ['☕ 14', '📍 6', '👋 11'],
+  },
+  {
+    key: 'veil',
+    ringLabel: 'Veil Date',
+    icon: 'heart',
+    grad: ['#FB7185', '#E11D48'],
+    title: 'Veil Date • Blind Match',
+    meta: '94% aura & schedule overlap',
+    tag: '#MutualOnly',
+    body: 'Identity stays masked until both students confirm a midpoint campus meetup and verify codes.',
+    cta: 'Try Veil Date',
+    reactions: ['💗 28', '✨ 16', '🔐 9'],
+  },
+  {
+    key: 'spark',
+    ringLabel: 'Spark',
+    icon: 'videocam',
+    grad: ['#C084FC', '#8B5CF6'],
+    title: 'Spark Live • Instant Calls',
+    meta: 'WebRTC queue • Verified peers only',
+    tag: '#LiveTalk',
+    body: 'Jump into spontaneous voice or video conversations with students across your campus network.',
+    cta: 'Join Spark Live',
+    reactions: ['🎙️ 21', '⚡ 13', '🙌 7'],
+  },
+  {
+    key: 'vibes',
+    ringLabel: 'Vibes',
+    icon: 'images',
+    grad: ['#34D399', '#059669'],
+    title: 'Vibes • Media Gallery',
+    meta: 'Clean, ad-free profile grid',
+    tag: '#CampusLife',
+    body: 'Share photos & short Flicks with full visibility control — public, friends-only, or private.',
+    cta: 'Share a Vibe',
+    reactions: ['📸 57', '💚 24', '💬 12'],
+  },
+];
+
 const STEPS = [
   {
     num: '01',
@@ -93,6 +156,31 @@ export default function LandingScreen({ navigation }) {
 
   const openSignUp = () => navigation.navigate('Login', { initialMode: 'signup' });
   const openSignIn = () => navigation.navigate('Login', { initialMode: 'login' });
+
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [likedReactions, setLikedReactions] = useState({});
+
+  useEffect(() => {
+    if (paused) return undefined;
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % PREVIEW_SLIDES.length);
+    }, 4200);
+    return () => clearInterval(timer);
+  }, [paused]);
+
+  const currentSlide = PREVIEW_SLIDES[activeSlide];
+  const handleSelectSlide = (idx) => {
+    setActiveSlide(idx);
+    setPaused(true);
+  };
+  const handleStepSlide = (delta) => {
+    setActiveSlide((prev) => (prev + delta + PREVIEW_SLIDES.length) % PREVIEW_SLIDES.length);
+    setPaused(true);
+  };
+  const toggleReaction = (key) => {
+    setLikedReactions((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   return (
     <FluidBackground variant="royal">
@@ -258,12 +346,14 @@ export default function LandingScreen({ navigation }) {
               </View>
             </View>
 
-            {/* Interactive Electric Violet & Rose Mist Product Preview Mockup (No stock bokeh!) */}
+            {/* Interactive Electric Violet & Rose Mist Auto-Cycling Feature Preview */}
             <View style={[styles.heroRight, isWide && { flex: 1 }]}>
               <MotiView
                 from={{ opacity: 0, translateY: 16 }}
                 animate={{ opacity: 1, translateY: 0 }}
                 transition={{ type: 'timing', duration: 420 }}
+                onMouseEnter={Platform.OS === 'web' ? () => setPaused(true) : undefined}
+                onMouseLeave={Platform.OS === 'web' ? () => setPaused(false) : undefined}
                 style={[styles.mockupShell, { borderColor: glassBorder, backgroundColor: glassBg }]}
               >
                 {/* Mockup window top chrome */}
@@ -275,57 +365,171 @@ export default function LandingScreen({ navigation }) {
                   </View>
                   <View style={[styles.mockupUrlPill, { backgroundColor: innerCardBg, borderColor: glassBorder }]}>
                     <Icon name="lock-closed" size={10} color="#34D399" />
-                    <Text style={[styles.mockupUrlText, { color: colors.textMuted }]}>flayra • live campus</Text>
+                    <Text style={[styles.mockupUrlText, { color: colors.textMuted }]}>
+                      flayra • {currentSlide.ringLabel.toLowerCase()}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    <Pressable
+                      onPress={() => handleStepSlide(-1)}
+                      accessibilityLabel="Previous feature"
+                      style={[styles.carouselArrow, { borderColor: glassBorder, backgroundColor: innerCardBg }]}
+                    >
+                      <Icon name="chevron-back" size={13} color={colors.textSecondary} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => handleStepSlide(1)}
+                      accessibilityLabel="Next feature"
+                      style={[styles.carouselArrow, { borderColor: glassBorder, backgroundColor: innerCardBg }]}
+                    >
+                      <Icon name="chevron-forward" size={13} color={colors.textSecondary} />
+                    </Pressable>
                   </View>
                 </View>
 
-                {/* Glowing Mode Rings strip */}
+                {/* Interactive Glowing Mode Rings (tap to jump to any feature) */}
                 <View style={styles.mockRingsRow}>
-                  {[
-                    { icon: 'moon', label: 'Afterglow', grad: ['#A78BFA', '#6D28D9'] },
-                    { icon: 'compass', label: 'Orbit', grad: ['#38BDF8', '#0284C7'] },
-                    { icon: 'heart', label: 'Veil Date', grad: ['#FB7185', '#E11D48'] },
-                    { icon: 'videocam', label: 'Spark', grad: ['#C084FC', '#8B5CF6'] },
-                    { icon: 'images', label: 'Vibes', grad: ['#34D399', '#059669'] },
-                  ].map((r) => (
-                    <View key={r.label} style={styles.mockRingItem}>
-                      <LinearGradient colors={r.grad} style={styles.mockRingOuter}>
-                        <View style={[styles.mockRingInner, { backgroundColor: innerCardBg }]}>
-                          <Icon name={r.icon} size={14} color={r.grad[0]} />
-                        </View>
+                  {PREVIEW_SLIDES.map((r, idx) => {
+                    const isActive = idx === activeSlide;
+                    return (
+                      <Pressable
+                        key={r.key}
+                        onPress={() => handleSelectSlide(idx)}
+                        style={({ hovered }) => [
+                          styles.mockRingItem,
+                          {
+                            transform: [{ translateY: isActive || hovered ? -3 : 0 }, { scale: isActive ? 1.07 : 1 }],
+                            opacity: isActive ? 1 : 0.72,
+                          },
+                          Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 180ms ease' },
+                        ]}
+                      >
+                        <LinearGradient colors={r.grad} style={[styles.mockRingOuter, isActive && { padding: 3 }]}>
+                          <View style={[styles.mockRingInner, { backgroundColor: innerCardBg }]}>
+                            <Icon name={r.icon} size={14} color={r.grad[0]} />
+                          </View>
+                        </LinearGradient>
+                        <Text
+                          style={[
+                            styles.mockRingLabel,
+                            {
+                              color: isActive ? colors.textPrimary : colors.textMuted,
+                              fontWeight: isActive ? '800' : '600',
+                            },
+                          ]}
+                        >
+                          {r.ringLabel}
+                        </Text>
+                        <View
+                          style={[
+                            styles.ringActiveBar,
+                            { backgroundColor: isActive ? r.grad[0] : 'transparent' },
+                          ]}
+                        />
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                {/* Auto-advancing Animated Feature Card (tap card to launch signup for that feature) */}
+                <Pressable
+                  onPress={openSignUp}
+                  style={({ hovered }) => [
+                    styles.mockCard,
+                    {
+                      backgroundColor: innerCardBg,
+                      borderColor: hovered ? currentSlide.grad[0] : glassBorder,
+                    },
+                    Platform.OS === 'web' && { cursor: 'pointer', transition: 'border-color 180ms ease' },
+                  ]}
+                >
+                  <MotiView
+                    key={currentSlide.key}
+                    from={{ opacity: 0, translateX: 12 }}
+                    animate={{ opacity: 1, translateX: 0 }}
+                    transition={{ type: 'timing', duration: 280 }}
+                    style={{ gap: 10 }}
+                  >
+                    <View style={styles.mockCardHeader}>
+                      <LinearGradient colors={currentSlide.grad} style={styles.mockAvatar}>
+                        <Icon name={currentSlide.icon} size={13} color="#FFFFFF" />
                       </LinearGradient>
-                      <Text style={[styles.mockRingLabel, { color: colors.textMuted }]}>{r.label}</Text>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.mockCardTitle, { color: colors.textPrimary }]}>{currentSlide.title}</Text>
+                        <Text style={[styles.mockCardMeta, { color: colors.textMuted }]}>{currentSlide.meta}</Text>
+                      </View>
+                      <View style={styles.hashPill}>
+                        <Text style={styles.hashPillText}>{currentSlide.tag}</Text>
+                      </View>
                     </View>
-                  ))}
+                    <Text style={[styles.mockCardBody, { color: colors.textSecondary }]}>
+                      {currentSlide.body}
+                    </Text>
+                    <View style={styles.mockFooterRow}>
+                      <View style={styles.mockReactions}>
+                        {currentSlide.reactions.map((rx) => {
+                          const rxKey = `${currentSlide.key}-${rx}`;
+                          const liked = !!likedReactions[rxKey];
+                          return (
+                            <Pressable
+                              key={rxKey}
+                              onPress={(e) => {
+                                e?.stopPropagation?.();
+                                toggleReaction(rxKey);
+                              }}
+                              style={[
+                                styles.reactionChip,
+                                liked && { backgroundColor: 'rgba(139, 92, 246, 0.30)', borderWidth: 1, borderColor: '#8B5CF6' },
+                              ]}
+                            >
+                              <Text style={[styles.reactionText, liked && { color: '#FFFFFF' }]}>{rx}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                      <View style={styles.tryFeatureLink}>
+                        <Text style={[styles.tryFeatureText, { color: currentSlide.grad[0] }]}>
+                          {currentSlide.cta} →
+                        </Text>
+                      </View>
+                    </View>
+                  </MotiView>
+                </Pressable>
+
+                {/* Slide progress dots */}
+                <View style={styles.dotsRow}>
+                  {PREVIEW_SLIDES.map((s, idx) => {
+                    const active = idx === activeSlide;
+                    return (
+                      <Pressable
+                        key={s.key}
+                        onPress={() => handleSelectSlide(idx)}
+                        style={[
+                          styles.dot,
+                          {
+                            width: active ? 22 : 7,
+                            backgroundColor: active ? s.grad[0] : 'rgba(139, 92, 246, 0.28)',
+                          },
+                          Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 200ms ease' },
+                        ]}
+                      />
+                    );
+                  })}
                 </View>
 
-                {/* Echo Wall preview card */}
-                <View style={[styles.mockCard, { backgroundColor: innerCardBg, borderColor: glassBorder }]}>
-                  <View style={styles.mockCardHeader}>
-                    <LinearGradient colors={['#EC4899', '#F43F5E']} style={styles.mockAvatar}>
-                      <Icon name="megaphone" size={13} color="#FFFFFF" />
-                    </LinearGradient>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.mockCardTitle, { color: colors.textPrimary }]}>Echo Wall • Anonymous</Text>
-                      <Text style={[styles.mockCardMeta, { color: colors.textMuted }]}>Your campus only • 2m ago</Text>
-                    </View>
-                    <View style={styles.hashPill}>
-                      <Text style={styles.hashPillText}>#TechFest</Text>
-                    </View>
-                  </View>
-                  <Text style={[styles.mockCardBody, { color: colors.textSecondary }]}>
-                    Huge shoutout to the evening hackathon crew near Block C — best energy on campus all semester!
-                  </Text>
-                  <View style={styles.mockReactions}>
-                    <View style={styles.reactionChip}><Text style={styles.reactionText}>🔥 42</Text></View>
-                    <View style={styles.reactionChip}><Text style={styles.reactionText}>💜 19</Text></View>
-                    <View style={styles.reactionChip}><Text style={styles.reactionText}>💬 8</Text></View>
-                  </View>
-                </View>
-
-                {/* Bottom dual preview tiles */}
+                {/* Bottom dual quick-jump tiles */}
                 <View style={styles.mockDualRow}>
-                  <View style={[styles.mockMiniTile, { backgroundColor: innerCardBg, borderColor: glassBorder }]}>
+                  <Pressable
+                    onPress={openSignUp}
+                    style={({ hovered }) => [
+                      styles.mockMiniTile,
+                      {
+                        backgroundColor: innerCardBg,
+                        borderColor: hovered ? '#8B5CF6' : glassBorder,
+                      },
+                      Platform.OS === 'web' && { cursor: 'pointer', transition: 'border-color 160ms ease' },
+                    ]}
+                  >
                     <LinearGradient colors={['#8B5CF6', '#6D28D9']} style={styles.miniTileIcon}>
                       <Icon name="chatbubbles" size={14} color="#FFFFFF" />
                     </LinearGradient>
@@ -333,8 +537,18 @@ export default function LandingScreen({ navigation }) {
                       <Text style={[styles.miniTileTitle, { color: colors.textPrimary }]}>Whispers</Text>
                       <Text style={[styles.miniTileSub, { color: colors.textMuted }]}>Encrypted & instant</Text>
                     </View>
-                  </View>
-                  <View style={[styles.mockMiniTile, { backgroundColor: innerCardBg, borderColor: glassBorder }]}>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleSelectSlide(1)}
+                    style={({ hovered }) => [
+                      styles.mockMiniTile,
+                      {
+                        backgroundColor: innerCardBg,
+                        borderColor: hovered ? '#38BDF8' : glassBorder,
+                      },
+                      Platform.OS === 'web' && { cursor: 'pointer', transition: 'border-color 160ms ease' },
+                    ]}
+                  >
                     <LinearGradient colors={['#38BDF8', '#0284C7']} style={styles.miniTileIcon}>
                       <Icon name="radio" size={14} color="#FFFFFF" />
                     </LinearGradient>
@@ -342,7 +556,7 @@ export default function LandingScreen({ navigation }) {
                       <Text style={[styles.miniTileTitle, { color: colors.textPrimary }]}>Orbit Radar</Text>
                       <Text style={[styles.miniTileSub, { color: colors.textMuted }]}>Nearby hangouts</Text>
                     </View>
-                  </View>
+                  </Pressable>
                 </View>
               </MotiView>
             </View>
@@ -760,6 +974,44 @@ const styles = StyleSheet.create({
     color: '#F472B6',
     fontSize: 11,
     fontWeight: '700',
+  },
+  carouselArrow: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ringActiveBar: {
+    width: 18,
+    height: 2.5,
+    borderRadius: 2,
+    marginTop: 1,
+  },
+  mockFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  tryFeatureLink: {
+    paddingVertical: 2,
+  },
+  tryFeatureText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  dotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dot: {
+    height: 6,
+    borderRadius: 3,
   },
   mockDualRow: {
     flexDirection: 'row',
