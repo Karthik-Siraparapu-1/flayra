@@ -51,7 +51,14 @@ exports.requestSignupOTP = async (req, res) => {
     if (process.env.NODE_ENV !== 'production') {
       console.log(`[AUTH] OTP dispatched for ${email}`);
     }
-    await EmailService.sendOTPEmail(email, otp, 'signup');
+    try {
+      await EmailService.sendOTPEmail(email, otp, 'signup');
+    } catch (mailErr) {
+      console.error('[AUTH] OTP email failed:', mailErr.message);
+      return res.status(503).json({
+        error: 'Email service timed out on the server. Please try again shortly or configure RESEND_API_KEY on Render (Render free tier blocks SMTP port 587).',
+      });
+    }
 
     res.status(200).json({ message: 'OTP sent to email', university: universityName });
   } catch (err) {
@@ -124,8 +131,10 @@ exports.verifyOTPAndSignup = async (req, res) => {
 
     await OTP.deleteMany({ email }); // clear OTP
 
-    // Send Welcome Email
-    await EmailService.sendWelcomeEmail(email, firstName || nickname || 'Student');
+    // Send Welcome Email asynchronously so signup responds immediately
+    EmailService.sendWelcomeEmail(email, firstName || nickname || 'Student').catch((mailErr) => {
+      console.error('[AUTH] Welcome email failed (non-blocking):', mailErr.message);
+    });
 
     // Generate JWT
     const token = jwt.sign({ id: newUser._id }, getJwtSecret(), { expiresIn: '30d' });
@@ -152,7 +161,14 @@ exports.requestLoginOTP = async (req, res) => {
     await OTP.create({ email, otp });
 
     // Send branded Login OTP email
-    await EmailService.sendOTPEmail(email, otp, 'login');
+    try {
+      await EmailService.sendOTPEmail(email, otp, 'login');
+    } catch (mailErr) {
+      console.error('[AUTH] Login OTP email failed:', mailErr.message);
+      return res.status(503).json({
+        error: 'Email service timed out on the server. Sign in with Password instead, or configure RESEND_API_KEY on Render (free tier blocks SMTP port 587).',
+      });
+    }
 
     res.status(200).json({ message: 'Login OTP sent' });
   } catch (err) {
@@ -174,8 +190,10 @@ exports.verifyLoginOTP = async (req, res) => {
     const user = await User.findOne({ email });
     await OTP.deleteMany({ email });
 
-    // Send Welcome Back Email
-    await EmailService.sendWelcomeBackEmail(email, user.firstName || user.nickname || 'Student');
+    // Send Welcome Back Email asynchronously so login responds immediately
+    EmailService.sendWelcomeBackEmail(email, user.firstName || user.nickname || 'Student').catch((mailErr) => {
+      console.error('[AUTH] Welcome back email failed (non-blocking):', mailErr.message);
+    });
 
     const token = jwt.sign({ id: user._id }, getJwtSecret(), { expiresIn: '30d' });
 

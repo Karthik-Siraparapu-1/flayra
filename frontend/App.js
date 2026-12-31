@@ -126,6 +126,7 @@ const linking = {
       ReelsUpload: 'flicks/upload',
       CreateHangout: 'orbit/new-ping',
       HangoutPings: 'orbit/pings',
+      Landing: '',
       Login: 'login',
       ProfileSetup: 'setup',
     },
@@ -142,6 +143,25 @@ export default function App() {
     initTheme();
     initAuthListener();
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      // Set custom Flayra Electric Violet -> Rose Mist flame favicon
+      const faviconSvg =
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
+        `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+        `<stop offset="0%" stop-color="#8B5CF6"/><stop offset="100%" stop-color="#F43F5E"/>` +
+        `</linearGradient></defs>` +
+        `<rect width="64" height="64" rx="16" fill="url(#g)"/>` +
+        `<path d="M34 12c2 9-3 13-3 18 0 3 2 5 5 5 2 0 4-2 4-5 5 5 8 11 8 17 0 9-7 15-16 15s-16-6-16-15c0-10 8-17 18-35z" fill="#FFFFFF"/>` +
+        `</svg>`;
+      const faviconHref = `data:image/svg+xml,${encodeURIComponent(faviconSvg)}`;
+      let iconLink = document.querySelector("link[rel~='icon']");
+      if (!iconLink) {
+        iconLink = document.createElement('link');
+        iconLink.rel = 'icon';
+        document.head.appendChild(iconLink);
+      }
+      iconLink.type = 'image/svg+xml';
+      iconLink.href = faviconHref;
+
       const styleId = 'flayra-clean-focus';
       if (!document.getElementById(styleId)) {
         const s = document.createElement('style');
@@ -271,6 +291,30 @@ export default function App() {
       <NavigationContainer
         ref={navigationRef}
         linking={linking}
+        documentTitle={{
+          formatter: (_options, route) => {
+            const titles = {
+              Landing: 'Flayra — Campus Social Discovery',
+              Login: 'Flayra — Sign In',
+              ProfileSetup: 'Flayra — Complete Profile',
+              Discover: 'Flayra — Pulse',
+              CampusWall: 'Flayra — Echo Wall',
+              PostsFeed: 'Flayra — Vibes',
+              Reels: 'Flayra — Flicks',
+              ReelsUpload: 'Flayra — Publish Flick',
+              Chats: 'Flayra — Whispers',
+              Community: 'Flayra — Circles',
+              Map: 'Flayra — Orbit',
+              CrushhLeaderboard: 'Flayra — Crownboard',
+              Rankings: 'Flayra — Rankings',
+              CampusCatalog: 'Flayra — Campus Catalog',
+              Profile: 'Flayra — Profile',
+              BlindDateMatch: 'Flayra — Veil Date',
+              RandomCall: 'Flayra — Spark Live',
+            };
+            return titles[route?.name] || 'Flayra — Campus Social Discovery';
+          },
+        }}
         onReady={() => setActiveRouteName(getActiveRouteName(navigationRef.getRootState()))}
         onStateChange={(state) => setActiveRouteName(getActiveRouteName(state))}
       >

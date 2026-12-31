@@ -1,14 +1,58 @@
 const nodemailer = require('nodemailer');
 
+const smtpPort = Number(process.env.EMAIL_PORT) || 587;
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-  port: process.env.EMAIL_PORT || 587,
-  secure: false, 
+  port: smtpPort,
+  secure: smtpPort === 465,
+  connectionTimeout: 8000,
+  greetingTimeout: 8000,
+  socketTimeout: 10000,
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
 });
+
+const sendViaProvider = async ({ to, subject, html, text }) => {
+  // Optional Resend HTTPS API (works on hosts that block outbound SMTP ports like Render free tier)
+  if (process.env.RESEND_API_KEY) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const resp = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: process.env.EMAIL_FROM || 'Flayra <onboarding@resend.dev>',
+          to: [to],
+          subject,
+          html,
+          text,
+        }),
+        signal: controller.signal,
+      });
+      if (!resp.ok) {
+        const body = await resp.text().catch(() => '');
+        throw new Error(`Resend API error ${resp.status}: ${body}`);
+      }
+      return await resp.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return transporter.sendMail({
+    from: `"Flayra" <${process.env.EMAIL_USER}>`,
+    to,
+    subject,
+    html,
+    text,
+  });
+};
 
 const APP_NAME = 'FLAYRA';
 const APP_URL = process.env.APP_URL || 'http://localhost:8081';
@@ -98,8 +142,7 @@ exports.sendOTPEmail = async (email, otp, type = 'signup') => {
     </p>
   `, `Your Flayra verification code is ${otp}`);
 
-  return transporter.sendMail({
-    from: `"Flayra" <${process.env.EMAIL_USER}>`,
+  return sendViaProvider({
     to: email,
     subject,
     html,
@@ -124,8 +167,7 @@ exports.sendWelcomeEmail = async (email, firstName) => {
     </p>
   `, `Welcome to Flayra, ${firstName}! Your student account is verified.`);
 
-  return transporter.sendMail({
-    from: `"Flayra" <${process.env.EMAIL_USER}>`,
+  return sendViaProvider({
     to: email,
     subject: 'Welcome to Flayra — You\'re In',
     html,
@@ -147,8 +189,7 @@ exports.sendWelcomeBackEmail = async (email, firstName) => {
     ${goldButton('Open Flayra', APP_URL)}
   `, `Welcome back to Flayra, ${firstName}!`);
 
-  return transporter.sendMail({
-    from: `"Flayra" <${process.env.EMAIL_USER}>`,
+  return sendViaProvider({
     to: email,
     subject: 'Welcome Back to Flayra',
     html,
