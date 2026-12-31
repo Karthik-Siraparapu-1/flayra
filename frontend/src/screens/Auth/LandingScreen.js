@@ -146,6 +146,45 @@ const STEPS = [
   },
 ];
 
+const MOBILE_ONBOARDING_STEPS = [
+  {
+    key: 'welcome',
+    badge: 'FLAYRA CAMPUS',
+    icon: 'flame',
+    grad: ['#8B5CF6', '#EC4899', '#F43F5E'],
+    title: 'Your entire campus,\nin one sleek app.',
+    subtitle: 'Verified exclusively for .edu, .ac.in & .edu.in university students.',
+    pills: ['100% Student Verified', 'Fast & Private'],
+  },
+  {
+    key: 'pulse-echo',
+    badge: 'DISCOVER & SHARE',
+    icon: 'megaphone',
+    grad: ['#EC4899', '#F43F5E'],
+    title: 'Meet on Pulse.\nSpeak on Echo Wall.',
+    subtitle: 'Match by aura & class, or post anonymously inside your own college with smart safety filters.',
+    pills: ['Aura Chemistry', 'Anonymous Wall', '#Hashtags'],
+  },
+  {
+    key: 'orbit-veil',
+    badge: 'LIVE CAMPUS',
+    icon: 'compass',
+    grad: ['#38BDF8', '#0284C7'],
+    title: 'Find hangouts on Orbit.\nSpark on Veil Date.',
+    subtitle: 'Privacy-first nearby hangout radar and mutual blind-date meetups with zero clutter.',
+    pills: ['Orbit Map', 'Veil Date', 'Spark Live'],
+  },
+  {
+    key: 'whispers-vibes',
+    badge: 'CONNECT & CHAT',
+    icon: 'chatbubbles',
+    grad: ['#A78BFA', '#6D28D9'],
+    title: 'Whispers, Vibes\n& your Campus Catalog.',
+    subtitle: 'Real-time encrypted chats, clean photo/video grids, and instant access to your class & gang.',
+    pills: ['Encrypted Chat', 'Vibes Grid', 'Catalog'],
+  },
+];
+
 export default function LandingScreen({ navigation }) {
   const { isDark, colors } = useAppTheme();
   const { width } = useWindowDimensions();
@@ -165,14 +204,17 @@ export default function LandingScreen({ navigation }) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [likedReactions, setLikedReactions] = useState({});
+  const [mobileStep, setMobileStep] = useState(0);
+
+  const isMobileFlow = Platform.OS !== 'web' || width < 760;
 
   useEffect(() => {
-    if (paused) return undefined;
+    if (paused || isMobileFlow) return undefined;
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % PREVIEW_SLIDES.length);
     }, 4200);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [paused, isMobileFlow]);
 
   const currentSlide = PREVIEW_SLIDES[activeSlide];
   const handleSelectSlide = (idx) => {
@@ -186,6 +228,178 @@ export default function LandingScreen({ navigation }) {
   const toggleReaction = (key) => {
     setLikedReactions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  // Native / Mobile Step-by-Step Onboarding Flow (no long vertical scrolling!)
+  if (isMobileFlow) {
+    const step = MOBILE_ONBOARDING_STEPS[mobileStep];
+    const isLast = mobileStep === MOBILE_ONBOARDING_STEPS.length - 1;
+    const mobileTop = Platform.OS === 'web' ? 16 : Math.max(insets.top, 24) + 10;
+    const mobileBottom = Platform.OS === 'web' ? 28 : Math.max(insets.bottom, 16) + 18;
+
+    return (
+      <FluidBackground variant="royal">
+        <View style={[styles.mobileRoot, { paddingTop: mobileTop, paddingBottom: mobileBottom }]}>
+          {/* Clean Top Bar */}
+          <View style={styles.mobileHeader}>
+            <View style={styles.brandRow}>
+              <LinearGradient colors={['#8B5CF6', '#F43F5E']} style={styles.mobileLogoMark}>
+                <Icon name="flame" size={18} color="#FFFFFF" />
+              </LinearGradient>
+              <Text style={[styles.mobileBrandText, { color: colors.textPrimary }]}>FLAYRA</Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <ThemeToggle compact />
+              {!isLast && (
+                <Pressable
+                  onPress={openSignIn}
+                  style={[styles.skipPill, { borderColor: glassBorder, backgroundColor: glassBg }]}
+                >
+                  <Text style={[styles.skipText, { color: colors.textSecondary }]}>Skip</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+
+          {/* Animated Step Content */}
+          <View style={styles.mobileStage}>
+            <MotiView
+              key={step.key}
+              from={{ opacity: 0, translateX: 28, scale: 0.96 }}
+              animate={{ opacity: 1, translateX: 0, scale: 1 }}
+              transition={{ type: 'timing', duration: 280 }}
+              style={styles.mobileStepCardWrap}
+            >
+              {/* Luminous Center Orb */}
+              <View style={[styles.mobileOrbHalo, { borderColor: `${step.grad[0]}44` }]}>
+                <LinearGradient
+                  colors={step.grad}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.mobileOrb}
+                >
+                  <Icon name={step.icon} size={50} color="#FFFFFF" />
+                </LinearGradient>
+              </View>
+
+              <View
+                style={[
+                  styles.mobileBadge,
+                  {
+                    borderColor: `${step.grad[0]}55`,
+                    backgroundColor: isDark ? 'rgba(139, 92, 246, 0.14)' : 'rgba(139, 92, 246, 0.08)',
+                  },
+                ]}
+              >
+                <Text style={[styles.mobileBadgeText, { color: step.grad[0] }]}>{step.badge}</Text>
+              </View>
+
+              <Text style={[styles.mobileTitle, { color: colors.textPrimary }]}>{step.title}</Text>
+              <Text style={[styles.mobileSubtitle, { color: colors.textSecondary }]}>{step.subtitle}</Text>
+
+              <View style={styles.mobilePillsRow}>
+                {step.pills.map((pill) => (
+                  <View
+                    key={pill}
+                    style={[
+                      styles.mobileFeaturePill,
+                      {
+                        backgroundColor: glassBg,
+                        borderColor: glassBorder,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.mobileFeaturePillText, { color: colors.textPrimary }]}>
+                      {pill}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </MotiView>
+          </View>
+
+          {/* Bottom Progress & Step Controls */}
+          <View style={styles.mobileFooter}>
+            <View style={styles.dotsRow}>
+              {MOBILE_ONBOARDING_STEPS.map((s, idx) => {
+                const active = idx === mobileStep;
+                return (
+                  <Pressable
+                    key={s.key}
+                    onPress={() => setMobileStep(idx)}
+                    style={[
+                      styles.mobileDot,
+                      {
+                        width: active ? 26 : 8,
+                        backgroundColor: active ? step.grad[0] : 'rgba(139, 92, 246, 0.28)',
+                      },
+                    ]}
+                  />
+                );
+              })}
+            </View>
+
+            {!isLast ? (
+              <View style={styles.mobileBtnRow}>
+                {mobileStep > 0 && (
+                  <Pressable
+                    onPress={() => setMobileStep((prev) => Math.max(0, prev - 1))}
+                    style={[styles.mobileBackBtn, { borderColor: glassBorder, backgroundColor: glassBg }]}
+                  >
+                    <Icon name="arrow-back" size={20} color={colors.textPrimary} />
+                  </Pressable>
+                )}
+                <Pressable
+                  onPress={() => setMobileStep((prev) => prev + 1)}
+                  style={({ pressed }) => [
+                    styles.mobileContinueWrap,
+                    { opacity: pressed ? 0.9 : 1 },
+                  ]}
+                >
+                  <LinearGradient
+                    colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.mobileContinueGrad}
+                  >
+                    <Text style={styles.mobileContinueText}>Continue</Text>
+                    <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+                  </LinearGradient>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={{ gap: 10 }}>
+                <Pressable
+                  onPress={openSignUp}
+                  style={({ pressed }) => [
+                    styles.mobileContinueWrap,
+                    { opacity: pressed ? 0.9 : 1 },
+                  ]}
+                >
+                  <LinearGradient
+                    colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.mobileContinueGrad}
+                  >
+                    <Text style={styles.mobileContinueText}>Create Account</Text>
+                    <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+                  </LinearGradient>
+                </Pressable>
+                <Pressable
+                  onPress={openSignIn}
+                  style={[styles.mobileSignInBtn, { borderColor: glassBorder, backgroundColor: glassBg }]}
+                >
+                  <Text style={[styles.mobileSignInText, { color: colors.textPrimary }]}>
+                    I Have an Account
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+        </View>
+      </FluidBackground>
+    );
+  }
 
   return (
     <FluidBackground variant="royal">
@@ -1168,5 +1382,161 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     marginTop: 28,
+  },
+  // Mobile Step-by-Step Onboarding Styles
+  mobileRoot: {
+    flex: 1,
+    paddingHorizontal: 22,
+    justifyContent: 'space-between',
+  },
+  mobileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  mobileLogoMark: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileBrandText: {
+    marginLeft: 9,
+    fontSize: 16,
+    fontWeight: '900',
+    letterSpacing: 2,
+  },
+  skipPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  skipText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  mobileStage: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  mobileStepCardWrap: {
+    width: '100%',
+    maxWidth: 400,
+    alignItems: 'center',
+    gap: 16,
+  },
+  mobileOrbHalo: {
+    width: 132,
+    height: 132,
+    borderRadius: 66,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  mobileOrb: {
+    width: 108,
+    height: 108,
+    borderRadius: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.45,
+    shadowRadius: 28,
+    elevation: 10,
+  },
+  mobileBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  mobileBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+  },
+  mobileTitle: {
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: '900',
+    textAlign: 'center',
+    letterSpacing: -0.8,
+  },
+  mobileSubtitle: {
+    fontSize: 15,
+    lineHeight: 23,
+    textAlign: 'center',
+    paddingHorizontal: 8,
+  },
+  mobilePillsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  mobileFeaturePill: {
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  mobileFeaturePillText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  mobileFooter: {
+    gap: 18,
+  },
+  mobileDot: {
+    height: 7,
+    borderRadius: 4,
+  },
+  mobileBtnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  mobileBackBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileContinueWrap: {
+    flex: 1,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  mobileContinueGrad: {
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 24,
+  },
+  mobileContinueText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  mobileSignInBtn: {
+    height: 48,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileSignInText: {
+    fontSize: 15,
+    fontWeight: '700',
   },
 });

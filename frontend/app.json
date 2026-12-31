@@ -65,6 +65,12 @@
         "projectId": "534ef361-e574-4f9d-adf6-f62597f5f954"
       }
     },
-    "owner": "karthikss-team"
+    "owner": "karthikss-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/534ef361-e574-4f9d-adf6-f62597f5f954"
+    }
   }
 }

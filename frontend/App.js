@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator, StyleSheet, Platform, Text } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Platform, Text, Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,6 +11,7 @@ import ParticleBackground from './src/components/ui/ParticleBackground';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Updates from 'expo-updates';
 
 import AuthNavigator from './src/navigation/AuthNavigator';
 import MainTabNavigator from './src/navigation/MainTabNavigator';
@@ -226,6 +227,28 @@ export default function App() {
     setTimeout(async () => {
       await SplashScreen.hideAsync().catch(console.warn);
     }, 400);
+
+    // Check for Over-The-Air (OTA) app updates on native builds
+    if (Platform.OS !== 'web' && !__DEV__) {
+      (async () => {
+        try {
+          const check = await Updates.checkForUpdateAsync();
+          if (check.isAvailable) {
+            await Updates.fetchUpdateAsync();
+            Alert.alert(
+              'Update Ready',
+              'A new version of Flayra has been downloaded. Restart now to apply the latest fixes and features.',
+              [
+                { text: 'Later', style: 'cancel' },
+                { text: 'Update Now', onPress: () => Updates.reloadAsync() },
+              ]
+            );
+          }
+        } catch (err) {
+          console.log('OTA update check skipped:', err?.message || err);
+        }
+      })();
+    }
   }, []);
 
   useEffect(() => {
