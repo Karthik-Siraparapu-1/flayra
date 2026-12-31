@@ -55,7 +55,7 @@ Built exclusively for `.edu`, `.ac.in`, and `.edu.in` campuses.
 | :--- | :--- | :--- |
 | **Web App (Frontend UI)** | [`https://flayra-app.onrender.com`](https://flayra-app.onrender.com) | ✅ Live on Render Static CDN |
 | **Backend API (REST + Socket.IO)** | [`https://flayra.onrender.com`](https://flayra.onrender.com) | ✅ Live on Render (MongoDB Atlas + Brevo API) |
-| **Android APK (EAS Preview)** | Built via `eas build --platform android --profile preview` | 📦 Ready to build |
+| **Android APK (EAS Preview)** | [`Download Flayra.apk (Build #1)`](https://expo.dev/accounts/karthikss-team/projects/flayra/builds/9fd3962c-dcf5-425d-9587-6e43f56ff612) | ✅ Built & installable on Android |
 
 > **Note:** Opening `https://flayra.onrender.com` returns `Flayra API is running...` because it serves the REST & Socket.IO backend. Visit **[`https://flayra-app.onrender.com`](https://flayra-app.onrender.com)** for the full interactive Flayra UI.
 
