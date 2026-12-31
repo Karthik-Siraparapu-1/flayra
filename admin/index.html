@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Flayra Admin Console — Trust &amp; Safety</title>
+  <style>
+    :root {
+      --bg: #0D0B14;
+      --surface: #151122;
+      --surface-2: #1C1630;
+      --border: rgba(139, 92, 246, 0.24);
+      --text: #F5F3FF;
+      --muted: #A19BB8;
+      --violet: #8B5CF6;
+      --rose: #F43F5E;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --danger: #EF4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 12% 10%, rgba(139,92,246,0.16), transparent 36%),
+                  radial-gradient(circle at 88% 85%, rgba(244,63,94,0.14), transparent 36%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    /* Login Gate */
+    .gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(21, 17, 34, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--violet), var(--rose));
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 2px;
+    }
+    .brand span {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 1.6px;
+      color: #C4B5FD;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 0 6px;
+    }
+    input, select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--violet); }
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(90deg, var(--violet), var(--rose));
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #FCA5A5;
+    }
+    .btn-ok {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6EE7B7;
+    }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .err {
+      margin-top: 12px;
+      color: #FCA5A5;
+      font-size: 13px;
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.3);
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    /* App Shell */
+    .shell {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    aside {
+      padding: 20px;
+      background: rgba(18, 14, 30, 0.92);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn:hover { background: rgba(139, 92, 246, 0.12); color: var(--text); }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(139,92,246,0.28), rgba(244,63,94,0.22));
+      border-color: var(--border);
+      color: #fff;
+    }
+    main { padding: 28px; max-width: 1280px; width: 100%; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .topbar h2 { margin: 0; font-size: 26px; letter-spacing: -0.5px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .kpi .k-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi .k-val { font-size: 30px; font-weight: 900; margin-top: 6px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .split-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .bar-row { margin-bottom: 12px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--violet), var(--rose)); border-radius: 999px; }
+    .filters {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) { .filters { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-ok { background: rgba(16,185,129,0.16); color: #6EE7B7; }
+    .b-bad { background: rgba(239,68,68,0.16); color: #FCA5A5; }
+    .b-warn { background: rgba(245,158,11,0.16); color: #FCD34D; }
+    .b-info { background: rgba(139,92,246,0.18); color: #DDD6FE; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .actions-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <!-- Hidden Auth Gate -->
+  <div id="gate" class="gate">
+    <div class="gate-card">
+      <div class="brand">
+        <div class="brand-icon">🔥</div>
+        <div>
+          <h1>FLAYRA</h1>
+          <span>Internal Admin Console</span>
+        </div>
+      </div>
+      <p class="muted" style="margin:0 0 8px">Restricted Trust &amp; Safety dashboard. Completely isolated from the public app.</p>
+      <label>Backend API URL</label>
+      <input id="apiUrlInput" type="text" placeholder="https://flayra.onrender.com" value="https://flayra.onrender.com" />
+      <label>Admin API Key</label>
+      <input id="adminKeyInput" type="password" placeholder="Enter ADMIN_API_KEY" />
+      <button id="connectBtn" class="btn" style="width:100%;margin-top:18px;padding:12px;">Unlock Console</button>
+      <div id="gateErr" class="err hidden"></div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="app" class="shell hidden">
+    <aside>
+      <div class="brand">
+        <div class="brand-icon">🔥</div>
+        <div>
+          <h1>FLAYRA</h1>
+          <span>Admin • Hidden</span>
+        </div>
+      </div>
+      <button class="nav-btn active" data-tab="overview">📊 Overview</button>
+      <button class="nav-btn" data-tab="users">👥 Users &amp; Colleges</button>
+      <button class="nav-btn" data-tab="reports">🚨 Reports Queue</button>
+      <button class="nav-btn" data-tab="wall">📣 Echo Wall</button>
+      <button class="nav-btn" data-tab="audit">🧾 Audit Log</button>
+      <div style="margin-top:auto;padding-top:16px;border-top:1px solid var(--border)">
+        <button id="logoutBtn" class="btn btn-ghost" style="width:100%">Lock &amp; Sign Out</button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <h2 id="pageTitle">Overview</h2>
+        <button id="refreshBtn" class="btn btn-ghost btn-sm">↻ Refresh Data</button>
+      </div>
+
+      <!-- Overview Tab -->
+      <section id="tab-overview">
+        <div id="kpiGrid" class="kpi-grid"></div>
+        <div class="split-2">
+          <div class="panel">
+            <h3 style="margin:0 0 14px">Users by College</h3>
+            <div id="uniBars"></div>
+          </div>
+          <div class="panel">
+            <h3 style="margin:0 0 14px">Users by Branch</h3>
+            <div id="branchBars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users Tab -->
+      <section id="tab-users" class="hidden">
+        <div class="panel">
+          <div class="filters">
+            <input id="userSearch" placeholder="Search name, @username, email, enrollment ID, or gang..." />
+            <input id="uniFilter" placeholder="Filter by college (optional)" />
+            <select id="statusFilter">
+              <option value="all">All Statuses</option>
+              <option value="active">Active Only</option>
+              <option value="suspended">Suspended Only</option>
+            </select>
+            <button id="userSearchBtn" class="btn">Filter</button>
+          </div>
+          <div class="muted" id="userCount" style="margin-bottom:10px"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>College &amp; Branch</th>
+                <th>Enrollment / Gang</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Reports Tab -->
+      <section id="tab-reports" class="hidden">
+        <div class="panel">
+          <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+            <select id="reportFilter" style="max-width:220px">
+              <option value="all">All Reports</option>
+              <option value="pending">Pending</option>
+              <option value="reviewed">Reviewed</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Reported User</th>
+                <th>Reporter</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reportsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Echo Wall Tab -->
+      <section id="tab-wall" class="hidden">
+        <div class="panel">
+          <table>
+            <thead>
+              <tr>
+                <th>College</th>
+                <th>Content</th>
+                <th>Mode</th>
+                <th>Created</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="wallBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Audit Log Tab -->
+      <section id="tab-audit" class="hidden">
+        <div class="panel">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      apiUrl: sessionStorage.getItem('flayra_admin_api') || 'https://flayra.onrender.com',
+      adminKey: sessionStorage.getItem('flayra_admin_key') || '',
+      tab: 'overview',
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+    async function api(path, opts = {}) {
+      const res = await fetch(`${state.apiUrl.replace(/\/+$/, '')}${path}`, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-key': state.adminKey,
+          ...(opts.headers || {}),
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function renderBars(el, items) {
+      if (!items?.length) { el.innerHTML = '<div class="muted">No data yet.</div>'; return; }
+      const max = Math.max(...items.map((i) => i.count), 1);
+      el.innerHTML = items.map((i) => `
+        <div class="bar-row">
+          <div class="bar-head"><span>${esc(i.name)}</span><strong>${i.count}</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((i.count / max) * 100)}%"></div></div>
+        </div>
+      `).join('');
+    }
+
+    async function loadOverview() {
+      const data = await api('/admin/overview');
+      const s = data.stats;
+      const cards = [
+        ['Total Students', s.totalUsers],
+        ['Completed Profiles', s.completedProfiles],
+        ['Suspended Accounts', s.suspendedUsers],
+        ['Pending Reports', s.pendingReports],
+        ['Echo Wall Posts', s.totalWallPosts],
+        ['Vibes & Flicks', s.totalPosts + s.totalReels],
+      ];
+      $('kpiGrid').innerHTML = cards.map(([label, val]) => `
+        <div class="kpi"><div class="k-label">${label}</div><div class="k-val">${val}</div></div>
+      `).join('');
+      renderBars($('uniBars'), data.byUniversity);
+      renderBars($('branchBars'), data.byBranch);
+    }
+
+    async function loadUsers() {
+      const q = encodeURIComponent($('userSearch').value.trim());
+      const university = encodeURIComponent($('uniFilter').value.trim());
+      const status = encodeURIComponent($('statusFilter').value);
+      const data = await api(`/admin/users?q=${q}&university=${university}&status=${status}&limit=100`);
+      $('userCount').textContent = `Showing ${data.users.length} of ${data.total} students`;
+      $('usersBody').innerHTML = data.users.map((u) => `
+        <tr>
+          <td>
+            <strong>${esc(u.firstName)} ${esc(u.lastName)}</strong><br/>
+            <span class="muted">@${esc(u.nickname)} • ${esc(u.email)}</span>
+          </td>
+          <td>
+            ${esc(u.university)}<br/>
+            <span class="muted">${esc(u.branch || 'No branch')} ${u.class ? '• ' + esc(u.class) : ''}</span>
+          </td>
+          <td>
+            ${u.enrollmentId ? `<span class="badge b-info">${esc(u.enrollmentId)}</span>` : '<span class="muted">—</span>'}<br/>
+            <span class="muted">${esc(u.gangName || '')}</span>
+          </td>
+          <td>
+            ${u.isSuspended
+              ? `<span class="badge b-bad">Suspended</span><div class="muted">${esc(u.suspendedReason || '')}</div>`
+              : `<span class="badge b-ok">Active</span>`}
+          </td>
+          <td>
+            <button class="btn btn-sm ${u.isSuspended ? 'btn-ok' : 'btn-danger'}" onclick="toggleSuspend('${u._id}', ${!u.isSuspended}, '${esc(u.nickname)}')">
+              ${u.isSuspended ? 'Restore' : 'Suspend'}
+            </button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" class="muted">No matching users found.</td></tr>';
+    }
+
+    window.toggleSuspend = async (id, suspend, nickname) => {
+      let reason = '';
+      if (suspend) {
+        reason = prompt(`Reason for suspending @${nickname}?`, 'Violation of campus safety guidelines');
+        if (reason === null) return;
+      }
+      await api(`/admin/users/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isSuspended: suspend, reason }),
+      });
+      await loadCurrent();
+    };
+
+    async function loadReports() {
+      const status = encodeURIComponent($('reportFilter').value);
+      const data = await api(`/admin/reports?status=${status}`);
+      $('reportsBody').innerHTML = data.reports.map((r) => `
+        <tr>
+          <td>
+            <strong>@${esc(r.reportedUserId?.nickname || 'deleted')}</strong><br/>
+            <span class="muted">${esc(r.reportedUserId?.university || '')}</span>
+          </td>
+          <td>@${esc(r.reporterId?.nickname || 'deleted')}</td>
+          <td>${esc(r.reason)}</td>
+          <td><span class="badge ${r.status === 'pending' ? 'b-warn' : r.status === 'resolved' ? 'b-ok' : 'b-info'}">${esc(r.status)}</span></td>
+          <td>
+            <div class="actions-row">
+              <button class="btn btn-sm btn-ghost" onclick="setReportStatus('${r._id}','reviewed')">Reviewed</button>
+              <button class="btn btn-sm btn-ok" onclick="setReportStatus('${r._id}','resolved')">Resolve</button>
+              ${r.reportedUserId?._id && !r.reportedUserId?.isSuspended
+                ? `<button class="btn btn-sm btn-danger" onclick="toggleSuspend('${r.reportedUserId._id}',true,'${esc(r.reportedUserId.nickname)}')">Suspend</button>`
+                : ''}
+            </div>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" class="muted">No reports in this queue.</td></tr>';
+    }
+
+    window.setReportStatus = async (id, status) => {
+      await api(`/admin/reports/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      await loadReports();
+    };
+
+    async function loadWall() {
+      const data = await api('/admin/wall');
+      $('wallBody').innerHTML = data.posts.map((p) => `
+        <tr>
+          <td>${esc(p.university)}</td>
+          <td>${esc(p.content)}</td>
+          <td><span class="badge ${p.isAnonymous ? 'b-info' : 'b-ok'}">${p.isAnonymous ? 'Anonymous' : 'Named'}</span></td>
+          <td class="muted">${new Date(p.createdAt).toLocaleString()}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="deleteWall('${p._id}')">Delete</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" class="muted">No Echo Wall posts yet.</td></tr>';
+    }
+
+    window.deleteWall = async (id) => {
+      if (!confirm('Permanently delete this Echo Wall post?')) return;
+      await api(`/admin/wall/${id}`, { method: 'DELETE' });
+      await loadWall();
+    };
+
+    async function loadAudit() {
+      const data = await api('/admin/audit');
+      $('auditBody').innerHTML = data.logs.map((l) => `
+        <tr>
+          <td class="muted">${new Date(l.createdAt).toLocaleString()}</td>
+          <td><span class="badge b-info">${esc(l.action)}</span></td>
+          <td class="muted">${esc(l.targetType)} ${esc(l.targetId)}</td>
+          <td>${esc(l.details)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="muted">No admin actions recorded yet.</td></tr>';
+    }
+
+    const titles = {
+      overview: 'Overview',
+      users: 'Users & Colleges',
+      reports: 'Reports Queue',
+      wall: 'Echo Wall Moderation',
+      audit: 'Audit Log',
+    };
+
+    async function loadCurrent() {
+      try {
+        if (state.tab === 'overview') await loadOverview();
+        else if (state.tab === 'users') await loadUsers();
+        else if (state.tab === 'reports') await loadReports();
+        else if (state.tab === 'wall') await loadWall();
+        else if (state.tab === 'audit') await loadAudit();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function showTab(tab) {
+      state.tab = tab;
+      $('pageTitle').textContent = titles[tab] || 'Overview';
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('main > section').forEach((s) => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
+      loadCurrent();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+    $('refreshBtn').addEventListener('click', loadCurrent);
+    $('userSearchBtn').addEventListener('click', loadUsers);
+    $('userSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadUsers(); });
+    $('statusFilter').addEventListener('change', loadUsers);
+    $('reportFilter').addEventListener('change', loadReports);
+
+    $('connectBtn').addEventListener('click', async () => {
+      $('gateErr').classList.add('hidden');
+      state.apiUrl = $('apiUrlInput').value.trim() || 'https://flayra.onrender.com';
+      state.adminKey = $('adminKeyInput').value.trim();
+      if (!state.adminKey) {
+        $('gateErr').textContent = 'Please enter your ADMIN_API_KEY.';
+        $('gateErr').classList.remove('hidden');
+        return;
+      }
+      try {
+        await api('/admin/overview');
+        sessionStorage.setItem('flayra_admin_api', state.apiUrl);
+        sessionStorage.setItem('flayra_admin_key', state.adminKey);
+        $('gate').classList.add('hidden');
+        $('app').classList.remove('hidden');
+        showTab('overview');
+      } catch (err) {
+        $('gateErr').textContent = err.message;
+        $('gateErr').classList.remove('hidden');
+      }
+    });
+
+    $('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem('flayra_admin_key');
+      state.adminKey = '';
+      $('adminKeyInput').value = '';
+      $('app').classList.add('hidden');
+      $('gate').classList.remove('hidden');
+    });
+
+    // Auto-unlock if session already verified in this browser tab
+    if (state.adminKey) {
+      $('apiUrlInput').value = state.apiUrl;
+      $('adminKeyInput').value = state.adminKey;
+      api('/admin/overview').then(() => {
+        $('gate').classList.add('hidden');
+        $('app').classList.remove('hidden');
+        showTab('overview');
+      }).catch(() => {
+        sessionStorage.removeItem('flayra_admin_key');
+      });
+    }
+  </script>
+</body>
+</html>

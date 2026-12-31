@@ -24,6 +24,13 @@ const protect = async (req, res, next) => {
       if (!user) {
         return res.status(401).json({ error: 'Not authorized, user not found' });
       }
+      if (user.isSuspended) {
+        return res.status(403).json({
+          error: user.suspendedReason
+            ? `Account suspended: ${user.suspendedReason}`
+            : 'Account suspended by Flayra Trust & Safety.',
+        });
+      }
 
       req.user = user;
       return next();

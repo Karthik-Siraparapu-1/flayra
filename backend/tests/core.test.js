@@ -489,3 +489,29 @@ test('wallController.deleteWallPost allows only the author and mentions keep inn
     WallPost.findById = origFindById;
   }
 });
+
+test('adminMiddleware.requireAdmin isolates admin routes with ADMIN_API_KEY', () => {
+  const { requireAdmin } = require('../middleware/adminMiddleware');
+  const prevKey = process.env.ADMIN_API_KEY;
+  try {
+    delete process.env.ADMIN_API_KEY;
+    const disabledRes = createMockRes();
+    let called = false;
+    requireAdmin({ headers: {} }, disabledRes, () => { called = true; });
+    assert.equal(disabledRes.statusCode, 503);
+    assert.equal(called, false);
+
+    process.env.ADMIN_API_KEY = 'super_secret_admin_test_key';
+    const badRes = createMockRes();
+    requireAdmin({ headers: { 'x-admin-key': 'wrong_key' } }, badRes, () => { called = true; });
+    assert.equal(badRes.statusCode, 401);
+    assert.equal(called, false);
+
+    const okRes = createMockRes();
+    requireAdmin({ headers: { 'x-admin-key': 'super_secret_admin_test_key' } }, okRes, () => { called = true; });
+    assert.equal(called, true);
+  } finally {
+    if (prevKey === undefined) delete process.env.ADMIN_API_KEY;
+    else process.env.ADMIN_API_KEY = prevKey;
+  }
+});

@@ -117,6 +117,9 @@ const UserSchema = new mongoose.Schema({
     default: 'Campus Soulmate'
   },
   globalScore: { type: Number, default: 0 },
+  isSuspended: { type: Boolean, default: false, index: true },
+  suspendedReason: { type: String, default: '' },
+  suspendedAt: { type: Date, default: null },
   isBannedFromBlindDate: { type: Boolean, default: false },
   blindDateProfile: {
     isEnrolled: { type: Boolean, default: false },
