@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MotiView } from 'moti';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useAppTheme } from '../../store/themeStore';
 import ThemeToggle from '../../components/ui/ThemeToggle';
@@ -148,7 +149,11 @@ const STEPS = [
 export default function LandingScreen({ navigation }) {
   const { isDark, colors } = useAppTheme();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isWide = width >= 920;
+  const isCompact = width < 480;
+  const topInset = Platform.OS === 'web' ? 14 : Math.max(insets.top, 28) + 8;
+  const bottomInset = Platform.OS === 'web' ? 56 : Math.max(insets.bottom, 20) + 32;
 
   const glassBg = isDark ? 'rgba(20, 15, 34, 0.78)' : 'rgba(255, 255, 255, 0.90)';
   const glassBorder = isDark ? 'rgba(139, 92, 246, 0.28)' : 'rgba(109, 40, 217, 0.16)';
@@ -186,7 +191,7 @@ export default function LandingScreen({ navigation }) {
     <FluidBackground variant="royal">
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Top Glass Navigation Bar */}
@@ -194,31 +199,42 @@ export default function LandingScreen({ navigation }) {
           style={[
             styles.navBar,
             {
+              paddingTop: topInset,
+              paddingBottom: 12,
+              paddingHorizontal: isCompact ? 16 : 20,
               borderBottomColor: glassBorder,
-              backgroundColor: isDark ? 'rgba(13, 11, 20, 0.72)' : 'rgba(250, 249, 254, 0.82)',
+              backgroundColor: isDark ? 'rgba(13, 11, 20, 0.78)' : 'rgba(250, 249, 254, 0.88)',
             },
             Platform.OS === 'web' && { backdropFilter: 'blur(16px)' },
           ]}
         >
           <View style={styles.navInner}>
             <View style={styles.brandRow}>
-              <LinearGradient colors={['#8B5CF6', '#F43F5E']} style={styles.brandIcon}>
-                <Icon name="flame" size={20} color="#FFFFFF" />
+              <LinearGradient
+                colors={['#8B5CF6', '#F43F5E']}
+                style={[styles.brandIcon, isCompact && { width: 34, height: 34, borderRadius: 10 }]}
+              >
+                <Icon name="flame" size={isCompact ? 18 : 20} color="#FFFFFF" />
               </LinearGradient>
-              <View style={{ marginLeft: 10 }}>
-                <Text style={[styles.brandName, { color: colors.textPrimary }]}>FLAYRA</Text>
-                <Text style={[styles.brandTag, { color: isDark ? '#C4B5FD' : '#6D28D9' }]}>
-                  CAMPUS NETWORK
+              <View style={{ marginLeft: isCompact ? 8 : 10 }}>
+                <Text style={[styles.brandName, { color: colors.textPrimary }, isCompact && { fontSize: 15, letterSpacing: 1.6 }]}>
+                  FLAYRA
                 </Text>
+                {!isCompact && (
+                  <Text style={[styles.brandTag, { color: isDark ? '#C4B5FD' : '#6D28D9' }]}>
+                    CAMPUS NETWORK
+                  </Text>
+                )}
               </View>
             </View>
 
             <View style={styles.navActions}>
-              <ThemeToggle />
+              <ThemeToggle compact={!isWide} />
               <Pressable
                 onPress={openSignIn}
                 style={({ hovered, pressed }) => [
                   styles.navGhostBtn,
+                  isCompact && { paddingHorizontal: 13, paddingVertical: 7 },
                   {
                     borderColor: glassBorder,
                     backgroundColor: hovered
@@ -255,7 +271,7 @@ export default function LandingScreen({ navigation }) {
         </View>
 
         {/* Hero Section */}
-        <PageTransition delay={0} distance={14} duration={260} style={styles.section}>
+        <PageTransition delay={0} distance={14} duration={260} style={[styles.section, isCompact && { marginTop: 28, paddingHorizontal: 16 }]}>
           <View style={[styles.heroGrid, isWide && styles.heroGridWide]}>
             <View style={[styles.heroLeft, isWide && { flex: 1.08 }]}>
               <View

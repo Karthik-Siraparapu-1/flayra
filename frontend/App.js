@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator, StyleSheet, Platform, Text, ImageBackground } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Platform, Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MotiView } from 'moti';
 import { COLORS } from './src/theme/designSystem';
@@ -240,46 +242,46 @@ export default function App() {
   if (isInitializing) {
     return (
       <View style={styles.loadingContainer}>
-        <ImageBackground
-          source={require('./assets/images/splash_screen_bg.jpg')}
+        <LinearGradient
+          colors={['#0D0B14', '#1A112E', '#0D0B14']}
           style={StyleSheet.absoluteFill}
-          resizeMode="cover"
-        >
-          <LinearGradient
-            colors={['rgba(7,7,9,0.5)', 'rgba(7,7,9,0.85)', '#070709']}
-            style={StyleSheet.absoluteFill}
-          />
-          <ParticleBackground count={20} color={COLORS.gold} />
-          
-          <View style={styles.loadingContent}>
-            <MotiView
-              from={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 200, damping: 12 }}
+        />
+        <ParticleBackground count={16} color="#8B5CF6" />
+
+        <View style={styles.loadingContent}>
+          <MotiView
+            from={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 200, damping: 14 }}
+          >
+            <LinearGradient
+              colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
               style={styles.logoBadge}
             >
-              <Text style={styles.crownIcon}>👑</Text>
-            </MotiView>
+              <Icon name="flame" size={44} color="#FFFFFF" />
+            </LinearGradient>
+          </MotiView>
 
-            <MotiView
-              from={{ opacity: 0, translateY: 20 }}
-              animate={{ opacity: 1, translateY: 0 }}
-              transition={{ type: 'spring', delay: 200 }}
-            >
-              <Text style={styles.loadingText}>FLAYRA</Text>
-              <Text style={styles.loadingSubtext}>THE ROYAL CAMPUS SOCIETY</Text>
-            </MotiView>
+          <MotiView
+            from={{ opacity: 0, translateY: 16 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: 'spring', delay: 160 }}
+          >
+            <Text style={styles.loadingText}>FLAYRA</Text>
+            <Text style={styles.loadingSubtext}>CAMPUS NETWORK</Text>
+          </MotiView>
 
-            <MotiView
-              from={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ type: 'timing', delay: 400 }}
-              style={styles.spinnerContainer}
-            >
-              <ActivityIndicator size="large" color={COLORS.gold} />
-            </MotiView>
-          </View>
-        </ImageBackground>
+          <MotiView
+            from={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ type: 'timing', delay: 300 }}
+            style={styles.spinnerContainer}
+          >
+            <ActivityIndicator size="large" color="#8B5CF6" />
+          </MotiView>
+        </View>
       </View>
     );
   }
@@ -287,71 +289,69 @@ export default function App() {
   const isSetupRequired = isAuthenticated && user && !user.profileCompleted;
 
   return (
-    <AppErrorBoundary>
-      <NavigationContainer
-        ref={navigationRef}
-        linking={linking}
-        documentTitle={{
-          formatter: (_options, route) => {
-            const titles = {
-              Landing: 'Flayra — Campus Social Discovery',
-              Login: 'Flayra — Sign In',
-              ProfileSetup: 'Flayra — Complete Profile',
-              Discover: 'Flayra — Pulse',
-              CampusWall: 'Flayra — Echo Wall',
-              PostsFeed: 'Flayra — Vibes',
-              Reels: 'Flayra — Flicks',
-              ReelsUpload: 'Flayra — Publish Flick',
-              Chats: 'Flayra — Whispers',
-              Community: 'Flayra — Circles',
-              Map: 'Flayra — Orbit',
-              CrushhLeaderboard: 'Flayra — Crownboard',
-              Rankings: 'Flayra — Rankings',
-              CampusCatalog: 'Flayra — Campus Catalog',
-              Profile: 'Flayra — Profile',
-              BlindDateMatch: 'Flayra — Veil Date',
-              RandomCall: 'Flayra — Spark Live',
-            };
-            return titles[route?.name] || 'Flayra — Campus Social Discovery';
-          },
-        }}
-        onReady={() => setActiveRouteName(getActiveRouteName(navigationRef.getRootState()))}
-        onStateChange={(state) => setActiveRouteName(getActiveRouteName(state))}
-      >
-        {!isAuthenticated || isSetupRequired ? (
-          <AuthNavigator />
-        ) : (
-          <>
-            <MainTabNavigator activeRouteName={activeRouteName} navigationRef={navigationRef} />
-            <HangoutRadar />
-          </>
-        )}
-      </NavigationContainer>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-    </AppErrorBoundary>
+    <SafeAreaProvider>
+      <AppErrorBoundary>
+        <NavigationContainer
+          ref={navigationRef}
+          linking={linking}
+          documentTitle={{
+            formatter: (_options, route) => {
+              const titles = {
+                Landing: 'Flayra — Campus Social Discovery',
+                Login: 'Flayra — Sign In',
+                ProfileSetup: 'Flayra — Complete Profile',
+                Discover: 'Flayra — Pulse',
+                CampusWall: 'Flayra — Echo Wall',
+                PostsFeed: 'Flayra — Vibes',
+                Reels: 'Flayra — Flicks',
+                ReelsUpload: 'Flayra — Publish Flick',
+                Chats: 'Flayra — Whispers',
+                Community: 'Flayra — Circles',
+                Map: 'Flayra — Orbit',
+                CrushhLeaderboard: 'Flayra — Crownboard',
+                Rankings: 'Flayra — Rankings',
+                CampusCatalog: 'Flayra — Campus Catalog',
+                Profile: 'Flayra — Profile',
+                BlindDateMatch: 'Flayra — Veil Date',
+                RandomCall: 'Flayra — Spark Live',
+              };
+              return titles[route?.name] || 'Flayra — Campus Social Discovery';
+            },
+          }}
+          onReady={() => setActiveRouteName(getActiveRouteName(navigationRef.getRootState()))}
+          onStateChange={(state) => setActiveRouteName(getActiveRouteName(state))}
+        >
+          {!isAuthenticated || isSetupRequired ? (
+            <AuthNavigator />
+          ) : (
+            <>
+              <MainTabNavigator activeRouteName={activeRouteName} navigationRef={navigationRef} />
+              <HangoutRadar />
+            </>
+          )}
+        </NavigationContainer>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+      </AppErrorBoundary>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  loadingContainer: { flex: 1, backgroundColor: COLORS.background },
+  loadingContainer: { flex: 1, backgroundColor: '#0D0B14' },
   loadingContent: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   logoBadge: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: 'rgba(212, 175, 55, 0.15)',
-    borderWidth: 2,
-    borderColor: COLORS.goldBorder,
+    width: 88,
+    height: 88,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
-    shadowColor: COLORS.gold,
+    shadowColor: '#8B5CF6',
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 20,
+    shadowOpacity: 0.7,
+    shadowRadius: 24,
   },
-  crownIcon: { fontSize: 42 },
-  loadingText: { fontSize: 38, fontWeight: '900', color: COLORS.white, letterSpacing: 6, textAlign: 'center', textTransform: 'uppercase' },
-  loadingSubtext: { fontSize: 11, color: COLORS.gold, marginTop: 8, fontWeight: '800', letterSpacing: 3, textAlign: 'center' },
-  spinnerContainer: { marginTop: 40 },
+  loadingText: { fontSize: 36, fontWeight: '900', color: COLORS.white, letterSpacing: 6, textAlign: 'center', textTransform: 'uppercase' },
+  loadingSubtext: { fontSize: 11, color: '#C4B5FD', marginTop: 8, fontWeight: '800', letterSpacing: 3, textAlign: 'center' },
+  spinnerContainer: { marginTop: 36 },
 });
