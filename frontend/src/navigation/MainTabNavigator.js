@@ -4,7 +4,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import { Platform, View, StyleSheet, useWindowDimensions } from 'react-native';
-import { COLORS, SHADOWS } from '../theme/designSystem';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { SHADOWS } from '../theme/designSystem';
 import { useAppTheme } from '../store/themeStore';
 import DesktopSideNav from '../components/ui/DesktopSideNav';
 
@@ -24,7 +26,10 @@ const Stack = createNativeStackNavigator();
 function BottomTabs() {
   const { isDark, colors } = useAppTheme();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isDesktopWeb = Platform.OS === 'web' && width >= 860;
+  const activeColor = isDark ? '#A78BFA' : '#6D28D9';
+  const bottomOffset = Platform.OS === 'web' ? 18 : Math.max(insets.bottom, 12) + 8;
 
   return (
     <Tab.Navigator
@@ -45,21 +50,29 @@ function BottomTabs() {
           else if (route.name === 'Rankings') iconName = focused ? 'trophy' : 'trophy-outline';
 
           if (isDiscover) {
+            if (focused) {
+              return (
+                <LinearGradient
+                  colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.discoverTabActive}
+                >
+                  <Icon name={iconName} size={23} color="#FFFFFF" />
+                </LinearGradient>
+              );
+            }
             return (
-              <View style={[
-                styles.discoverTabWrapper,
-                focused
-                  ? styles.discoverTabActive
-                  : {
-                      backgroundColor: isDark ? 'rgba(212, 175, 55, 0.14)' : 'rgba(184, 146, 40, 0.14)',
-                      borderColor: isDark ? 'rgba(212, 175, 55, 0.42)' : 'rgba(150, 120, 30, 0.4)',
-                    }
-              ]}>
-                <Icon 
-                  name={iconName} 
-                  size={24} 
-                  color={focused ? '#09090B' : (isDark ? COLORS.gold : '#8C6A11')} 
-                />
+              <View
+                style={[
+                  styles.discoverTabWrapper,
+                  {
+                    backgroundColor: isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(139, 92, 246, 0.10)',
+                    borderColor: isDark ? 'rgba(139, 92, 246, 0.45)' : 'rgba(109, 40, 217, 0.28)',
+                  },
+                ]}
+              >
+                <Icon name={iconName} size={22} color={activeColor} />
               </View>
             );
           }
@@ -68,43 +81,52 @@ function BottomTabs() {
             <View style={styles.tabIconWrapper}>
               <Icon name={iconName} size={22} color={color} />
               {focused && (
-                <View
-                  style={[
-                    styles.activeTabDot,
-                    { backgroundColor: isDark ? COLORS.gold : '#8C6A11' },
-                  ]}
-                />
+                <View style={[styles.activeTabDot, { backgroundColor: activeColor }]} />
               )}
             </View>
           );
         },
-        tabBarActiveTintColor: isDark ? COLORS.gold : '#8C6A11',
-        tabBarInactiveTintColor: isDark ? '#71717A' : '#6B7280',
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: isDark ? '#7E7A94' : '#6B7280',
         tabBarShowLabel: false,
-        tabBarItemStyle: Platform.OS === 'web' ? { outlineStyle: 'none', borderRightWidth: 0, borderLeftWidth: 0 } : undefined,
+        tabBarItemStyle: {
+          flex: 1,
+          height: 64,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingVertical: 0,
+          ...(Platform.OS === 'web' ? { outlineStyle: 'none', borderRightWidth: 0, borderLeftWidth: 0 } : {}),
+        },
+        tabBarIconStyle: {
+          width: 48,
+          height: 48,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
         tabBarStyle: isDesktopWeb
           ? { display: 'none' }
           : {
           position: 'absolute',
-          bottom: Platform.OS === 'ios' ? 26 : 18,
-          left: 18,
-          right: 18,
-          height: 66,
-          borderRadius: 33,
+          bottom: bottomOffset,
+          left: 16,
+          right: 16,
+          height: 64,
+          paddingTop: 0,
+          paddingBottom: 0,
+          borderRadius: 32,
           backgroundColor: isDark
-            ? (Platform.OS === 'ios' ? 'rgba(14, 13, 18, 0.84)' : 'rgba(14, 13, 18, 0.96)')
-            : (Platform.OS === 'ios' ? 'rgba(255, 255, 255, 0.90)' : 'rgba(255, 255, 255, 0.98)'),
+            ? (Platform.OS === 'ios' ? 'rgba(18, 14, 30, 0.88)' : 'rgba(18, 14, 30, 0.96)')
+            : (Platform.OS === 'ios' ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.98)'),
           borderTopWidth: 1,
           borderWidth: 1,
-          borderColor: isDark ? 'rgba(212, 175, 55, 0.24)' : 'rgba(17, 17, 21, 0.12)',
+          borderColor: isDark ? 'rgba(139, 92, 246, 0.28)' : 'rgba(109, 40, 217, 0.14)',
           ...(isDark ? SHADOWS.royalCard : {
-            shadowColor: '#000',
+            shadowColor: '#6D28D9',
             shadowOffset: { width: 0, height: 8 },
             shadowOpacity: 0.12,
-            shadowRadius: 20,
+            shadowRadius: 18,
             elevation: 8,
           }),
-          paddingBottom: 0,
           overflow: 'hidden',
           ...(Platform.OS === 'web' ? { maxWidth: 680, marginLeft: 'auto', marginRight: 'auto' } : {}),
         },
@@ -130,34 +152,37 @@ const styles = StyleSheet.create({
   tabIconWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-    height: 38,
+    width: 44,
+    height: 44,
     position: 'relative',
   },
   activeTabDot: {
     position: 'absolute',
-    bottom: -6,
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: COLORS.gold,
+    bottom: 2,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
   },
   discoverTabWrapper: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
   },
   discoverTabActive: {
-    backgroundColor: COLORS.gold,
-    borderColor: COLORS.goldLight,
-    ...SHADOWS.glowGold,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    elevation: 6,
   },
-  discoverTabInactive: {
-    backgroundColor: 'rgba(212, 175, 55, 0.12)',
-    borderColor: 'rgba(212, 175, 55, 0.35)',
-  }
 });
 
 export default function MainTabNavigator({ activeRouteName = 'Discover', navigationRef }) {
