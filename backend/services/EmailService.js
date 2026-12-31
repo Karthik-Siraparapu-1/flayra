@@ -15,7 +15,40 @@ const transporter = nodemailer.createTransport({
 });
 
 const sendViaProvider = async ({ to, subject, html, text }) => {
-  // Optional Resend HTTPS API (works on hosts that block outbound SMTP ports like Render free tier)
+  // 1. Optional Brevo HTTPS API (300 free emails/day, works on Render free tier, allows verified Gmail sender with NO custom domain!)
+  if (process.env.BREVO_API_KEY) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const senderEmail = process.env.BREVO_SENDER_EMAIL || process.env.EMAIL_USER;
+      const senderName = process.env.BREVO_SENDER_NAME || 'Flayra';
+      const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': process.env.BREVO_API_KEY,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: to }],
+          subject,
+          htmlContent: html,
+          textContent: text,
+        }),
+        signal: controller.signal,
+      });
+      if (!resp.ok) {
+        const body = await resp.text().catch(() => '');
+        throw new Error(`Brevo API error ${resp.status}: ${body}`);
+      }
+      return await resp.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // 2. Optional Resend HTTPS API (works on hosts that block outbound SMTP ports like Render free tier)
   if (process.env.RESEND_API_KEY) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
