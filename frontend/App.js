@@ -100,7 +100,7 @@ const getActiveRouteName = (state) => {
 };
 
 const linking = {
-  prefixes: ['http://localhost:8081', 'flayra://'],
+  prefixes: ['http://localhost:8081', 'https://flayra-app.onrender.com', 'flayra://'],
   config: {
     screens: {
       BottomTabs: {
@@ -126,7 +126,7 @@ const linking = {
       ReelsUpload: 'flicks/upload',
       CreateHangout: 'orbit/new-ping',
       HangoutPings: 'orbit/pings',
-      Landing: '',
+      Landing: 'welcome',
       Login: 'login',
       ProfileSetup: 'setup',
     },
