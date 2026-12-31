@@ -13,10 +13,11 @@ Built exclusively for `.edu`, `.ac.in`, and `.edu.in` campuses.
   <img src="https://img.shields.io/badge/MongoDB-Mongoose%209-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
   <img src="https://img.shields.io/badge/Socket.IO-4-010101?style=for-the-badge&logo=socketdotio&logoColor=white" alt="Socket.IO" />
   <img src="https://img.shields.io/badge/Expo-54%20%7C%20RN%200.81-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo 54" />
-  <img src="https://img.shields.io/badge/Tests-15%2F15%20Passing-10B981?style=for-the-badge" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-19%2F19%20Passing-10B981?style=for-the-badge" alt="Tests Passing" />
+  <a href="https://flayra.onrender.com"><img src="https://img.shields.io/badge/API-Live%20on%20Render-8B5CF6?style=for-the-badge&logo=render&logoColor=white" alt="Live API" /></a>
 </p>
 
-[Features](#-features) • [Showcase](#-product-showcase) • [Architecture](#-system-architecture) • [Workflows](#-core-workflows) • [Setup](#-getting-started) • [API](#-api-overview)
+[Live API](https://flayra.onrender.com) • [Features](#-features) • [Showcase](#-product-showcase) • [Architecture](#-system-architecture) • [Workflows](#-core-workflows) • [Setup](#-getting-started) • [API](#-api-overview)
 
 </div>
 
@@ -32,19 +33,35 @@ Built exclusively for `.edu`, `.ac.in`, and `.edu.in` campuses.
 
 | Key Experience | What Makes It Stand Out |
 | :--- | :--- |
-| 🔐 **Verified Campus Auth** | Passwordless university-email OTP login (`.edu`, `.ac.in`, `.edu.in`) with JWT sessions & strict rate limiting. |
-| 🔥 **Discover & Aura Chemistry** | Ranks students using intent alignment, aura energy, Jaccard interest similarity, and bio cosine similarity — accelerated by a Bloom filter. |
-| 💬 **Real-Time Match Chat** | Authenticated Socket.IO rooms with typing indicators, persisted MongoDB read receipts, and push notifications. |
-| 🎬 **Campus Reels** | Short-form video feed with Cloudinary uploads, likes, hybrid feed ranking, and nightly `node-cron` scoring. |
-| 🏛️ **Communities & Voice Stages** | University-scoped or open groups with live chat, WebRTC voice stages, and recording libraries. |
-| 📍 **Hangout Pings & Radar** | In-memory QuadTree spatial indexing broadcasts live hangout pings **only to nearby users' private rooms** (no raw coordinate leaks). |
-| 🎭 **Blind Date** | Anonymous matching by questionnaire & availability overlap, **mutual confirmation**, midpoint venues, code verification, and moderation review. |
-| 👑 **Crushh & Leaderboards** | Anonymous semester-based crush voting, private crush list, and university / state / country / global leaderboards. |
-| 📹 **Random Video Calls** | Authenticated WebRTC queue & signaling with optional TURN server support for strict NAT networks. |
+| 🔐 **Verified Campus Auth** | Passwordless university-email OTP login (`.edu`, `.ac.in`, `.edu.in`) + optional password login, JWT sessions & strict rate limiting. |
+| 🔥 **Pulse (Discover & Aura Chemistry)** | Ranks students using `O(n)` cosine similarity, intent alignment, aura energy & Jaccard interests — with search, College/Branch/Class filters & Bloom filter acceleration. |
+| 💬 **Whispers (Real-Time Chat)** | Authenticated Socket.IO rooms with `@mentions`, typing indicators, persisted MongoDB read receipts & push notifications. |
+| 🎬 **Flicks (Campus Reels)** | Short-form video feed with Cloudinary uploads, 2-column Creator Studio, likes, hybrid ranking & nightly `node-cron` scoring. |
+| 📣 **Echo Wall (Campus Wall)** | Scoped anonymous campus wall (post only in your own college, react/hype across colleges) with hashtags, `@mentions` & strict non-abuse filtering. |
+| 🖼️ **Vibes Feed** | Clean, ad-free campus photo/video gallery integrated directly in your profile with privacy controls, likes, comments & delete. |
+| 🏛️ **Circles & Voice Stages** | University-scoped or open groups with live chat, WebRTC voice stages, and recording libraries. |
+| 📚 **Campus Catalog** | Personalized directory grouping students by **My Campus**, **My Class**, **My Gang** & **All Colleges** via optional enrollment ID. |
+| 📍 **Orbit (Hangout Pings & Radar)** | OpenStreetMap-backed map + worldwide QuadTree spatial indexing broadcasts hangout pings **only to nearby users' private rooms**. |
+| 🎭 **Veil Date (Blind Date)** | Anonymous matching by questionnaire & availability overlap, **mutual confirmation**, midpoint venues, code verification & moderation review. |
+| 👑 **Crownboard (Crushh Hall of Fame)** | Anonymous semester-based crush voting, private crush list, boost modal & university / state / country / global leaderboards. |
+| 📹 **Spark Live (Random Video Calls)** | Authenticated WebRTC queue & signaling with optional TURN server support for strict NAT networks. |
 
 ---
 
-## 🎨 Visual Identity — Royal Obsidian & Champagne Gold
+## 🌐 Live Deployment
+
+| Service | URL | Status |
+| :--- | :--- | :--- |
+| **Backend API (REST + Socket.IO)** | [`https://flayra.onrender.com`](https://flayra.onrender.com) | ✅ Live on Render (MongoDB Atlas connected) |
+| **Android APK (EAS Preview)** | Built via `eas build --platform android --profile preview` | 📦 Ready to build |
+
+> **Note:** Opening `https://flayra.onrender.com` in a browser shows `Flayra API is running...` because it serves the backend REST & Socket.IO API. The frontend UI runs via Expo (Web / Android APK / iOS).
+
+---
+
+## 🎨 Visual Identity — Electric Violet & Rose Mist
+
+Designed with **Electric Violet (`#8B5CF6`)** and **Rose Mist (`#F43F5E`)** on `#0D0B14` (Dark) / `#FAF9FE` (Light), featuring a **curved S-wave hover-expandable desktop sidebar**, glowing mode rings, and smooth page transitions.
 
 Real artwork shipped inside [`frontend/assets/images/`](frontend/assets/images/):
 
@@ -248,7 +265,7 @@ flowchart LR
 │   ├── routes/          # 12 REST route groups
 │   ├── services/        # Recommendations, Bloom filter, QuadTree, safety, email, cron
 │   ├── sockets/         # Authenticated Socket.IO events & WebRTC signaling
-│   └── tests/           # Built-in Node test suite (13 unit & controller tests)
+│   └── tests/           # Built-in Node test suite (19 unit & controller tests)
 └── frontend/            # Expo 54 / React Native 0.81 mobile & web client
     ├── assets/          # Brand imagery, backgrounds & audio assets
     └── src/
@@ -346,3 +363,6 @@ npm run web        # Web preview
 | `/blind-date` | Enroll, status, change request, mutual confirm, verify & report |
 | `/crushh` | Anonymous crush voting, personal list & leaderboards |
 | `/hangout` | Broadcast, respond, list active pings & accept hangout matches |
+| `/wall` | Campus-scoped Echo Wall posts, reactions, hashtags & delete |
+| `/posts` | Vibes photo/video feed, likes, comments & privacy controls |
+| `/notifications` | Real-time alerts for `@mentions`, likes, follows & matches |
