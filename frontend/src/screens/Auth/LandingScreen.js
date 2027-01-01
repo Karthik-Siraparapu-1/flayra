@@ -237,9 +237,10 @@ export default function LandingScreen({ navigation, route }) {
   const topInset = Platform.OS === 'web' ? 14 : Math.max(insets.top, 28) + 8;
   const bottomInset = Platform.OS === 'web' ? 56 : Math.max(insets.bottom, 20) + 32;
 
-  const glassBg = isDark ? 'rgba(20, 15, 34, 0.78)' : 'rgba(255, 255, 255, 0.90)';
-  const glassBorder = isDark ? 'rgba(139, 92, 246, 0.28)' : 'rgba(109, 40, 217, 0.16)';
-  const innerCardBg = isDark ? 'rgba(13, 11, 20, 0.80)' : 'rgba(250, 249, 254, 0.96)';
+  // Light/Dark Apple-style glossy glass tokens
+  const glassBg = isDark ? 'rgba(22, 17, 38, 0.72)' : 'rgba(255, 255, 255, 0.84)';
+  const glassBorder = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(109, 40, 217, 0.16)';
+  const innerCardBg = isDark ? 'rgba(13, 11, 20, 0.82)' : 'rgba(250, 249, 254, 0.96)';
 
   const [inviteInfo, setInviteInfo] = useState(null);
   const [selectedRelation, setSelectedRelation] = useState('');
@@ -850,8 +851,19 @@ export default function LandingScreen({ navigation, route }) {
                         <Text style={[styles.mockCardTitle, { color: colors.textPrimary }]}>{currentSlide.title}</Text>
                         <Text style={[styles.mockCardMeta, { color: colors.textMuted }]}>{currentSlide.meta}</Text>
                       </View>
-                      <View style={styles.hashPill}>
-                        <Text style={styles.hashPillText}>{currentSlide.tag}</Text>
+                      <View
+                        style={[
+                          styles.hashPill,
+                          {
+                            backgroundColor: isDark ? 'rgba(139, 92, 246, 0.24)' : 'rgba(109, 40, 217, 0.12)',
+                            borderWidth: 1,
+                            borderColor: isDark ? 'rgba(167, 139, 250, 0.35)' : 'rgba(109, 40, 217, 0.24)',
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.hashPillText, { color: isDark ? '#DDD6FE' : '#5B21B6' }]}>
+                          {currentSlide.tag}
+                        </Text>
                       </View>
                     </View>
                     <Text style={[styles.mockCardBody, { color: colors.textSecondary }]}>
@@ -871,10 +883,24 @@ export default function LandingScreen({ navigation, route }) {
                               }}
                               style={[
                                 styles.reactionChip,
-                                liked && { backgroundColor: 'rgba(139, 92, 246, 0.30)', borderWidth: 1, borderColor: '#8B5CF6' },
+                                {
+                                  backgroundColor: isDark ? 'rgba(244, 63, 94, 0.16)' : 'rgba(225, 29, 72, 0.10)',
+                                  borderWidth: 1,
+                                  borderColor: liked
+                                    ? '#8B5CF6'
+                                    : isDark ? 'rgba(244, 63, 94, 0.28)' : 'rgba(225, 29, 72, 0.22)',
+                                },
+                                liked && { backgroundColor: isDark ? 'rgba(139, 92, 246, 0.32)' : 'rgba(109, 40, 217, 0.16)' },
                               ]}
                             >
-                              <Text style={[styles.reactionText, liked && { color: '#FFFFFF' }]}>{rx}</Text>
+                              <Text
+                                style={[
+                                  styles.reactionText,
+                                  { color: liked ? (isDark ? '#FFFFFF' : '#5B21B6') : (isDark ? '#FDA4AF' : '#BE123C') },
+                                ]}
+                              >
+                                {rx}
+                              </Text>
                             </Pressable>
                           );
                         })}

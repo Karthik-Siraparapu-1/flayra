@@ -410,6 +410,8 @@ test('userController.deleteAccount removes user and cleans up related records', 
 
 test('wallController.createWallPost blocks abusive text and strips identity on anonymous posts', async () => {
   const origCreate = WallPost.create;
+  const origUserFind = User.find;
+  User.find = () => ({ select: () => ({ lean: async () => [] }) });
   WallPost.create = async (data) => ({
     ...data,
     _id: 'wall_1',
@@ -461,6 +463,7 @@ test('wallController.createWallPost blocks abusive text and strips identity on a
     assert.deepEqual(anonRes.body.hashtags, ['#campuslove', '#respect']);
   } finally {
     WallPost.create = origCreate;
+    User.find = origUserFind;
   }
 });
 
