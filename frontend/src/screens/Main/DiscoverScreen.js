@@ -533,8 +533,8 @@ export default function DiscoverScreen({ navigation }) {
             animate={{ opacity: 1, scale: 1 }}
             style={styles.emptyContainer}
           >
-            <View style={styles.emptyIconCircle}>
-              <Icon name="sparkles" size={60} color={COLORS.gold} />
+            <View style={[styles.emptyIconCircle, { backgroundColor: isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(139, 92, 246, 0.10)', borderColor: 'rgba(139, 92, 246, 0.35)' }]}>
+              <Icon name="sparkles" size={48} color="#8B5CF6" />
             </View>
             <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{midnightMode ? 'Afterglow is Quiet' : 'All Caught Up'}</Text>
             <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
@@ -545,10 +545,17 @@ export default function DiscoverScreen({ navigation }) {
                   : 'You have explored all campus profiles for now.'}
             </Text>
             <TouchableOpacity 
-              style={styles.refreshButton} 
+              activeOpacity={0.88}
+              style={[styles.refreshButton, { overflow: 'hidden' }]} 
               onPress={() => { SoundService.playTap(); fetchProfiles(false, true); }}
             >
-               <Text style={styles.refreshButtonText}>{midnightMode ? 'Back to Pulse' : 'Seek New Connections'}</Text>
+              <LinearGradient
+                colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={StyleSheet.absoluteFill}
+              />
+              <Text style={styles.refreshButtonText}>{midnightMode ? 'Back to Pulse' : 'Seek New Connections'}</Text>
             </TouchableOpacity>
           </MotiView>
         )}
@@ -1104,11 +1111,11 @@ const styles = StyleSheet.create({
   tagHintText: { color: COLORS.gold, fontSize: 11, fontWeight: '700' },
   
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: SPACING.xxl },
-  emptyIconCircle: { width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(212,175,55,0.08)', justifyContent: 'center', alignItems: 'center', marginBottom: SPACING.lg, borderWidth: 1, borderColor: COLORS.goldBorder, ...SHADOWS.glowGold },
-  emptyTitle: { ...TYPOGRAPHY.h2, color: COLORS.gold, marginBottom: SPACING.sm, letterSpacing: 0.5 },
-  emptySubtitle: { ...TYPOGRAPHY.body, textAlign: 'center', marginBottom: SPACING.xl, color: COLORS.textMuted },
-  refreshButton: { backgroundColor: COLORS.gold, paddingHorizontal: 28, paddingVertical: 14, borderRadius: SIZES.radiusMax, ...SHADOWS.glowGold },
-  refreshButtonText: { color: '#070709', fontSize: 14, fontWeight: '800', letterSpacing: 1 },
+  emptyIconCircle: { width: 108, height: 108, borderRadius: 54, justifyContent: 'center', alignItems: 'center', marginBottom: SPACING.lg, borderWidth: 1.5 },
+  emptyTitle: { ...TYPOGRAPHY.h2, color: COLORS.gold, marginBottom: SPACING.sm, letterSpacing: 0.3 },
+  emptySubtitle: { ...TYPOGRAPHY.body, textAlign: 'center', marginBottom: SPACING.xl, color: COLORS.textMuted, maxWidth: 280 },
+  refreshButton: { paddingHorizontal: 30, paddingVertical: 14, borderRadius: SIZES.radiusMax, elevation: 4 },
+  refreshButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800', letterSpacing: 0.4 },
   
   buttonContainer: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', paddingBottom: Platform.OS === 'ios' ? 95 : 85, marginTop: SPACING.xs, paddingHorizontal: SPACING.xl },
   actionButton: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(20, 18, 26, 0.8)', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: COLORS.glassBorder, overflow: 'hidden' },

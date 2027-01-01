@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, ScrollView, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../config/api';
 
@@ -84,10 +85,21 @@ const BlindDateMatchScreen = ({ navigation }) => {
     if (loading) return <View style={styles.container}><Text style={styles.loadingText}>Loading...</Text></View>;
 
     if (!match) return (
-        <LinearGradient colors={['#1a0b2e', '#4a148c']} style={styles.container}>
-            <Text style={styles.searchingText}>Searching for your soulmate...</Text>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                <Text style={styles.backButtonText}>Go Back</Text>
+        <LinearGradient colors={['#0D0B14', '#1E1138', '#0D0B14']} style={styles.container}>
+            <StatusBar style="light" />
+            <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(139,92,246,0.18)', borderWidth: 1.5, borderColor: 'rgba(139,92,246,0.45)', alignItems: 'center', justifyContent: 'center', marginBottom: 22 }}>
+                <Ionicons name="heart" size={42} color="#F43F5E" />
+            </View>
+            <ActivityIndicator size="small" color="#A78BFA" style={{ marginBottom: 14 }} />
+            <Text style={styles.searchingText}>Finding your Veil Date...</Text>
+            <Text style={{ color: 'rgba(221,214,254,0.72)', fontSize: 13, textAlign: 'center', maxWidth: 260, marginTop: 6, marginBottom: 28 }}>
+                Matching aura chemistry and schedule overlap across verified campus profiles.
+            </Text>
+            <TouchableOpacity
+                onPress={() => navigation.goBack()}
+                style={{ paddingHorizontal: 24, paddingVertical: 11, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.08)' }}
+            >
+                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Go Back</Text>
             </TouchableOpacity>
         </LinearGradient>
     );

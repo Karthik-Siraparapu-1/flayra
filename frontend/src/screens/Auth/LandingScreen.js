@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -289,6 +289,12 @@ export default function LandingScreen({ navigation, route }) {
   const [paused, setPaused] = useState(false);
   const [likedReactions, setLikedReactions] = useState({});
   const [mobileStep, setMobileStep] = useState(0);
+  const mobilePagerRef = useRef(null);
+  const goToMobileStep = (idx) => {
+    const clamped = Math.max(0, Math.min(idx, MOBILE_ONBOARDING_STEPS.length - 1));
+    setMobileStep(clamped);
+    mobilePagerRef.current?.scrollTo({ x: clamped * width, animated: true });
+  };
   const [scrollProgress, setScrollProgress] = useState(0);
   const [liveStats, setLiveStats] = useState({ users: 0, campuses: 0, wallPosts: 0 });
 
@@ -407,100 +413,123 @@ export default function LandingScreen({ navigation, route }) {
             </View>
           )}
 
-          {/* Animated Step Content */}
-          <View style={[styles.mobileStage, { paddingVertical: isShortPhone ? 8 : 16 }]}>
-            <MotiView
-              key={step.key}
-              from={{ opacity: 0, translateX: 24, scale: 0.96 }}
-              animate={{ opacity: 1, translateX: 0, scale: 1 }}
-              transition={{ type: 'timing', duration: 260 }}
-              style={[styles.mobileStepCardWrap, { gap: isShortPhone ? 10 : 14 }]}
-            >
-              {/* Luminous Center Orb */}
+          {/* Swipeable Step Content (supports real finger/touch swiping!) */}
+          <ScrollView
+            ref={mobilePagerRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            bounces
+            decelerationRate="fast"
+            scrollEventThrottle={16}
+            onMomentumScrollEnd={(e) => {
+              const page = Math.round(e.nativeEvent.contentOffset.x / Math.max(width, 1));
+              const clamped = Math.max(0, Math.min(page, MOBILE_ONBOARDING_STEPS.length - 1));
+              if (clamped !== mobileStep) {
+                setMobileStep(clamped);
+              }
+            }}
+            style={{ flex: 1, marginHorizontal: -22 }}
+            contentContainerStyle={{ alignItems: 'center' }}
+          >
+            {MOBILE_ONBOARDING_STEPS.map((s) => (
               <View
-                style={[
-                  styles.mobileOrbHalo,
-                  {
-                    width: orbOuterSize,
-                    height: orbOuterSize,
-                    borderRadius: orbOuterSize / 2,
-                    borderColor: `${step.grad[0]}44`,
-                    marginBottom: isShortPhone ? 2 : 6,
-                  },
-                ]}
+                key={s.key}
+                style={{
+                  width,
+                  paddingHorizontal: 22,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  paddingVertical: isShortPhone ? 8 : 16,
+                }}
               >
-                <LinearGradient
-                  colors={step.grad}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[
-                    styles.mobileOrb,
-                    {
-                      width: orbInnerSize,
-                      height: orbInnerSize,
-                      borderRadius: isShortPhone ? 26 : 32,
-                    },
-                  ]}
-                >
-                  <Icon name={step.icon} size={orbIconSize} color="#FFFFFF" />
-                </LinearGradient>
-              </View>
-
-              <View
-                style={[
-                  styles.mobileBadge,
-                  {
-                    borderColor: `${step.grad[0]}55`,
-                    backgroundColor: isDark ? 'rgba(139, 92, 246, 0.14)' : 'rgba(139, 92, 246, 0.08)',
-                  },
-                ]}
-              >
-                <Text style={[styles.mobileBadgeText, { color: isDark ? '#DDD6FE' : '#5B21B6' }]}>
-                  {step.badge}
-                </Text>
-              </View>
-
-              <Text
-                style={[
-                  styles.mobileTitle,
-                  {
-                    color: colors.textPrimary,
-                    fontSize: isShortPhone ? 26 : 30,
-                    lineHeight: isShortPhone ? 32 : 36,
-                  },
-                ]}
-              >
-                {step.title}
-              </Text>
-              <Text
-                style={[
-                  styles.mobileSubtitle,
-                  { color: colors.textSecondary, fontSize: isShortPhone ? 13 : 15, lineHeight: isShortPhone ? 20 : 22 },
-                ]}
-              >
-                {step.subtitle}
-              </Text>
-
-              <View style={styles.mobilePillsRow}>
-                {step.pills.map((pill) => (
+                <View style={[styles.mobileStepCardWrap, { gap: isShortPhone ? 10 : 14 }]}>
                   <View
-                    key={pill}
                     style={[
-                      styles.mobileFeaturePill,
+                      styles.mobileOrbHalo,
                       {
-                        backgroundColor: glassBg,
-                        borderColor: glassBorder,
+                        width: orbOuterSize,
+                        height: orbOuterSize,
+                        borderRadius: orbOuterSize / 2,
+                        borderColor: `${s.grad[0]}44`,
+                        marginBottom: isShortPhone ? 2 : 6,
                       },
                     ]}
                   >
-                    <Text style={[styles.mobileFeaturePillText, { color: colors.textPrimary }]}>
-                      {pill}
+                    <LinearGradient
+                      colors={s.grad}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={[
+                        styles.mobileOrb,
+                        {
+                          width: orbInnerSize,
+                          height: orbInnerSize,
+                          borderRadius: isShortPhone ? 26 : 32,
+                        },
+                      ]}
+                    >
+                      <Icon name={s.icon} size={orbIconSize} color="#FFFFFF" />
+                    </LinearGradient>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.mobileBadge,
+                      {
+                        borderColor: `${s.grad[0]}55`,
+                        backgroundColor: isDark ? 'rgba(139, 92, 246, 0.14)' : 'rgba(139, 92, 246, 0.08)',
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.mobileBadgeText, { color: isDark ? '#DDD6FE' : '#5B21B6' }]}>
+                      {s.badge}
                     </Text>
                   </View>
-                ))}
+
+                  <Text
+                    style={[
+                      styles.mobileTitle,
+                      {
+                        color: colors.textPrimary,
+                        fontSize: isShortPhone ? 26 : 30,
+                        lineHeight: isShortPhone ? 32 : 36,
+                      },
+                    ]}
+                  >
+                    {s.title}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.mobileSubtitle,
+                      { color: colors.textSecondary, fontSize: isShortPhone ? 13 : 15, lineHeight: isShortPhone ? 20 : 22 },
+                    ]}
+                  >
+                    {s.subtitle}
+                  </Text>
+
+                  <View style={styles.mobilePillsRow}>
+                    {s.pills.map((pill) => (
+                      <View
+                        key={pill}
+                        style={[
+                          styles.mobileFeaturePill,
+                          {
+                            backgroundColor: glassBg,
+                            borderColor: glassBorder,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.mobileFeaturePillText, { color: colors.textPrimary }]}>
+                          {pill}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
               </View>
-            </MotiView>
-          </View>
+            ))}
+          </ScrollView>
 
           {/* Bottom Progress, Step Controls & Direct APK Download (web mobile) */}
           <View style={[styles.mobileFooter, { gap: isShortPhone ? 12 : 14 }]}>
@@ -510,7 +539,7 @@ export default function LandingScreen({ navigation, route }) {
                 return (
                   <Pressable
                     key={s.key}
-                    onPress={() => { SoundService.playTap(); setMobileStep(idx); }}
+                    onPress={() => { SoundService.playTap(); goToMobileStep(idx); }}
                     style={[
                       styles.mobileDot,
                       {
@@ -527,14 +556,14 @@ export default function LandingScreen({ navigation, route }) {
               <View style={styles.mobileBtnRow}>
                 {mobileStep > 0 && (
                   <Pressable
-                    onPress={() => { SoundService.playTap(); setMobileStep((prev) => Math.max(0, prev - 1)); }}
+                    onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep - 1); }}
                     style={[styles.mobileBackBtn, { borderColor: glassBorder, backgroundColor: glassBg }]}
                   >
                     <Icon name="arrow-back" size={20} color={colors.textPrimary} />
                   </Pressable>
                 )}
                 <Pressable
-                  onPress={() => { SoundService.playTap(); setMobileStep((prev) => prev + 1); }}
+                  onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep + 1); }}
                   style={({ pressed }) => [
                     styles.mobileContinueWrap,
                     { opacity: pressed ? 0.9 : 1 },
