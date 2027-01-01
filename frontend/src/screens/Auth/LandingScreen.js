@@ -20,7 +20,7 @@ import PageTransition from '../../components/ui/PageTransition';
 
 const FEATURES = [
   {
-    icon: 'flame',
+    icon: 'sparkles',
     title: 'Pulse',
     tag: 'Discovery',
     desc: 'Smart student matching powered by aura chemistry, branch, class & shared interests.',
@@ -186,8 +186,27 @@ const MOBILE_ONBOARDING_STEPS = [
   },
 ];
 
+// Reads EXPO_PUBLIC_APK_URL so you can point directly to an .apk file (e.g. GitHub Release or EAS artifact URL)
 const ANDROID_APK_URL =
+  process.env.EXPO_PUBLIC_APK_URL ||
   'https://expo.dev/accounts/karthikss-team/projects/flayra/builds/9fd3962c-dcf5-425d-9587-6e43f56ff612';
+
+const triggerApkDownload = () => {
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const a = document.createElement('a');
+    a.href = ANDROID_APK_URL;
+    a.setAttribute('download', 'Flayra.apk');
+    a.rel = 'noopener noreferrer';
+    if (!ANDROID_APK_URL.toLowerCase().endsWith('.apk')) {
+      a.target = '_blank';
+    }
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    return;
+  }
+  Linking.openURL(ANDROID_APK_URL);
+};
 
 const RELATION_OPTIONS = [
   'Best Friend',
@@ -237,7 +256,11 @@ export default function LandingScreen({ navigation, route }) {
       name = name || sp.get('name') || '';
     }
     if (ref) {
-      setInviteInfo({ handle: ref, name: name || ref });
+      // Strictly sanitize invite name so merged share text never pollutes the greeting
+      const safeRef = String(ref).trim().split(/[\s\n\r]/)[0].slice(0, 32);
+      const rawName = decodeURIComponent(String(name || safeRef)).trim();
+      const firstWord = rawName.split(/[\s\n\r]+/)[0].replace(/[^\p{L}\p{N}._-]/gu, '').slice(0, 20);
+      setInviteInfo({ handle: safeRef, name: firstWord || safeRef });
     }
   }, [route?.params?.ref, route?.params?.name]);
 
@@ -672,25 +695,29 @@ export default function LandingScreen({ navigation, route }) {
                 </Pressable>
 
                 <Pressable
-                  onPress={() => Linking.openURL(ANDROID_APK_URL)}
+                  onPress={triggerApkDownload}
                   style={({ hovered, pressed }) => [
                     styles.secondaryCta,
                     {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 7,
-                      borderColor: '#10B98166',
+                      borderColor: hovered ? '#34D399' : '#10B98166',
                       backgroundColor: hovered
-                        ? 'rgba(16, 185, 129, 0.18)'
+                        ? 'rgba(16, 185, 129, 0.22)'
                         : isDark
                           ? 'rgba(16, 185, 129, 0.10)'
                           : 'rgba(16, 185, 129, 0.08)',
+                      transform: [{ translateY: pressed ? 0 : hovered ? -2 : 0 }],
                       opacity: pressed ? 0.85 : 1,
                     },
-                    Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 160ms ease' },
+                    Platform.OS === 'web' && {
+                      cursor: 'pointer',
+                      transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    },
                   ]}
                 >
-                  <Icon name="logo-android" size={16} color="#10B981" />
+                  <Icon name="download-outline" size={16} color="#10B981" />
                   <Text style={[styles.secondaryCtaText, { color: isDark ? '#6EE7B7' : '#047857', fontSize: 14 }]}>
                     Download APK
                   </Text>
@@ -946,10 +973,16 @@ export default function LandingScreen({ navigation, route }) {
                   {
                     width: isWide ? '31.5%' : width >= 600 ? '48%' : '100%',
                     backgroundColor: glassBg,
-                    borderColor: hovered ? '#8B5CF6' : glassBorder,
-                    transform: [{ translateY: hovered ? -5 : 0 }],
+                    borderColor: hovered ? f.grad[0] : glassBorder,
+                    transform: [{ translateY: hovered ? -6 : 0 }, { scale: hovered ? 1.015 : 1 }],
                   },
-                  Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)' },
+                  Platform.OS === 'web' && {
+                    cursor: 'pointer',
+                    transition: 'all 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    boxShadow: hovered
+                      ? `0 18px 38px ${f.grad[0]}33`
+                      : '0 6px 20px rgba(0,0,0,0.16)',
+                  },
                 ]}
               >
                 <View style={styles.featureCardTop}>

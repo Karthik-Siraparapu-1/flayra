@@ -88,19 +88,20 @@ export default function ProfileScreen({ navigation }) {
 
   const handleInviteFriends = async () => {
     SoundService.playTap();
-    const first = encodeURIComponent(user?.firstName || 'A classmate');
-    const handle = encodeURIComponent(cleanHandle || user?.nickname || 'student');
+    const cleanFirst = String(user?.firstName || 'A classmate').trim().split(/\s+/)[0].slice(0, 24);
+    const first = encodeURIComponent(cleanFirst);
+    const handle = encodeURIComponent(String(cleanHandle || user?.nickname || 'student').trim().slice(0, 32));
+    // Put link on its own line AFTER the message so browsers/WhatsApp never merge text into query params
     const inviteUrl = `https://flayra-app.onrender.com/welcome?ref=${handle}&name=${first}`;
     const picker = INVITE_MESSAGES[Math.floor(Math.random() * INVITE_MESSAGES.length)];
-    const message = picker(user?.firstName || 'Your classmate', inviteUrl);
+    const textOnly = picker(cleanFirst, '').replace(/:\s*$/, '').trim();
+    const message = `${textOnly}\n\n${inviteUrl}`;
     try {
       await Share.share({
         title: 'Join me on Flayra',
         message,
-        url: inviteUrl,
       });
     } catch {
-      // Fallback copy if share dialog unavailable
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
         navigator.clipboard.writeText(message).catch(() => {});
         Alert.alert('Invite Copied', 'Paste your invite message on WhatsApp, Instagram, or Email!');

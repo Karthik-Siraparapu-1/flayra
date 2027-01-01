@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MotiView } from 'moti';
 import { useAppTheme } from '../../store/themeStore';
@@ -75,11 +75,39 @@ export default function FluidBackground({ children, variant = 'dark' }) {
           end={{ x: 0, y: 1 }}
         />
       </MotiView>
-      
+
+      {/* Ambient floating Electric Violet & Rose Mist aurora orbs */}
+      {Platform.OS === 'web' && (
+        <>
+          <MotiView
+            pointerEvents="none"
+            from={{ translateX: -20, translateY: -10, scale: 0.94, opacity: isDark ? 0.28 : 0.16 }}
+            animate={{ translateX: 25, translateY: 20, scale: 1.08, opacity: isDark ? 0.42 : 0.22 }}
+            transition={{ loop: true, type: 'timing', duration: 6500, repeatReverse: true }}
+            style={[
+              styles.orb,
+              styles.orbTopLeft,
+              { backgroundColor: '#8B5CF6', filter: 'blur(90px)' },
+            ]}
+          />
+          <MotiView
+            pointerEvents="none"
+            from={{ translateX: 20, translateY: 16, scale: 1.05, opacity: isDark ? 0.22 : 0.12 }}
+            animate={{ translateX: -24, translateY: -18, scale: 0.92, opacity: isDark ? 0.34 : 0.18 }}
+            transition={{ loop: true, type: 'timing', duration: 7500, repeatReverse: true }}
+            style={[
+              styles.orb,
+              styles.orbBottomRight,
+              { backgroundColor: '#F43F5E', filter: 'blur(90px)' },
+            ]}
+          />
+        </>
+      )}
+
       <View
         style={[
           StyleSheet.absoluteFillObject,
-          { backgroundColor: isDark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.2)' },
+          { backgroundColor: isDark ? 'rgba(8,6,14,0.28)' : 'rgba(255,255,255,0.22)' },
         ]}
       />
 
@@ -93,6 +121,23 @@ export default function FluidBackground({ children, variant = 'dark' }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    overflow: 'hidden',
+  },
+  orb: {
+    position: 'absolute',
+    borderRadius: 999,
+  },
+  orbTopLeft: {
+    width: 380,
+    height: 380,
+    top: -120,
+    left: -110,
+  },
+  orbBottomRight: {
+    width: 340,
+    height: 340,
+    bottom: -110,
+    right: -100,
   },
   content: {
     flex: 1,

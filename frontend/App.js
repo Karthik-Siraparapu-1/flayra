@@ -182,14 +182,16 @@ export default function App() {
                         color 180ms ease;
           }
           .flayra-nav-item:hover {
-            background-color: rgba(212, 175, 55, 0.12) !important;
+            background-color: rgba(139, 92, 246, 0.16) !important;
             transform: translateX(3px);
           }
           .flayra-ring-item {
-            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 220ms ease;
           }
           .flayra-ring-item:hover {
-            transform: translateY(-4px) scale(1.06);
+            transform: translateY(-5px) scale(1.07);
+            filter: drop-shadow(0 8px 18px rgba(139, 92, 246, 0.35));
           }
           .flayra-card-hover {
             transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -197,9 +199,9 @@ export default function App() {
                         box-shadow 220ms ease;
           }
           .flayra-card-hover:hover {
-            transform: translateY(-3px);
-            border-color: rgba(212, 175, 55, 0.45) !important;
-            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18) !important;
+            transform: translateY(-4px);
+            border-color: rgba(139, 92, 246, 0.55) !important;
+            box-shadow: 0 16px 36px rgba(139, 92, 246, 0.22) !important;
           }
           .flayra-btn-hover {
             transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -207,8 +209,9 @@ export default function App() {
                         box-shadow 180ms ease;
           }
           .flayra-btn-hover:hover {
-            transform: scale(1.03);
-            filter: brightness(1.06);
+            transform: translateY(-2px) scale(1.03);
+            filter: brightness(1.08);
+            box-shadow: 0 10px 26px rgba(244, 63, 94, 0.28);
           }
           .flayra-rail-transition {
             transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1),
