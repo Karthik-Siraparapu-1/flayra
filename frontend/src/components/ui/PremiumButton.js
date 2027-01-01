@@ -20,6 +20,14 @@ export default function PremiumButton({
 
   const buttonConfig = useMemo(() => {
     switch (variant) {
+      case 'violet':
+        return {
+          gradient: ['#8B5CF6', '#EC4899', '#F43F5E'],
+          shadow: SHADOWS.glowPrimary,
+          textColor: '#FFFFFF',
+          borderColor: 'rgba(255, 255, 255, 0.24)',
+          isGradient: true,
+        };
       case 'gold':
         return {
           gradient: ['#F3DC8D', '#D4AF37', '#B89228'],

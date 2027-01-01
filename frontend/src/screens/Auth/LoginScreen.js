@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotiView, MotiText } from 'moti';
 import Icon from 'react-native-vector-icons/Ionicons';
 import useAuthStore from '../../store/authStore';
@@ -27,8 +28,9 @@ import ThemeToggle from '../../components/ui/ThemeToggle';
 import SoundService from '../../services/SoundService';
 import api from '../../config/api';
 
-export default function LoginScreen({ route }) {
+export default function LoginScreen({ route, navigation }) {
   const initialMode = route?.params?.initialMode;
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -47,6 +49,8 @@ export default function LoginScreen({ route }) {
   const { t } = useT();
   const { width } = useWindowDimensions();
   const isSplit = Platform.OS === 'web' && width >= 900;
+  const isCompactMobile = !isSplit && width < 768;
+  const isFixedMobileSignIn = isCompactMobile && isLogin && !otpSent;
   const [localError, setLocalError] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
 
@@ -210,22 +214,58 @@ export default function LoginScreen({ route }) {
   };
 
   const activeError = error || localError;
-  const accentLinkColor = isDark ? COLORS.goldLight : '#6E520B';
+  const accentLinkColor = isDark ? '#C4B5FD' : '#6D28D9';
+  const topSafePad = Platform.OS === 'web' ? 16 : Math.max(insets.top + 8, 16);
+  const bottomSafePad = Platform.OS === 'web' ? 20 : Math.max(insets.bottom + 12, 16);
+
+  const handleBackToWelcome = () => {
+    SoundService.playTap();
+    if (navigation?.canGoBack?.()) {
+      navigation.goBack();
+    } else if (navigation?.navigate) {
+      navigation.navigate('Landing');
+    }
+  };
+
+  const renderEyeToggle = () => (
+    <TouchableOpacity
+      onPress={() => setShowPassword((v) => !v)}
+      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      style={styles.eyeToggleBtn}
+      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+    >
+      <Icon
+        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+        size={19}
+        color={colors.textMuted}
+      />
+    </TouchableOpacity>
+  );
 
   return (
     <FluidBackground variant="royal">
-      <ParticleBackground count={isDark ? 14 : 6} color={colors.gold} />
+      <ParticleBackground count={isDark ? 12 : 5} color="#8B5CF6" />
 
       <KeyboardAvoidingView
         style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, isSplit && { maxWidth: 1120, alignSelf: 'center', width: '100%' }]}
+          scrollEnabled={!isFixedMobileSignIn}
+          bounces={!isFixedMobileSignIn}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isSplit && { maxWidth: 1120, alignSelf: 'center', width: '100%' },
+            isCompactMobile && {
+              paddingTop: topSafePad,
+              paddingBottom: bottomSafePad,
+              justifyContent: isFixedMobileSignIn ? 'space-between' : 'flex-start',
+            },
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={[styles.content, isSplit && styles.splitContainer]}>
+          <View style={[styles.content, isSplit && styles.splitContainer, isCompactMobile && styles.mobileContent]}>
             {/* Desktop Left Showcase Hero */}
             {isSplit && (
               <MotiView
@@ -280,33 +320,55 @@ export default function LoginScreen({ route }) {
 
             {/* Right Auth Column (centered single-column on mobile) */}
             <View style={[styles.formCol, isSplit && { maxWidth: 440 }]}>
-              {/* Theme toggle tucked neatly at top */}
-              <View style={[styles.toggleRow, isSplit && { alignSelf: 'flex-end', marginBottom: 14 }]}>
-                <ThemeToggle compact={isSplit} />
+              {/* Top utility row: Back button (mobile) + Theme toggle */}
+              <View style={[styles.toggleRow, isSplit && { justifyContent: 'flex-end', marginBottom: 14 }]}>
+                {!isSplit && (
+                  <TouchableOpacity
+                    onPress={handleBackToWelcome}
+                    accessibilityLabel="Back to welcome"
+                    style={[
+                      styles.mobileBackBtn,
+                      {
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(139,92,246,0.09)',
+                        borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(139,92,246,0.2)',
+                      },
+                    ]}
+                  >
+                    <Icon name="arrow-back" size={19} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                )}
+                <ThemeToggle compact />
               </View>
 
-              {/* Mobile Branding Header */}
+              {/* Mobile Branding Header (compact inline so Sign In stays non-scrollable) */}
               {!isSplit && (
                 <MotiView
-                  from={{ opacity: 0, scale: 0.94, translateY: -12 }}
+                  from={{ opacity: 0, scale: 0.96, translateY: -8 }}
                   animate={{ opacity: 1, scale: 1, translateY: 0 }}
-                  transition={{ ...ANIMATION.spring.royal, delay: 80 }}
-                  style={styles.header}
+                  transition={{ ...ANIMATION.spring.royal, delay: 60 }}
+                  style={[styles.header, isCompactMobile && styles.headerCompact]}
                 >
-                  <View style={styles.ringWrap}>
-                    <PulseRing size={72} color={isDark ? '#F43F5E' : '#D4AF37'} duration={2800}>
-                      <LinearGradient colors={['#F43F5E', '#D4AF37']} style={styles.logoInner}>
-                        <Icon name="flame" size={32} color="#FFFFFF" />
-                      </LinearGradient>
-                    </PulseRing>
-                  </View>
-
-                  <Text style={[styles.title, { color: colors.textPrimary }]}>FLAYRA</Text>
+                  <LinearGradient
+                    colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.logoInlineMark}
+                  >
+                    <Icon name="flame" size={24} color="#FFFFFF" />
+                  </LinearGradient>
+                  <Text style={[styles.title, isCompactMobile && styles.titleCompact, { color: colors.textPrimary }]}>
+                    FLAYRA
+                  </Text>
                 </MotiView>
               )}
 
-              {/* Main Auth Form Card (no bulky top badge!) */}
-              <AnimatedGlassCard style={styles.card} delay={120} intensity={60} variant="royal">
+              {/* Main Auth Form Card */}
+              <AnimatedGlassCard
+                style={[styles.card, isCompactMobile && styles.cardCompact]}
+                delay={100}
+                intensity={60}
+                variant="royal"
+              >
                 <MotiText
                   key={otpSent ? 'verification' : isLogin ? `login-${authMethod}` : 'join'}
                   from={{ opacity: 0, translateY: -6 }}
@@ -336,13 +398,13 @@ export default function LoginScreen({ route }) {
                     }}
                     style={[
                       styles.methodBtn,
-                      authMethod === 'otp' && { backgroundColor: colors.gold },
+                      authMethod === 'otp' && { backgroundColor: '#8B5CF6' },
                     ]}
                   >
                     <Text
                       style={[
                         styles.methodText,
-                        { color: authMethod === 'otp' ? '#09090B' : colors.textSecondary },
+                        { color: authMethod === 'otp' ? '#FFFFFF' : colors.textSecondary },
                       ]}
                     >
                       {t('emailCodeTab')}
@@ -356,13 +418,13 @@ export default function LoginScreen({ route }) {
                     }}
                     style={[
                       styles.methodBtn,
-                      authMethod === 'password' && { backgroundColor: colors.gold },
+                      authMethod === 'password' && { backgroundColor: '#8B5CF6' },
                     ]}
                   >
                     <Text
                       style={[
                         styles.methodText,
-                        { color: authMethod === 'password' ? '#09090B' : colors.textSecondary },
+                        { color: authMethod === 'password' ? '#FFFFFF' : colors.textSecondary },
                       ]}
                     >
                       {t('passwordTab')}
@@ -374,9 +436,10 @@ export default function LoginScreen({ route }) {
               {!otpSent ? (
                 <View style={styles.formSection}>
                   <PremiumInput
-                    label={isLogin && authMethod === 'password' ? 'University Email or Username' : 'University Email'}
+                    compact={isCompactMobile}
+                    label={isLogin && authMethod === 'password' ? 'Email or Username' : 'University Email'}
                     icon={isLogin && authMethod === 'password' ? 'person-outline' : 'mail-outline'}
-                    placeholder={isLogin && authMethod === 'password' ? 'student@university.edu or @username' : 'student@university.edu'}
+                    placeholder={isLogin && authMethod === 'password' ? 'Email or username' : 'you@university.edu'}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     value={email}
@@ -387,29 +450,19 @@ export default function LoginScreen({ route }) {
                   />
 
                   {isLogin && authMethod === 'password' && (
-                    <View style={styles.passwordWrap}>
-                      <PremiumInput
-                        label="Password"
-                        icon="lock-closed-outline"
-                        placeholder="Enter your password"
-                        secureTextEntry={!showPassword}
-                        value={password}
-                        onChangeText={(txt) => {
-                          setPassword(txt);
-                          if (localError) setLocalError('');
-                        }}
-                      />
-                      <TouchableOpacity
-                        onPress={() => setShowPassword((v) => !v)}
-                        style={styles.eyeBtn}
-                      >
-                        <Icon
-                          name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                          size={18}
-                          color={colors.textMuted}
-                        />
-                      </TouchableOpacity>
-                    </View>
+                    <PremiumInput
+                      compact={isCompactMobile}
+                      label="Password"
+                      icon="lock-closed-outline"
+                      placeholder="Enter your password"
+                      secureTextEntry={!showPassword}
+                      rightElement={renderEyeToggle()}
+                      value={password}
+                      onChangeText={(txt) => {
+                        setPassword(txt);
+                        if (localError) setLocalError('');
+                      }}
+                    />
                   )}
 
                   {!isLogin && (
@@ -422,16 +475,18 @@ export default function LoginScreen({ route }) {
                       <View style={styles.row}>
                         <View style={styles.halfInput}>
                           <PremiumInput
+                            compact={isCompactMobile}
                             label="First Name"
-                            placeholder="Aarav"
+                            placeholder="John"
                             value={firstName}
                             onChangeText={setFirstName}
                           />
                         </View>
                         <View style={styles.halfInput}>
                           <PremiumInput
+                            compact={isCompactMobile}
                             label="Last Name"
-                            placeholder="Mehta"
+                            placeholder="Carter"
                             value={lastName}
                             onChangeText={setLastName}
                           />
@@ -439,9 +494,10 @@ export default function LoginScreen({ route }) {
                       </View>
 
                       <PremiumInput
+                        compact={isCompactMobile}
                         label="Unique Username"
                         icon="at-outline"
-                        placeholder="your.handle"
+                        placeholder="john.campus"
                         autoCapitalize="none"
                         value={nickname}
                         onChangeText={(txt) => setNickname(txt.replace(/\s/g, ''))}
@@ -468,8 +524,8 @@ export default function LoginScreen({ route }) {
                                   style={[
                                     styles.suggestionChip,
                                     {
-                                      borderColor: isDark ? COLORS.goldBorder : 'rgba(150,120,30,0.45)',
-                                      backgroundColor: isDark ? 'rgba(212,175,55,0.10)' : 'rgba(184,146,40,0.12)',
+                                      borderColor: isDark ? 'rgba(139,92,246,0.45)' : 'rgba(109,40,217,0.35)',
+                                      backgroundColor: isDark ? 'rgba(139,92,246,0.14)' : 'rgba(139,92,246,0.08)',
                                     },
                                   ]}
                                 >
@@ -483,45 +539,58 @@ export default function LoginScreen({ route }) {
                         </View>
                       )}
 
-                      <View style={styles.passwordWrap}>
-                        <PremiumInput
-                          label="Create Password"
-                          icon="lock-closed-outline"
-                          placeholder="8+ chars: A-Z, a-z, 0-9 & !@#"
-                          secureTextEntry={!showPassword}
-                          value={password}
-                          onChangeText={setPassword}
-                        />
-                        <TouchableOpacity
-                          onPress={() => setShowPassword((v) => !v)}
-                          style={styles.eyeBtn}
-                        >
-                          <Icon
-                            name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                            size={18}
-                            color={colors.textMuted}
-                          />
-                        </TouchableOpacity>
-                      </View>
-                      {password.length > 0 && (() => {
-                        const checks = [
-                          password.length >= 8,
-                          /[A-Z]/.test(password),
-                          /[a-z]/.test(password),
-                          /\d/.test(password),
-                          /[^A-Za-z0-9]/.test(password),
+                      <PremiumInput
+                        compact={isCompactMobile}
+                        label="Create Password"
+                        icon="lock-closed-outline"
+                        placeholder="Create a strong password"
+                        secureTextEntry={!showPassword}
+                        rightElement={renderEyeToggle()}
+                        value={password}
+                        onChangeText={setPassword}
+                      />
+
+                      {(() => {
+                        const rules = [
+                          { label: '8+ chars', ok: password.length >= 8 },
+                          { label: 'Uppercase', ok: /[A-Z]/.test(password) },
+                          { label: 'Lowercase', ok: /[a-z]/.test(password) },
+                          { label: 'Number', ok: /\d/.test(password) },
+                          { label: 'Symbol', ok: /[^A-Za-z0-9]/.test(password) },
                         ];
-                        const score = checks.filter(Boolean).length;
+                        const score = rules.filter((r) => r.ok).length;
                         const barColor = score <= 2 ? '#EF4444' : score <= 4 ? '#F59E0B' : '#10B981';
-                        const label = score <= 2 ? 'Weak' : score <= 4 ? 'Almost strong' : 'Strong password';
                         return (
-                          <View style={{ marginTop: -4, marginBottom: 4, gap: 4 }}>
-                            <View style={{ height: 4, borderRadius: 2, backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', overflow: 'hidden' }}>
-                              <View style={{ height: 4, width: `${score * 20}%`, backgroundColor: barColor, borderRadius: 2 }} />
+                          <View style={styles.pwChecklistWrap}>
+                            {password.length > 0 && (
+                              <View
+                                style={[
+                                  styles.pwBarTrack,
+                                  { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' },
+                                ]}
+                              >
+                                <View style={[styles.pwBarFill, { width: `${score * 20}%`, backgroundColor: barColor }]} />
+                              </View>
+                            )}
+                            <View style={styles.pwRulesGrid}>
+                              {rules.map((rule) => (
+                                <View key={rule.label} style={styles.pwRuleItem}>
+                                  <Icon
+                                    name={rule.ok ? 'checkmark-circle' : 'ellipse-outline'}
+                                    size={12}
+                                    color={rule.ok ? '#10B981' : colors.textMuted}
+                                  />
+                                  <Text
+                                    style={[
+                                      styles.pwRuleText,
+                                      { color: rule.ok ? '#10B981' : colors.textMuted },
+                                    ]}
+                                  >
+                                    {rule.label}
+                                  </Text>
+                                </View>
+                              ))}
                             </View>
-                            <Text style={{ fontSize: 11, fontWeight: '700', color: barColor }}>
-                              {label} • Needs 8+ chars, A-Z, a-z, 0-9 & symbol
-                            </Text>
                           </View>
                         );
                       })()}
@@ -598,7 +667,7 @@ export default function LoginScreen({ route }) {
                       : handleRequestOTP
                 }
                 style={styles.mainButton}
-                variant="gold"
+                variant="violet"
               />
 
               {!otpSent ? (
@@ -680,6 +749,9 @@ const styles = StyleSheet.create({
       web: { maxWidth: 500, alignSelf: 'center' },
     }),
   },
+  mobileContent: {
+    paddingHorizontal: 18,
+  },
   splitContainer: {
     maxWidth: 1080,
     flexDirection: 'row',
@@ -741,10 +813,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   toggleRow: {
-    marginBottom: 34,
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
     zIndex: 10,
   },
-  header: { alignItems: 'center', marginBottom: 26 },
+  mobileBackBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  header: { alignItems: 'center', marginBottom: 20 },
+  headerCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    marginBottom: 18,
+  },
+  logoInlineMark: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    elevation: 6,
+  },
   ringWrap: {
     width: 96,
     height: 96,
@@ -767,6 +870,11 @@ const styles = StyleSheet.create({
     letterSpacing: 6,
     marginTop: 12,
   },
+  titleCompact: {
+    fontSize: 26,
+    letterSpacing: 5,
+    marginTop: 0,
+  },
   subtitle: {
     ...TYPOGRAPHY.label,
     marginTop: 6,
@@ -778,6 +886,10 @@ const styles = StyleSheet.create({
     width: '100%',
     padding: 28,
     borderRadius: 24,
+  },
+  cardCompact: {
+    padding: 20,
+    borderRadius: 22,
   },
   formTitle: {
     ...TYPOGRAPHY.h2,
@@ -807,13 +919,40 @@ const styles = StyleSheet.create({
   signupFields: { width: '100%' },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, width: '100%' },
   halfInput: { flex: 1 },
-  passwordWrap: { position: 'relative', width: '100%' },
-  eyeBtn: {
-    position: 'absolute',
-    right: 14,
-    top: 40,
-    padding: 4,
-    zIndex: 5,
+  eyeToggleBtn: {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pwChecklistWrap: {
+    marginTop: -2,
+    marginBottom: 8,
+    gap: 6,
+  },
+  pwBarTrack: {
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  pwBarFill: {
+    height: 4,
+    borderRadius: 2,
+  },
+  pwRulesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    rowGap: 4,
+  },
+  pwRuleItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  pwRuleText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   usernameFeedback: { marginTop: -8, marginBottom: 12 },
   usernameStatusText: { fontSize: 12, fontWeight: '700', marginBottom: 6 },

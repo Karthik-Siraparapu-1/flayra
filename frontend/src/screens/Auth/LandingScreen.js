@@ -557,7 +557,15 @@ export default function LandingScreen({ navigation, route }) {
                 {mobileStep > 0 && (
                   <Pressable
                     onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep - 1); }}
-                    style={[styles.mobileBackBtn, { borderColor: glassBorder, backgroundColor: glassBg }]}
+                    accessibilityLabel="Previous step"
+                    style={({ pressed }) => [
+                      styles.mobileBackBtn,
+                      {
+                        borderColor: glassBorder,
+                        backgroundColor: glassBg,
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
                   >
                     <Icon name="arrow-back" size={20} color={colors.textPrimary} />
                   </Pressable>
@@ -565,7 +573,7 @@ export default function LandingScreen({ navigation, route }) {
                 <Pressable
                   onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep + 1); }}
                   style={({ pressed }) => [
-                    styles.mobileContinueWrap,
+                    styles.mobileContinueFlex,
                     { opacity: pressed ? 0.9 : 1 },
                   ]}
                 >
@@ -581,7 +589,7 @@ export default function LandingScreen({ navigation, route }) {
                 </Pressable>
               </View>
             ) : (
-              <View style={{ gap: 10 }}>
+              <View style={{ width: '100%', gap: 10 }}>
                 <Pressable
                   onPress={() => { SoundService.playTap(); openSignUp(); }}
                   style={({ pressed }) => [
@@ -601,7 +609,14 @@ export default function LandingScreen({ navigation, route }) {
                 </Pressable>
                 <Pressable
                   onPress={() => { SoundService.playTap(); openSignIn(); }}
-                  style={[styles.mobileSignInBtn, { borderColor: glassBorder, backgroundColor: glassBg }]}
+                  style={({ pressed }) => [
+                    styles.mobileSignInBtn,
+                    {
+                      borderColor: glassBorder,
+                      backgroundColor: glassBg,
+                      opacity: pressed ? 0.88 : 1,
+                    },
+                  ]}
                 >
                   <Text style={[styles.mobileSignInText, { color: colors.textPrimary }]}>
                     {t('haveAccount')}
@@ -1893,6 +1908,7 @@ const styles = StyleSheet.create({
   mobileBtnRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    width: '100%',
     gap: 10,
   },
   mobileBackBtn: {
@@ -1902,13 +1918,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  mobileContinueFlex: {
+    flex: 1,
+    minWidth: 0,
+    height: 52,
+    borderRadius: 999,
+    overflow: 'hidden',
   },
   mobileContinueWrap: {
-    flex: 1,
+    width: '100%',
+    height: 52,
     borderRadius: 999,
     overflow: 'hidden',
   },
   mobileContinueGrad: {
+    width: '100%',
     height: 52,
     flexDirection: 'row',
     alignItems: 'center',

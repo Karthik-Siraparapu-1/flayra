@@ -5,12 +5,21 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { SPACING, ANIMATION } from '../../theme/designSystem';
 import { useAppTheme } from '../../store/themeStore';
 
-export default function PremiumInput({ label, icon, style, multiline, ...props }) {
+export default function PremiumInput({
+  label,
+  icon,
+  rightElement,
+  compact = false,
+  style,
+  multiline,
+  ...props
+}) {
   const [isFocused, setIsFocused] = useState(false);
   const { colors, isDark } = useAppTheme();
+  const focusAccent = colors.primary || '#8B5CF6';
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && styles.containerCompact]}>
       {label && (
         <Text style={[styles.label, { color: colors.textSecondary }]}>
           {label}
@@ -20,11 +29,11 @@ export default function PremiumInput({ label, icon, style, multiline, ...props }
       <MotiView 
         animate={{
           borderColor: isFocused
-            ? colors.gold
-            : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(17,17,21,0.14)'),
+            ? focusAccent
+            : (isDark ? 'rgba(255,255,255,0.14)' : 'rgba(17,17,21,0.14)'),
           backgroundColor: isFocused
-            ? (isDark ? 'rgba(212,175,55,0.06)' : 'rgba(212,175,55,0.08)')
-            : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.9)'),
+            ? (isDark ? 'rgba(139,92,246,0.10)' : 'rgba(139,92,246,0.06)')
+            : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.92)'),
         }}
         transition={ANIMATION.timing.fast}
         style={[
@@ -36,18 +45,19 @@ export default function PremiumInput({ label, icon, style, multiline, ...props }
           <Icon 
             name={icon} 
             size={18} 
-            color={isFocused ? colors.gold : colors.textMuted} 
+            color={isFocused ? focusAccent : colors.textMuted} 
             style={[styles.icon, multiline && { marginTop: 14 }]} 
           />
         )}
         
         <TextInput
-          placeholderTextColor={isDark ? '#6B7280' : '#9CA3AF'}
+          placeholderTextColor={isDark ? '#7C7A8A' : '#9CA3AF'}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          selectionColor={colors.gold}
+          selectionColor={focusAccent}
           underlineColorAndroid="transparent"
           multiline={multiline}
+          numberOfLines={multiline ? undefined : 1}
           {...props}
           style={[
             styles.input,
@@ -56,6 +66,8 @@ export default function PremiumInput({ label, icon, style, multiline, ...props }
             style,
           ]}
         />
+
+        {rightElement ? <View style={styles.rightElement}>{rightElement}</View> : null}
       </MotiView>
     </View>
   );
@@ -65,6 +77,9 @@ const styles = StyleSheet.create({
   container: {
     marginBottom: SPACING.md,
     width: '100%',
+  },
+  containerCompact: {
+    marginBottom: 12,
   },
   label: {
     fontSize: 11,
@@ -91,6 +106,11 @@ const styles = StyleSheet.create({
   },
   icon: {
     marginRight: 10,
+  },
+  rightElement: {
+    marginLeft: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   input: {
     flex: 1,
