@@ -17,6 +17,7 @@ import AuthNavigator from './src/navigation/AuthNavigator';
 import MainTabNavigator from './src/navigation/MainTabNavigator';
 import useAuthStore from './src/store/authStore';
 import useThemeStore, { useAppTheme } from './src/store/themeStore';
+import useI18nStore from './src/store/i18nStore';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -140,11 +141,13 @@ const linking = {
 export default function App() {
   const { isAuthenticated, user, initAuthListener, isInitializing, updateUser } = useAuthStore();
   const initTheme = useThemeStore((s) => s.initTheme);
+  const initLang = useI18nStore((s) => s.initLang);
   const { isDark } = useAppTheme();
   const [activeRouteName, setActiveRouteName] = useState('Discover');
 
   useEffect(() => {
     initTheme();
+    initLang();
     initAuthListener();
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       // Set custom Flayra Electric Violet -> Rose Mist flame favicon

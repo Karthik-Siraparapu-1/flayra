@@ -15,8 +15,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useAppTheme } from '../../store/themeStore';
 import ThemeToggle from '../../components/ui/ThemeToggle';
+import LanguageToggle from '../../components/ui/LanguageToggle';
 import FluidBackground from '../../components/ui/FluidBackground';
 import PageTransition from '../../components/ui/PageTransition';
+import { useT } from '../../store/i18nStore';
 
 const FEATURES = [
   {
@@ -230,6 +232,7 @@ const INVITE_TAGLINES = [
 
 export default function LandingScreen({ navigation, route }) {
   const { isDark, colors } = useAppTheme();
+  const { t } = useT();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isWide = width >= 920;
@@ -520,6 +523,7 @@ export default function LandingScreen({ navigation, route }) {
             </View>
 
             <View style={styles.navActions}>
+              <LanguageToggle compact />
               <ThemeToggle compact={!isWide} />
               <Pressable
                 onPress={openSignIn}
@@ -536,7 +540,7 @@ export default function LandingScreen({ navigation, route }) {
                   Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 150ms ease' },
                 ]}
               >
-                <Text style={[styles.navGhostText, { color: colors.textPrimary }]}>Sign In</Text>
+                <Text style={[styles.navGhostText, { color: colors.textPrimary }]}>{t('signIn')}</Text>
               </Pressable>
               {isWide && (
                 <Pressable
@@ -553,7 +557,7 @@ export default function LandingScreen({ navigation, route }) {
                     end={{ x: 1, y: 0 }}
                     style={styles.navSolidGrad}
                   >
-                    <Text style={styles.navSolidText}>Join Campus</Text>
+                    <Text style={styles.navSolidText}>{t('joinCampus')}</Text>
                   </LinearGradient>
                 </Pressable>
               )}
@@ -632,8 +636,8 @@ export default function LandingScreen({ navigation, route }) {
                 ]}
               >
                 <View style={styles.liveDot} />
-                <Text style={[styles.eyebrowText, { color: isDark ? '#DDD6FE' : '#6D28D9' }]}>
-                  Exclusively for .edu & .ac.in Campuses
+                <Text style={[styles.eyebrowText, { color: isDark ? '#DDD6FE' : '#5B21B6' }]}>
+                  {t('eyebrow')}
                 </Text>
               </View>
 
@@ -647,13 +651,13 @@ export default function LandingScreen({ navigation, route }) {
                   },
                 ]}
               >
-                Your entire campus,{'\n'}
-                <Text style={{ color: '#A855F7' }}>reimagined </Text>
-                <Text style={{ color: '#F43F5E' }}>for real life.</Text>
+                {t('heroLine1')}{'\n'}
+                <Text style={{ color: '#A855F7' }}>{t('heroAccent1')} </Text>
+                <Text style={{ color: '#F43F5E' }}>{t('heroAccent2')}</Text>
               </Text>
 
               <Text style={[styles.heroSub, { color: colors.textSecondary }]}>
-                Meet verified classmates on Pulse, share anonymous Echo Wall moments, drop Vibes, explore Orbit hangouts, and whisper in encrypted real-time chats — all inside one ultra-fast campus ecosystem.
+                {t('heroSub')}
               </Text>
 
               <View style={styles.ctaRow}>

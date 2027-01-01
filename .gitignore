@@ -25,6 +25,7 @@ yarn-error.log*
 Thumbs.db
 
 # Project Metadata & Temp Files
+AGENTS.md
 implementation_plan.md
 task.md
 walkthrough.md

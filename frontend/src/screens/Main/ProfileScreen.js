@@ -41,6 +41,7 @@ import PhotoEditorModal from '../../components/ui/PhotoEditorModal';
 import SelectDropdown from '../../components/ui/SelectDropdown';
 import SoundService from '../../services/SoundService';
 import ThemeToggle from '../../components/ui/ThemeToggle';
+import LanguageToggle from '../../components/ui/LanguageToggle';
 import api from '../../config/api';
 import HapticService from '../../services/HapticService';
 
@@ -1197,8 +1198,9 @@ export default function ProfileScreen({ navigation }) {
                 <Icon name={openSettingSection === 'appearance' ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
               </TouchableOpacity>
               {openSettingSection === 'appearance' && (
-              <View style={{ marginBottom: 18 }}>
+              <View style={{ marginBottom: 18, gap: 10 }}>
                 <ThemeToggle />
+                <LanguageToggle />
               </View>
               )}
 

@@ -210,16 +210,28 @@ exports.updateReportStatus = async (req, res) => {
   }
 };
 
-// GET /admin/wall
+// GET /admin/wall?limit=50&before=<ISO date>
 exports.listWallPosts = async (req, res) => {
   try {
-    const posts = await WallPost.find({})
+    const safeLimit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+    const filter = {};
+    if (req.query.before) {
+      const d = new Date(String(req.query.before));
+      if (!Number.isNaN(d.getTime())) {
+        filter.createdAt = { $lt: d };
+      }
+    }
+    const posts = await WallPost.find(filter)
       .sort({ createdAt: -1 })
-      .limit(100)
+      .limit(safeLimit + 1)
       .select('content category university isAnonymous hashtags likesCount comments createdAt')
       .lean();
 
-    res.json({ posts });
+    const hasMore = posts.length > safeLimit;
+    const page = hasMore ? posts.slice(0, safeLimit) : posts;
+    const nextCursor = hasMore ? page[page.length - 1]?.createdAt : null;
+
+    res.json({ posts: page, hasMore, nextCursor });
   } catch (err) {
     console.error('[ADMIN] listWallPosts error:', err);
     res.status(500).json({ error: 'Failed to load Echo Wall posts' });
