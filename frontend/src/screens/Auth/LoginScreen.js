@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Alert,
   TouchableOpacity,
@@ -50,8 +51,36 @@ export default function LoginScreen({ route, navigation }) {
   const { width } = useWindowDimensions();
   const isSplit = Platform.OS === 'web' && width >= 900;
   const isCompactMobile = !isSplit && width < 768;
-  const isFixedMobileSignIn = isCompactMobile && isLogin && !otpSent;
+  const scrollViewRef = useRef(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [localError, setLocalError] = useState('');
+
+  // Track exact live soft-keyboard height on Android & iOS (handles edgeToEdgeEnabled!)
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e?.endCoordinates?.height || 280);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+      setTimeout(() => {
+        scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      }, 60);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const scrollToField = (offsetY) => {
+    if (!isCompactMobile) return;
+    setTimeout(() => {
+      scrollViewRef.current?.scrollTo({ y: offsetY, animated: true });
+    }, 120);
+  };
   const [resendTimer, setResendTimer] = useState(0);
 
   // Sync login/signup mode when navigated from LandingScreen CTAs
@@ -246,20 +275,41 @@ export default function LoginScreen({ route, navigation }) {
     <FluidBackground variant="royal">
       <ParticleBackground count={isDark ? 12 : 5} color="#8B5CF6" />
 
+      {/* Mobile Floating Top Utility Bar (Back + Theme) so the Auth Card sits DEAD-CENTER */}
+      {!isSplit && (
+        <View style={[styles.floatingTopBar, { top: topSafePad }]}>
+          <TouchableOpacity
+            onPress={handleBackToWelcome}
+            accessibilityLabel="Back to welcome"
+            style={[
+              styles.mobileBackBtn,
+              {
+                backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(139,92,246,0.09)',
+                borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(139,92,246,0.2)',
+              },
+            ]}
+          >
+            <Icon name="arrow-back" size={19} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <ThemeToggle compact />
+        </View>
+      )}
+
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          scrollEnabled={!isFixedMobileSignIn}
-          bounces={!isFixedMobileSignIn}
+          ref={scrollViewRef}
+          scrollEnabled={!isCompactMobile || keyboardHeight > 0}
+          bounces={!isCompactMobile || keyboardHeight > 0}
           contentContainerStyle={[
             styles.scrollContent,
             isSplit && { maxWidth: 1120, alignSelf: 'center', width: '100%' },
             isCompactMobile && {
-              paddingTop: topSafePad,
-              paddingBottom: bottomSafePad,
-              justifyContent: isFixedMobileSignIn ? 'space-between' : 'flex-start',
+              paddingTop: topSafePad + 48,
+              paddingBottom: keyboardHeight > 0 ? keyboardHeight + 36 : bottomSafePad + 16,
+              justifyContent: keyboardHeight > 0 ? 'flex-start' : 'center',
             },
           ]}
           showsVerticalScrollIndicator={false}
@@ -320,25 +370,12 @@ export default function LoginScreen({ route, navigation }) {
 
             {/* Right Auth Column (centered single-column on mobile) */}
             <View style={[styles.formCol, isSplit && { maxWidth: 440 }]}>
-              {/* Top utility row: Back button (mobile) + Theme toggle */}
-              <View style={[styles.toggleRow, isSplit && { justifyContent: 'flex-end', marginBottom: 14 }]}>
-                {!isSplit && (
-                  <TouchableOpacity
-                    onPress={handleBackToWelcome}
-                    accessibilityLabel="Back to welcome"
-                    style={[
-                      styles.mobileBackBtn,
-                      {
-                        backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(139,92,246,0.09)',
-                        borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(139,92,246,0.2)',
-                      },
-                    ]}
-                  >
-                    <Icon name="arrow-back" size={19} color={colors.textPrimary} />
-                  </TouchableOpacity>
-                )}
-                <ThemeToggle compact />
-              </View>
+              {/* Desktop theme toggle row */}
+              {isSplit && (
+                <View style={[styles.toggleRow, { justifyContent: 'flex-end', marginBottom: 14 }]}>
+                  <ThemeToggle compact />
+                </View>
+              )}
 
               {/* Mobile Branding Header (compact inline so Sign In stays non-scrollable) */}
               {!isSplit && (
@@ -458,6 +495,7 @@ export default function LoginScreen({ route, navigation }) {
                       secureTextEntry={!showPassword}
                       rightElement={renderEyeToggle()}
                       value={password}
+                      onFocus={() => scrollToField(80)}
                       onChangeText={(txt) => {
                         setPassword(txt);
                         if (localError) setLocalError('');
@@ -500,6 +538,7 @@ export default function LoginScreen({ route, navigation }) {
                         placeholder="john.campus"
                         autoCapitalize="none"
                         value={nickname}
+                        onFocus={() => scrollToField(160)}
                         onChangeText={(txt) => setNickname(txt.replace(/\s/g, ''))}
                       />
 
@@ -547,6 +586,7 @@ export default function LoginScreen({ route, navigation }) {
                         secureTextEntry={!showPassword}
                         rightElement={renderEyeToggle()}
                         value={password}
+                        onFocus={() => scrollToField(240)}
                         onChangeText={setPassword}
                       />
 
@@ -811,6 +851,15 @@ const styles = StyleSheet.create({
   formCol: {
     width: '100%',
     alignItems: 'center',
+  },
+  floatingTopBar: {
+    position: 'absolute',
+    left: 18,
+    right: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 20,
   },
   toggleRow: {
     width: '100%',

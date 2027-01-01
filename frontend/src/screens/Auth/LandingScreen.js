@@ -553,7 +553,7 @@ export default function LandingScreen({ navigation, route }) {
             </View>
 
             {!isLast ? (
-              <View style={styles.mobileBtnRow}>
+              <View key="onboarding-nav-row" style={styles.mobileBtnRow}>
                 {mobileStep > 0 && (
                   <Pressable
                     onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep - 1); }}
@@ -574,39 +574,57 @@ export default function LandingScreen({ navigation, route }) {
                   onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep + 1); }}
                   style={({ pressed }) => [
                     styles.mobileContinueFlex,
-                    { opacity: pressed ? 0.9 : 1 },
+                    { backgroundColor: '#8B5CF6', opacity: pressed ? 0.9 : 1 },
                   ]}
                 >
                   <LinearGradient
                     colors={['#8B5CF6', '#EC4899', '#F43F5E']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
-                    style={styles.mobileContinueGrad}
-                  >
+                    style={StyleSheet.absoluteFill}
+                  />
+                  <View style={styles.mobileContinueInner}>
                     <Text style={styles.mobileContinueText}>Continue</Text>
                     <Icon name="arrow-forward" size={18} color="#FFFFFF" />
-                  </LinearGradient>
+                  </View>
                 </Pressable>
               </View>
             ) : (
-              <View style={{ width: '100%', gap: 10 }}>
-                <Pressable
-                  onPress={() => { SoundService.playTap(); openSignUp(); }}
-                  style={({ pressed }) => [
-                    styles.mobileContinueWrap,
-                    { opacity: pressed ? 0.9 : 1 },
-                  ]}
-                >
-                  <LinearGradient
-                    colors={['#8B5CF6', '#EC4899', '#F43F5E']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.mobileContinueGrad}
+              <View key="onboarding-final-ctas" style={{ width: '100%', gap: 10 }}>
+                <View style={styles.mobileBtnRow}>
+                  <Pressable
+                    onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep - 1); }}
+                    accessibilityLabel="Previous step"
+                    style={({ pressed }) => [
+                      styles.mobileBackBtn,
+                      {
+                        borderColor: glassBorder,
+                        backgroundColor: glassBg,
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
                   >
-                    <Text style={styles.mobileContinueText}>{t('createAccount')}</Text>
-                    <Icon name="arrow-forward" size={18} color="#FFFFFF" />
-                  </LinearGradient>
-                </Pressable>
+                    <Icon name="arrow-back" size={20} color={colors.textPrimary} />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => { SoundService.playTap(); openSignUp(); }}
+                    style={({ pressed }) => [
+                      styles.mobileContinueFlex,
+                      { backgroundColor: '#8B5CF6', opacity: pressed ? 0.9 : 1 },
+                    ]}
+                  >
+                    <LinearGradient
+                      colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={StyleSheet.absoluteFill}
+                    />
+                    <View style={styles.mobileContinueInner}>
+                      <Text style={styles.mobileContinueText}>{t('createAccount')}</Text>
+                      <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+                    </View>
+                  </Pressable>
+                </View>
                 <Pressable
                   onPress={() => { SoundService.playTap(); openSignIn(); }}
                   style={({ pressed }) => [
@@ -1923,15 +1941,30 @@ const styles = StyleSheet.create({
   mobileContinueFlex: {
     flex: 1,
     minWidth: 0,
+    minHeight: 52,
     height: 52,
     borderRadius: 999,
     overflow: 'hidden',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   mobileContinueWrap: {
     width: '100%',
+    minHeight: 52,
     height: 52,
     borderRadius: 999,
     overflow: 'hidden',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileContinueInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 24,
   },
   mobileContinueGrad: {
     width: '100%',

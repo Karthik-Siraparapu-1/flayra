@@ -12,6 +12,8 @@ export default function PremiumInput({
   compact = false,
   style,
   multiline,
+  onFocus,
+  onBlur,
   ...props
 }) {
   const [isFocused, setIsFocused] = useState(false);
@@ -38,6 +40,7 @@ export default function PremiumInput({
         transition={ANIMATION.timing.fast}
         style={[
           styles.inputWrapper,
+          compact && styles.inputWrapperCompact,
           multiline && styles.inputWrapperMultiline,
         ]}
       >
@@ -52,8 +55,14 @@ export default function PremiumInput({
         
         <TextInput
           placeholderTextColor={isDark ? '#7C7A8A' : '#9CA3AF'}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onFocus={(e) => {
+            setIsFocused(true);
+            if (onFocus) onFocus(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            if (onBlur) onBlur(e);
+          }}
           selectionColor={focusAccent}
           underlineColorAndroid="transparent"
           multiline={multiline}
@@ -79,14 +88,14 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   containerCompact: {
-    marginBottom: 12,
+    marginBottom: 9,
   },
   label: {
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    marginBottom: 8,
+    marginBottom: 6,
     paddingLeft: 2,
   },
   inputWrapper: {
@@ -97,6 +106,11 @@ const styles = StyleSheet.create({
     height: 52,
     borderWidth: 1,
     overflow: 'hidden',
+  },
+  inputWrapperCompact: {
+    height: 46,
+    borderRadius: 13,
+    paddingHorizontal: 12,
   },
   inputWrapperMultiline: {
     height: 'auto',
