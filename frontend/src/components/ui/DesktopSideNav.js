@@ -81,7 +81,7 @@ export default function DesktopSideNav({ activeRouteName, navigationRef }) {
   };
 
   const primaryItems = [
-    { key: 'Discover', label: 'Pulse', icon: 'flame', iconOutline: 'flame-outline', onPress: () => navTo('BottomTabs', 'Discover') },
+    { key: 'Discover', label: 'Pulse', icon: 'sparkles', iconOutline: 'sparkles-outline', onPress: () => navTo('BottomTabs', 'Discover') },
     { key: 'CampusWall', label: 'Echo Wall', icon: 'megaphone', iconOutline: 'megaphone-outline', onPress: () => navTo('CampusWall') },
     { key: 'Reels', label: 'Flicks', icon: 'play-circle', iconOutline: 'play-circle-outline', onPress: () => navTo('BottomTabs', 'Reels') },
     { key: 'Chats', label: 'Whispers', icon: 'chatbubbles', iconOutline: 'chatbubbles-outline', onPress: () => navTo('BottomTabs', 'Chats') },

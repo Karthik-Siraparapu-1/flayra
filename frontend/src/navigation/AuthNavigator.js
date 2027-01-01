@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LandingScreen from '../screens/Auth/LandingScreen';
 import LoginScreen from '../screens/Auth/LoginScreen';
 import ProfileSetupScreen from '../screens/Auth/ProfileSetupScreen';
+import LegalScreen from '../screens/LegalScreen';
 import useAuthStore from '../store/authStore';
 
 const Stack = createNativeStackNavigator();
@@ -21,6 +22,7 @@ export default function AuthNavigator() {
           <Stack.Screen name="Login" component={LoginScreen} />
         </>
       )}
+      <Stack.Screen name="Legal" component={LegalScreen} />
     </Stack.Navigator>
   );
 }

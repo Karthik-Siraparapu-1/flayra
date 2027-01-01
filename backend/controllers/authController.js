@@ -84,7 +84,7 @@ exports.checkUsername = async (req, res) => {
 
 exports.verifyOTPAndSignup = async (req, res) => {
   try {
-    const { email, otp, nickname, firstName, lastName, age, gender, password } = req.body;
+    const { email, otp, nickname, firstName, lastName, age, gender, password, invitedByHandle, invitedByName, invitedRelation } = req.body;
     if (!email || !otp) return res.status(400).json({ error: 'Email and OTP required' });
 
     // Verify OTP
@@ -114,6 +114,14 @@ exports.verifyOTPAndSignup = async (req, res) => {
 
     const universityName = getUniversityFromEmail(email);
 
+    // Optional private invite attribution (relationship tag is stored privately with select:false)
+    const cleanRef = invitedByHandle ? String(invitedByHandle).trim().slice(0, 60) : '';
+    const cleanRefName = invitedByName ? String(invitedByName).trim().slice(0, 80) : cleanRef;
+    const cleanRelation = invitedRelation ? String(invitedRelation).trim().slice(0, 40) : '';
+    const privateRelations = cleanRef && cleanRelation
+      ? [{ handle: cleanRef, name: cleanRefName, relation: cleanRelation }]
+      : [];
+
     // Create user
     const newUser = await User.create({
       email,
@@ -126,6 +134,8 @@ exports.verifyOTPAndSignup = async (req, res) => {
       gender,
       passwordHash,
       hasPassword,
+      invitedByHandle: cleanRef,
+      privateRelations,
       location: { type: 'Point', coordinates: [0, 0] }
     });
 

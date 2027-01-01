@@ -120,6 +120,19 @@ const UserSchema = new mongoose.Schema({
   isSuspended: { type: Boolean, default: false, index: true },
   suspendedReason: { type: String, default: '' },
   suspendedAt: { type: Date, default: null },
+  invitedByHandle: { type: String, default: '', trim: true },
+  privateRelations: {
+    type: [
+      {
+        handle: { type: String, trim: true },
+        name: { type: String, trim: true },
+        relation: { type: String, trim: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
+    select: false,
+    default: [],
+  },
   isBannedFromBlindDate: { type: Boolean, default: false },
   blindDateProfile: {
     isEnrolled: { type: Boolean, default: false },

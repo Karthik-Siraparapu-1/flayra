@@ -181,6 +181,13 @@ export default function LoginScreen({ route }) {
           age: 18,
           gender: 'Other',
           ...(password ? { password } : {}),
+          ...(route?.params?.invitedByHandle
+            ? {
+                invitedByHandle: route.params.invitedByHandle,
+                invitedByName: route.params.invitedByName,
+                invitedRelation: route.params.invitedRelation || '',
+              }
+            : {}),
         }
       : null;
 

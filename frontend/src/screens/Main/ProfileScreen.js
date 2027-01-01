@@ -9,7 +9,7 @@ import {
   Image,
   Dimensions,
   Alert,
-  Linking,
+  Share,
   TextInput,
   Platform,
   Modal,
@@ -72,6 +72,41 @@ export default function ProfileScreen({ navigation }) {
   const [connectionTab, setConnectionTab] = useState('followers'); // 'followers' | 'following'
   const [myPosts, setMyPosts] = useState([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [openSettingSection, setOpenSettingSection] = useState(null); // null | 'account' | 'express' | 'privacy' | 'security' | 'appearance'
+
+  const toggleSettingSection = (id) => {
+    setOpenSettingSection((prev) => (prev === id ? null : id));
+  };
+
+  const INVITE_MESSAGES = [
+    (name, url) => `${name} invited you to Flayra! Your campus has a secret society for real friends, anonymous Echo Wall hype & live hangouts. Join before your whole class does: ${url}`,
+    (name, url) => `Stop missing out — ${name} wants you inside Flayra. Meet classmates, share Vibes & chat privately with your verified campus circle: ${url}`,
+    (name, url) => `Hey! ${name} just sent you a private campus pass to Flayra. Find your class gang, drop thoughts anonymously & spark real connections: ${url}`,
+    (name, url) => `Campus life hits different on Flayra. ${name} invited you to unlock Pulse, Echo Wall, Orbit hangouts & encrypted Whispers: ${url}`,
+    (name, url) => `${name} saved you a spot on Flayra! One sleek app built exclusively for verified college students. Tap to claim your username: ${url}`,
+  ];
+
+  const handleInviteFriends = async () => {
+    SoundService.playTap();
+    const first = encodeURIComponent(user?.firstName || 'A classmate');
+    const handle = encodeURIComponent(cleanHandle || user?.nickname || 'student');
+    const inviteUrl = `https://flayra-app.onrender.com/welcome?ref=${handle}&name=${first}`;
+    const picker = INVITE_MESSAGES[Math.floor(Math.random() * INVITE_MESSAGES.length)];
+    const message = picker(user?.firstName || 'Your classmate', inviteUrl);
+    try {
+      await Share.share({
+        title: 'Join me on Flayra',
+        message,
+        url: inviteUrl,
+      });
+    } catch {
+      // Fallback copy if share dialog unavailable
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+        navigator.clipboard.writeText(message).catch(() => {});
+        Alert.alert('Invite Copied', 'Paste your invite message on WhatsApp, Instagram, or Email!');
+      }
+    }
+  };
   const [traits, setTraits] = useState({
     mood: user?.mood || '',
     style: Array.isArray(user?.style) ? user.style : [],
@@ -781,10 +816,63 @@ export default function ProfileScreen({ navigation }) {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8 }}>
-                ACCOUNT DETAILS
-              </Text>
-              <View style={[styles.infoCard, { backgroundColor: surfaceCardBg, borderColor: borderSubtle, marginBottom: 16 }]}>
+              {/* Prominent Invite Friends Card */}
+              <TouchableOpacity
+                activeOpacity={0.88}
+                onPress={handleInviteFriends}
+                style={{
+                  borderRadius: 16,
+                  overflow: 'hidden',
+                  marginBottom: 14,
+                }}
+              >
+                <LinearGradient
+                  colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 }}
+                >
+                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="share-social" size={20} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Invite Campus Friends</Text>
+                    <Text style={{ color: 'rgba(255,255,255,0.86)', fontSize: 11, fontWeight: '600' }}>
+                      Share via WhatsApp, Email & more
+                    </Text>
+                  </View>
+                  <Icon name="chevron-forward" size={18} color="#FFFFFF" />
+                </LinearGradient>
+              </TouchableOpacity>
+
+              {/* Concise Collapsible Accordion Headers */}
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => toggleSettingSection('account')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 13,
+                  paddingHorizontal: 14,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: openSettingSection === 'account' ? '#8B5CF6' : borderSubtle,
+                  backgroundColor: surfaceCardBg,
+                  marginBottom: openSettingSection === 'account' ? 8 : 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icon name="person-outline" size={18} color={goldText} />
+                  <View>
+                    <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '800' }}>Account Details</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>✦ {cleanHandle}</Text>
+                  </View>
+                </View>
+                <Icon name={openSettingSection === 'account' ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+              {openSettingSection === 'account' && (
+              <View style={[styles.infoCard, { backgroundColor: surfaceCardBg, borderColor: borderSubtle, marginBottom: 14 }]}>
                 <View style={styles.infoRow}>
                   <Icon name="sparkles-outline" size={18} color={goldText} style={{ marginRight: 10 }} />
                   <View style={{ flex: 1 }}>
@@ -803,11 +891,35 @@ export default function ProfileScreen({ navigation }) {
                   </View>
                 </View>
               </View>
+              )}
 
-              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8 }}>
-                EXPRESS YOURSELF
-              </Text>
-              <AnimatedGlassCard variant="royal" style={[styles.vibeCard, { marginBottom: 16 }]}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => toggleSettingSection('express')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 13,
+                  paddingHorizontal: 14,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: openSettingSection === 'express' ? '#8B5CF6' : borderSubtle,
+                  backgroundColor: surfaceCardBg,
+                  marginBottom: openSettingSection === 'express' ? 8 : 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icon name="color-palette-outline" size={18} color={goldText} />
+                  <View>
+                    <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '800' }}>Express Yourself</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>Mood, style, likes, food & vibe</Text>
+                  </View>
+                </View>
+                <Icon name={openSettingSection === 'express' ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+              {openSettingSection === 'express' && (
+              <AnimatedGlassCard variant="royal" style={[styles.vibeCard, { marginBottom: 14 }]}>
                 <SelectDropdown
                   label="Current Mood"
                   icon="happy-outline"
@@ -904,11 +1016,37 @@ export default function ProfileScreen({ navigation }) {
                   </Text>
                 </TouchableOpacity>
               </AnimatedGlassCard>
+              )}
 
-              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8 }}>
-                PRIVACY SETTINGS
-              </Text>
-              <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder }]}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => toggleSettingSection('privacy')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 13,
+                  paddingHorizontal: 14,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: openSettingSection === 'privacy' ? '#8B5CF6' : borderSubtle,
+                  backgroundColor: surfaceCardBg,
+                  marginBottom: openSettingSection === 'privacy' ? 8 : 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icon name="shield-checkmark-outline" size={18} color={goldText} />
+                  <View>
+                    <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '800' }}>Privacy Settings</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+                      Profile: {privacy.profileVisibility === 'followers' ? 'Followers' : 'Public'}
+                    </Text>
+                  </View>
+                </View>
+                <Icon name={openSettingSection === 'privacy' ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+              {openSettingSection === 'privacy' && (
+              <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder, marginBottom: 14 }]}>
                 <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 10 }}>
                   Choose who can view your profile & posts ({savingPrivacy ? 'saving...' : 'auto-saved'}).
                 </Text>
@@ -967,11 +1105,37 @@ export default function ProfileScreen({ navigation }) {
                   ))}
                 </View>
               </View>
+              )}
 
-              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8, marginTop: 6 }}>
-                SECURITY & PASSWORD
-              </Text>
-              <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder }]}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => toggleSettingSection('security')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 13,
+                  paddingHorizontal: 14,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: openSettingSection === 'security' ? '#8B5CF6' : borderSubtle,
+                  backgroundColor: surfaceCardBg,
+                  marginBottom: openSettingSection === 'security' ? 8 : 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icon name="lock-closed-outline" size={18} color={goldText} />
+                  <View>
+                    <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '800' }}>Security & Password</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+                      {user?.hasPassword ? 'Password set' : 'Set login password'}
+                    </Text>
+                  </View>
+                </View>
+                <Icon name={openSettingSection === 'security' ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+              {openSettingSection === 'security' && (
+              <View style={[styles.passwordCard, { backgroundColor: surfaceCardBg, borderColor: colors.goldBorder, marginBottom: 14 }]}>
                 <Text style={[styles.passwordTitle, { color: colors.textPrimary }]}>
                   {user?.hasPassword ? 'Update Login Password' : 'Create Login Password'}
                 </Text>
@@ -1004,13 +1168,38 @@ export default function ProfileScreen({ navigation }) {
                   </TouchableOpacity>
                 </View>
               </View>
+              )}
 
-              <Text style={{ color: goldText, fontSize: 10, fontWeight: '800', letterSpacing: 1.5, marginBottom: 8, marginTop: 6 }}>
-                APPEARANCE
-              </Text>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => toggleSettingSection('appearance')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 13,
+                  paddingHorizontal: 14,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: openSettingSection === 'appearance' ? '#8B5CF6' : borderSubtle,
+                  backgroundColor: surfaceCardBg,
+                  marginBottom: openSettingSection === 'appearance' ? 10 : 18,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icon name="contrast-outline" size={18} color={goldText} />
+                  <View>
+                    <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '800' }}>Appearance</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>Dark, System, or Light mode</Text>
+                  </View>
+                </View>
+                <Icon name={openSettingSection === 'appearance' ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+              {openSettingSection === 'appearance' && (
               <View style={{ marginBottom: 18 }}>
                 <ThemeToggle />
               </View>
+              )}
 
               <TouchableOpacity
                 activeOpacity={0.8}
@@ -1032,11 +1221,21 @@ export default function ProfileScreen({ navigation }) {
               </TouchableOpacity>
 
               <View style={styles.legalRow}>
-                <TouchableOpacity onPress={() => Linking.openURL('https://karthik-siraparapu-1.github.io/flayra/privacy.html')}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setSettingsOpen(false);
+                    navigation.navigate('Legal', { tab: 'privacy' });
+                  }}
+                >
                   <Text style={[styles.legalLink, { color: goldText }]}>Privacy Policy</Text>
                 </TouchableOpacity>
                 <Text style={{ color: colors.textMuted }}>•</Text>
-                <TouchableOpacity onPress={() => Linking.openURL('https://karthik-siraparapu-1.github.io/flayra/terms.html')}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setSettingsOpen(false);
+                    navigation.navigate('Legal', { tab: 'terms' });
+                  }}
+                >
                   <Text style={[styles.legalLink, { color: goldText }]}>Terms of Service</Text>
                 </TouchableOpacity>
               </View>

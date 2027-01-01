@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator, StyleSheet, Platform, Text, Alert } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Platform, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -132,6 +132,7 @@ const linking = {
       Landing: 'welcome',
       Login: 'login',
       ProfileSetup: 'setup',
+      Legal: 'legal',
     },
   },
 };
@@ -228,24 +229,16 @@ export default function App() {
       await SplashScreen.hideAsync().catch(console.warn);
     }, 400);
 
-    // Check for Over-The-Air (OTA) app updates on native builds
+    // Silent background Over-The-Air (OTA) update — downloads quietly and applies on next launch (no popup!)
     if (Platform.OS !== 'web' && !__DEV__) {
       (async () => {
         try {
           const check = await Updates.checkForUpdateAsync();
           if (check.isAvailable) {
             await Updates.fetchUpdateAsync();
-            Alert.alert(
-              'Update Ready',
-              'A new version of Flayra has been downloaded. Restart now to apply the latest fixes and features.',
-              [
-                { text: 'Later', style: 'cancel' },
-                { text: 'Update Now', onPress: () => Updates.reloadAsync() },
-              ]
-            );
           }
         } catch (err) {
-          console.log('OTA update check skipped:', err?.message || err);
+          console.log('OTA background update skipped:', err?.message || err);
         }
       })();
     }

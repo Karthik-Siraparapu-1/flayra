@@ -45,7 +45,7 @@ function BottomTabs() {
 
           if (route.name === 'Community') iconName = focused ? 'people' : 'people-outline';
           else if (route.name === 'Reels') iconName = focused ? 'play-circle' : 'play-circle-outline';
-          else if (route.name === 'Discover') iconName = focused ? 'flame' : 'flame-outline';
+          else if (route.name === 'Discover') iconName = focused ? 'sparkles' : 'sparkles-outline';
           else if (route.name === 'Chats') iconName = focused ? 'chatbubbles' : 'chatbubbles-outline';
           else if (route.name === 'Rankings') iconName = focused ? 'trophy' : 'trophy-outline';
 
@@ -267,6 +267,11 @@ export default function MainTabNavigator({ activeRouteName = 'Discover', navigat
       <Stack.Screen
         name="CampusCatalog"
         component={require('../screens/Main/CampusCatalogScreen').default}
+        options={{ animation: 'slide_from_right' }}
+      />
+      <Stack.Screen
+        name="Legal"
+        component={require('../screens/LegalScreen').default}
         options={{ animation: 'slide_from_right' }}
       />
         </Stack.Navigator>

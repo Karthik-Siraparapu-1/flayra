@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Pressable,
   Platform,
+  Linking,
   useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -185,7 +186,30 @@ const MOBILE_ONBOARDING_STEPS = [
   },
 ];
 
-export default function LandingScreen({ navigation }) {
+const ANDROID_APK_URL =
+  'https://expo.dev/accounts/karthikss-team/projects/flayra/builds/9fd3962c-dcf5-425d-9587-6e43f56ff612';
+
+const RELATION_OPTIONS = [
+  'Best Friend',
+  'Friend',
+  'Classmate',
+  'Girlfriend',
+  'Boyfriend',
+  'Crush',
+  'Senior',
+  'Junior',
+  'Other',
+];
+
+const INVITE_TAGLINES = [
+  'Your campus already has a pulse — jump in before the weekend drops.',
+  'Unlock anonymous Echo Wall thoughts, real-time hangouts & private Whispers.',
+  'One private network built exclusively for your verified college circle.',
+  'Meet your classmates, find your gang, and see what everyone is vibing to.',
+  'Claim your unique Flayra handle and join the conversation right now.',
+];
+
+export default function LandingScreen({ navigation, route }) {
   const { isDark, colors } = useAppTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -198,7 +222,36 @@ export default function LandingScreen({ navigation }) {
   const glassBorder = isDark ? 'rgba(139, 92, 246, 0.28)' : 'rgba(109, 40, 217, 0.16)';
   const innerCardBg = isDark ? 'rgba(13, 11, 20, 0.80)' : 'rgba(250, 249, 254, 0.96)';
 
-  const openSignUp = () => navigation.navigate('Login', { initialMode: 'signup' });
+  const [inviteInfo, setInviteInfo] = useState(null);
+  const [selectedRelation, setSelectedRelation] = useState('');
+  const [inviteLine] = useState(
+    () => INVITE_TAGLINES[Math.floor(Math.random() * INVITE_TAGLINES.length)]
+  );
+
+  useEffect(() => {
+    let ref = route?.params?.ref || '';
+    let name = route?.params?.name || '';
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      ref = ref || sp.get('ref') || '';
+      name = name || sp.get('name') || '';
+    }
+    if (ref) {
+      setInviteInfo({ handle: ref, name: name || ref });
+    }
+  }, [route?.params?.ref, route?.params?.name]);
+
+  const openSignUp = () =>
+    navigation.navigate('Login', {
+      initialMode: 'signup',
+      ...(inviteInfo
+        ? {
+            invitedByHandle: inviteInfo.handle,
+            invitedByName: inviteInfo.name,
+            invitedRelation: selectedRelation,
+          }
+        : {}),
+    });
   const openSignIn = () => navigation.navigate('Login', { initialMode: 'login' });
 
   const [activeSlide, setActiveSlide] = useState(0);
@@ -484,6 +537,63 @@ export default function LandingScreen({ navigation }) {
           </View>
         </View>
 
+        {/* Personalized Invite Banner (when opened via ?ref=...&name=...) */}
+        {inviteInfo && (
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 1140,
+              alignSelf: 'center',
+              paddingHorizontal: 20,
+              marginTop: 22,
+            }}
+          >
+            <View
+              style={{
+                borderRadius: 20,
+                borderWidth: 1,
+                borderColor: '#8B5CF6',
+                backgroundColor: isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(139, 92, 246, 0.08)',
+                padding: 18,
+                gap: 10,
+              }}
+            >
+              <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: '900' }}>
+                ✨ You were invited to Flayra by {inviteInfo.name}
+              </Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 20 }}>
+                {inviteLine}
+              </Text>
+              <Text style={{ color: isDark ? '#C4B5FD' : '#6D28D9', fontSize: 12, fontWeight: '800', marginTop: 2 }}>
+                Who is {inviteInfo.name} to you? (Saved privately on your account — they will never see this)
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {RELATION_OPTIONS.map((rel) => {
+                  const active = selectedRelation === rel;
+                  return (
+                    <Pressable
+                      key={rel}
+                      onPress={() => setSelectedRelation(active ? '' : rel)}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: active ? '#F43F5E' : glassBorder,
+                        backgroundColor: active ? '#F43F5E' : glassBg,
+                      }}
+                    >
+                      <Text style={{ color: active ? '#FFFFFF' : colors.textPrimary, fontSize: 12, fontWeight: '700' }}>
+                        {rel}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        )}
+
         {/* Hero Section */}
         <PageTransition delay={0} distance={14} duration={260} style={[styles.section, isCompact && { marginTop: 28, paddingHorizontal: 16 }]}>
           <View style={[styles.heroGrid, isWide && styles.heroGridWide]}>
@@ -558,6 +668,31 @@ export default function LandingScreen({ navigation }) {
                 >
                   <Text style={[styles.secondaryCtaText, { color: colors.textPrimary }]}>
                     I Have an Account
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => Linking.openURL(ANDROID_APK_URL)}
+                  style={({ hovered, pressed }) => [
+                    styles.secondaryCta,
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 7,
+                      borderColor: '#10B98166',
+                      backgroundColor: hovered
+                        ? 'rgba(16, 185, 129, 0.18)'
+                        : isDark
+                          ? 'rgba(16, 185, 129, 0.10)'
+                          : 'rgba(16, 185, 129, 0.08)',
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                    Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 160ms ease' },
+                  ]}
+                >
+                  <Icon name="logo-android" size={16} color="#10B981" />
+                  <Text style={[styles.secondaryCtaText, { color: isDark ? '#6EE7B7' : '#047857', fontSize: 14 }]}>
+                    Download APK
                   </Text>
                 </Pressable>
               </View>
