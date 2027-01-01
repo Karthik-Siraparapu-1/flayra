@@ -20,6 +20,8 @@ import FluidBackground from '../../components/ui/FluidBackground';
 import PageTransition from '../../components/ui/PageTransition';
 import ScrollReveal from '../../components/ui/ScrollReveal';
 import { useT } from '../../store/i18nStore';
+import SoundService from '../../services/SoundService';
+import api from '../../config/api';
 
 const FEATURES = [
   {
@@ -286,6 +288,23 @@ export default function LandingScreen({ navigation, route }) {
   const [paused, setPaused] = useState(false);
   const [likedReactions, setLikedReactions] = useState({});
   const [mobileStep, setMobileStep] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [liveStats, setLiveStats] = useState({ users: 0, campuses: 0, wallPosts: 0 });
+
+  useEffect(() => {
+    api
+      .get('/stats/public')
+      .then((res) => {
+        if (res.data) setLiveStats(res.data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleScroll = (e) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    const total = Math.max(contentSize.height - layoutMeasurement.height, 1);
+    setScrollProgress(Math.min(Math.max(contentOffset.y / total, 0), 1));
+  };
 
   const isMobileFlow = Platform.OS !== 'web' || width < 760;
 
@@ -484,8 +503,31 @@ export default function LandingScreen({ navigation, route }) {
 
   return (
     <FluidBackground variant="royal">
+      {/* Top Scroll-Progress Indicator Bar */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: Platform.OS === 'web' ? 'fixed' : 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 3,
+          zIndex: 200,
+          backgroundColor: 'transparent',
+        }}
+      >
+        <LinearGradient
+          colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ height: 3, width: `${Math.round(scrollProgress * 100)}%` }}
+        />
+      </View>
+
       <ScrollView
         style={{ flex: 1 }}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
@@ -626,21 +668,6 @@ export default function LandingScreen({ navigation, route }) {
         <PageTransition delay={0} distance={14} duration={260} style={[styles.section, isCompact && { marginTop: 28, paddingHorizontal: 16 }]}>
           <View style={[styles.heroGrid, isWide && styles.heroGridWide]}>
             <View style={[styles.heroLeft, isWide && { flex: 1.08 }]}>
-              <View
-                style={[
-                  styles.eyebrowPill,
-                  {
-                    borderColor: glassBorder,
-                    backgroundColor: isDark ? 'rgba(139,92,246,0.16)' : 'rgba(139,92,246,0.10)',
-                  },
-                ]}
-              >
-                <View style={styles.liveDot} />
-                <Text style={[styles.eyebrowText, { color: isDark ? '#DDD6FE' : '#5B21B6' }]}>
-                  {t('eyebrow')}
-                </Text>
-              </View>
-
               <Text
                 style={[
                   styles.heroTitle,
@@ -662,7 +689,7 @@ export default function LandingScreen({ navigation, route }) {
 
               <View style={styles.ctaRow}>
                 <Pressable
-                  onPress={openSignUp}
+                  onPress={() => { SoundService.playTap(); openSignUp(); }}
                   style={({ hovered, pressed }) => [
                     styles.primaryCta,
                     { transform: [{ scale: pressed ? 0.97 : hovered ? 1.03 : 1 }] },
@@ -675,13 +702,13 @@ export default function LandingScreen({ navigation, route }) {
                     end={{ x: 1, y: 0 }}
                     style={styles.primaryCtaGrad}
                   >
-                    <Text style={styles.primaryCtaText}>Create Account</Text>
+                    <Text style={styles.primaryCtaText}>{t('createAccount')}</Text>
                     <Icon name="arrow-forward" size={18} color="#FFFFFF" />
                   </LinearGradient>
                 </Pressable>
 
                 <Pressable
-                  onPress={openSignIn}
+                  onPress={() => { SoundService.playTap(); openSignIn(); }}
                   style={({ hovered, pressed }) => [
                     styles.secondaryCta,
                     {
@@ -695,12 +722,12 @@ export default function LandingScreen({ navigation, route }) {
                   ]}
                 >
                   <Text style={[styles.secondaryCtaText, { color: colors.textPrimary }]}>
-                    I Have an Account
+                    {t('haveAccount')}
                   </Text>
                 </Pressable>
 
                 <Pressable
-                  onPress={triggerApkDownload}
+                  onPress={() => { SoundService.playTap(); triggerApkDownload(); }}
                   style={({ hovered, pressed }) => [
                     styles.secondaryCta,
                     {
@@ -724,16 +751,16 @@ export default function LandingScreen({ navigation, route }) {
                 >
                   <Icon name="download-outline" size={16} color="#10B981" />
                   <Text style={[styles.secondaryCtaText, { color: isDark ? '#6EE7B7' : '#047857', fontSize: 14 }]}>
-                    Download APK
+                    {t('downloadApk')}
                   </Text>
                 </Pressable>
               </View>
 
               <View style={styles.statsRow}>
                 {[
-                  { label: 'Core Modules', value: '10+' },
-                  { label: 'Student Verified', value: '100%' },
-                  { label: 'Messaging', value: 'Encrypted' },
+                  { label: t('statUsers'), value: liveStats.users > 0 ? `${liveStats.users}+` : 'Live' },
+                  { label: t('statCampuses'), value: liveStats.campuses > 0 ? `${liveStats.campuses}+` : 'Global' },
+                  { label: t('statPosts'), value: liveStats.wallPosts > 0 ? `${liveStats.wallPosts}+` : 'Active' },
                 ].map((stat) => (
                   <View key={stat.label} style={styles.statItem}>
                     <Text style={[styles.statValue, { color: colors.textPrimary }]}>{stat.value}</Text>
@@ -753,29 +780,23 @@ export default function LandingScreen({ navigation, route }) {
                 onMouseLeave={Platform.OS === 'web' ? () => setPaused(false) : undefined}
                 style={[styles.mockupShell, { borderColor: glassBorder, backgroundColor: glassBg }]}
               >
-                {/* Mockup window top chrome */}
+                {/* Mockup window top chrome (clean — no URL badge!) */}
                 <View style={styles.mockupTopBar}>
                   <View style={styles.windowDots}>
                     <View style={[styles.wDot, { backgroundColor: '#F43F5E' }]} />
                     <View style={[styles.wDot, { backgroundColor: '#8B5CF6' }]} />
                     <View style={[styles.wDot, { backgroundColor: '#38BDF8' }]} />
                   </View>
-                  <View style={[styles.mockupUrlPill, { backgroundColor: innerCardBg, borderColor: glassBorder }]}>
-                    <Icon name="lock-closed" size={10} color="#34D399" />
-                    <Text style={[styles.mockupUrlText, { color: colors.textMuted }]}>
-                      flayra • {currentSlide.ringLabel.toLowerCase()}
-                    </Text>
-                  </View>
                   <View style={{ flexDirection: 'row', gap: 6 }}>
                     <Pressable
-                      onPress={() => handleStepSlide(-1)}
+                      onPress={() => { SoundService.playTap(); handleStepSlide(-1); }}
                       accessibilityLabel="Previous feature"
                       style={[styles.carouselArrow, { borderColor: glassBorder, backgroundColor: innerCardBg }]}
                     >
                       <Icon name="chevron-back" size={13} color={colors.textSecondary} />
                     </Pressable>
                     <Pressable
-                      onPress={() => handleStepSlide(1)}
+                      onPress={() => { SoundService.playTap(); handleStepSlide(1); }}
                       accessibilityLabel="Next feature"
                       style={[styles.carouselArrow, { borderColor: glassBorder, backgroundColor: innerCardBg }]}
                     >

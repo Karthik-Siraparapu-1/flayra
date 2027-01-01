@@ -7,13 +7,26 @@ const { getJwtSecret } = require('../middleware/authMiddleware');
 const { checkUsernameAvailability, normalizeUsername } = require('../utils/username');
 const { validateStrongPassword, safeEqual } = require('../utils/security');
 
-// Helper to check valid domains and extract clean university name
+// Supported international academic email domain suffixes
+const ACADEMIC_SUFFIXES = [
+  '.edu', '.edu.in', '.ac.in', '.ac.uk', '.ac.jp', '.ac.kr', '.ac.nz', '.ac.za',
+  '.edu.au', '.edu.sg', '.edu.cn', '.edu.br', '.edu.mx', '.edu.pk', '.edu.bd',
+  '.edu.eg', '.edu.tr', '.edu.ph', '.edu.my', '.edu.vn', '.edu.sa', '.edu.ae',
+  '.edu.ng', '.edu.gh', '.edu.ke', '.edu.co', '.edu.ar', '.edu.cl', '.edu.pe',
+  '.edu.pl', '.edu.ua', '.edu.ru', '.ac.id', '.ac.th', '.ac.il', '.ac.at',
+  '.ac.be', '.ac.ir', '.ac.lk', '.edu.hk', '.edu.tw', '.edu.ca',
+];
+
+// Helper to check valid global university domains and extract clean university name
 const getUniversityFromEmail = (email) => {
   const domain = email.split('@')[1]?.toLowerCase();
   if (!domain) return null;
-  if (!domain.endsWith('.edu') && !domain.endsWith('.ac.in') && !domain.endsWith('.edu.in')) {
-    return null;
-  }
+  const isAcademic =
+    ACADEMIC_SUFFIXES.some((suffix) => domain.endsWith(suffix)) ||
+    /\.edu\.[a-z]{2}$/.test(domain) ||
+    /\.ac\.[a-z]{2}$/.test(domain) ||
+    /university|college|institute/.test(domain);
+  if (!isAcademic) return null;
   const raw = domain.split('.')[0];
   if (raw.endsWith('university')) {
     const base = raw.slice(0, -'university'.length);

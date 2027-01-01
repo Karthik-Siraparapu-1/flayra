@@ -87,6 +87,31 @@ app.get('/', (req, res) => {
   res.send('Flayra API is running...');
 });
 
+// Lightweight cached public platform stats for Landing Page
+let publicStatsCache = { data: null, expiresAt: 0 };
+app.get('/stats/public', async (req, res) => {
+  try {
+    if (publicStatsCache.data && Date.now() < publicStatsCache.expiresAt) {
+      return res.json(publicStatsCache.data);
+    }
+    const [totalUsers, universities, wallPosts] = await Promise.all([
+      User.countDocuments({}),
+      User.distinct('university'),
+      require('./models/WallPost').countDocuments({}),
+    ]);
+    const payload = {
+      users: totalUsers,
+      campuses: universities.filter(Boolean).length,
+      wallPosts,
+    };
+    publicStatsCache = { data: payload, expiresAt: Date.now() + 60000 };
+    return res.json(payload);
+  } catch (err) {
+    console.error('[STATS] public error:', err.message);
+    return res.status(500).json({ error: 'Failed to load stats' });
+  }
+});
+
 const PORT = process.env.PORT || 5001;
 
 server.listen(PORT, () => {

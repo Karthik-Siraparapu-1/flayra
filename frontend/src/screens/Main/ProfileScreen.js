@@ -442,64 +442,6 @@ export default function ProfileScreen({ navigation }) {
             <Icon name="chevron-forward" size={18} color={goldText} style={{ marginLeft: 'auto' }} />
           </TouchableOpacity>
 
-          {/* Insights */}
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-              Social Insights
-            </Text>
-            <RoyalBadge
-              title={analytics?.socialTier || 'Seedling'}
-              icon="trophy"
-              variant="gold"
-              size="small"
-            />
-          </View>
-
-          <AnimatedGlassCard variant="royal" style={styles.insightsCard}>
-            {loading ? (
-              <ActivityIndicator color={colors.gold} style={{ marginVertical: 14 }} />
-            ) : (
-              <>
-                <View style={styles.insightRow}>
-                  <View style={styles.insightItem}>
-                    <Icon name="trending-up" size={20} color={COLORS.success} />
-                    <Text style={[styles.insightValue, { color: colors.textPrimary }]}>
-                      {analytics?.stats?.discoveryRate || '85%'}
-                    </Text>
-                    <Text style={[styles.insightLabel, { color: colors.textMuted }]}>
-                      Discovery Rate
-                    </Text>
-                  </View>
-                  <View style={[styles.insightVDivider, { backgroundColor: borderSubtle }]} />
-                  <View style={styles.insightItem}>
-                    <Icon name="shield-checkmark" size={20} color={COLORS.primary} />
-                    <Text style={[styles.insightValue, { color: colors.textPrimary }]}>
-                      {analytics?.stats?.matchQuality || 'High'}
-                    </Text>
-                    <Text style={[styles.insightLabel, { color: colors.textMuted }]}>
-                      Match Quality
-                    </Text>
-                  </View>
-                </View>
-
-                {Array.isArray(analytics?.recommendations) && analytics.recommendations.length > 0 && (
-                  <>
-                    <View style={[styles.divider, { backgroundColor: borderSubtle }]} />
-                    <Text style={[styles.recTitle, { color: colors.textPrimary }]}>
-                      Optimization Tips
-                    </Text>
-                    {analytics.recommendations.map((rec, i) => (
-                      <View key={i} style={styles.recItem}>
-                        <Icon name="sparkles" size={14} color={COLORS.accentPurple} style={{ marginRight: 8 }} />
-                        <Text style={[styles.recText, { color: colors.textSecondary }]}>{rec}</Text>
-                      </View>
-                    ))}
-                  </>
-                )}
-              </>
-            )}
-          </AnimatedGlassCard>
-
           {/* Aura Vibe */}
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Personal Aura Vibe</Text>
@@ -848,6 +790,77 @@ export default function ProfileScreen({ navigation }) {
               </TouchableOpacity>
 
               {/* Concise Collapsible Accordion Headers */}
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => toggleSettingSection('insights')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 13,
+                  paddingHorizontal: 14,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: openSettingSection === 'insights' ? '#8B5CF6' : borderSubtle,
+                  backgroundColor: surfaceCardBg,
+                  marginBottom: openSettingSection === 'insights' ? 8 : 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icon name="trending-up-outline" size={18} color={goldText} />
+                  <View>
+                    <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '800' }}>Social Insights</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+                      {analytics?.socialTier || 'Seedling'} • {analytics?.stats?.discoveryRate || '85%'} Discovery Rate
+                    </Text>
+                  </View>
+                </View>
+                <Icon name={openSettingSection === 'insights' ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+              {openSettingSection === 'insights' && (
+                <AnimatedGlassCard variant="royal" style={[styles.insightsCard, { marginBottom: 14 }]}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 13 }}>Tier Status</Text>
+                    <RoyalBadge title={analytics?.socialTier || 'Seedling'} icon="trophy" variant="gold" size="small" />
+                  </View>
+                  {loading ? (
+                    <ActivityIndicator color={colors.gold} style={{ marginVertical: 14 }} />
+                  ) : (
+                    <>
+                      <View style={styles.insightRow}>
+                        <View style={styles.insightItem}>
+                          <Icon name="trending-up" size={20} color={COLORS.success} />
+                          <Text style={[styles.insightValue, { color: colors.textPrimary }]}>
+                            {analytics?.stats?.discoveryRate || '85%'}
+                          </Text>
+                          <Text style={[styles.insightLabel, { color: colors.textMuted }]}>Discovery Rate</Text>
+                        </View>
+                        <View style={[styles.insightVDivider, { backgroundColor: borderSubtle }]} />
+                        <View style={styles.insightItem}>
+                          <Icon name="shield-checkmark" size={20} color={COLORS.primary} />
+                          <Text style={[styles.insightValue, { color: colors.textPrimary }]}>
+                            {analytics?.stats?.matchQuality || 'High'}
+                          </Text>
+                          <Text style={[styles.insightLabel, { color: colors.textMuted }]}>Match Quality</Text>
+                        </View>
+                      </View>
+                      {Array.isArray(analytics?.recommendations) && analytics.recommendations.length > 0 && (
+                        <>
+                          <View style={[styles.divider, { backgroundColor: borderSubtle }]} />
+                          <Text style={[styles.recTitle, { color: colors.textPrimary }]}>Optimization Tips</Text>
+                          {analytics.recommendations.map((rec, i) => (
+                            <View key={i} style={styles.recItem}>
+                              <Icon name="sparkles" size={14} color={COLORS.accentPurple} style={{ marginRight: 8 }} />
+                              <Text style={[styles.recText, { color: colors.textSecondary }]}>{rec}</Text>
+                            </View>
+                          ))}
+                        </>
+                      )}
+                    </>
+                  )}
+                </AnimatedGlassCard>
+              )}
+
               <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={() => toggleSettingSection('account')}

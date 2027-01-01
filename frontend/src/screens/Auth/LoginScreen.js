@@ -15,6 +15,7 @@ import { MotiView, MotiText } from 'moti';
 import Icon from 'react-native-vector-icons/Ionicons';
 import useAuthStore from '../../store/authStore';
 import { useAppTheme } from '../../store/themeStore';
+import { useT } from '../../store/i18nStore';
 import { COLORS, SPACING, TYPOGRAPHY, ANIMATION } from '../../theme/designSystem';
 import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
 import PremiumButton from '../../components/ui/PremiumButton';
@@ -43,6 +44,7 @@ export default function LoginScreen({ route }) {
 
   const { requestOTP, resendOTP, verifyOTP, loginWithPassword, clearError, isLoading, error } = useAuthStore();
   const { colors, isDark } = useAppTheme();
+  const { t } = useT();
   const { width } = useWindowDimensions();
   const isSplit = Platform.OS === 'web' && width >= 900;
   const [localError, setLocalError] = useState('');
@@ -125,8 +127,13 @@ export default function LoginScreen({ route }) {
     }
 
     const domain = email.trim().split('@')[1]?.toLowerCase();
-    if (!domain || (!domain.endsWith('.edu') && !domain.endsWith('.ac.in') && !domain.endsWith('.edu.in'))) {
-      setLocalError('Please use a valid university email ending in .edu, .ac.in, or .edu.in.');
+    const isAcademicDomain =
+      domain &&
+      (/\.edu($|\.[a-z]{2}$)/.test(domain) ||
+        /\.ac\.[a-z]{2}$/.test(domain) ||
+        /university|college|institute/.test(domain));
+    if (!isAcademicDomain) {
+      setLocalError('Please use a valid university or college email (e.g. .edu, .ac.in, .ac.uk, .edu.au).');
       return;
     }
 
@@ -307,7 +314,7 @@ export default function LoginScreen({ route }) {
                   transition={ANIMATION.spring.royal}
                   style={[styles.formTitle, { color: colors.textPrimary }]}
                 >
-                  {otpSent ? 'Verification Code' : isLogin ? 'Sign in to Flayra' : 'Create Your Account'}
+                  {otpSent ? 'Verification Code' : isLogin ? t('signInTitle') : t('createTitle')}
                 </MotiText>
 
               {/* Login Method Switcher (Email Code vs Password) */}
@@ -338,7 +345,7 @@ export default function LoginScreen({ route }) {
                         { color: authMethod === 'otp' ? '#09090B' : colors.textSecondary },
                       ]}
                     >
-                      Email Code
+                      {t('emailCodeTab')}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -358,7 +365,7 @@ export default function LoginScreen({ route }) {
                         { color: authMethod === 'password' ? '#09090B' : colors.textSecondary },
                       ]}
                     >
-                      Password
+                      {t('passwordTab')}
                     </Text>
                   </TouchableOpacity>
                 </View>
