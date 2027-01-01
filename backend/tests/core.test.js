@@ -343,16 +343,16 @@ test('authController.setPassword hashes password and loginWithPassword verifies 
     assert.equal(shortRes.statusCode, 400);
 
     const setRes = createMockRes();
-    await authController.setPassword({ user: { _id: 'u_pw' }, body: { password: 'secretPassword1' } }, setRes);
+    await authController.setPassword({ user: { _id: 'u_pw' }, body: { password: 'Flayra!2027' } }, setRes);
     assert.equal(setRes.statusCode, 200);
-    assert.ok(await bcrypt.compare('secretPassword1', storedHash));
+    assert.ok(await bcrypt.compare('Flayra!2027', storedHash));
 
     const badRes = createMockRes();
     await authController.loginWithPassword({ body: { identifier: 'test@marwadiuniversity.ac.in', password: 'wrong' } }, badRes);
     assert.equal(badRes.statusCode, 401);
 
     const okRes = createMockRes();
-    await authController.loginWithPassword({ body: { identifier: 'test@marwadiuniversity.ac.in', password: 'secretPassword1' } }, okRes);
+    await authController.loginWithPassword({ body: { identifier: 'test@marwadiuniversity.ac.in', password: 'Flayra!2027' } }, okRes);
     assert.equal(okRes.statusCode, 200);
     assert.ok(okRes.body.token);
     assert.equal(okRes.body.user.passwordHash, undefined);
@@ -517,4 +517,23 @@ test('adminMiddleware.requireAdmin isolates admin routes with ADMIN_API_KEY', ()
     if (prevKey === undefined) delete process.env.ADMIN_API_KEY;
     else process.env.ADMIN_API_KEY = prevKey;
   }
+});
+
+test('security utils validate strong passwords, compare in constant time, and encrypt AES-256-GCM', () => {
+  const { validateStrongPassword, safeEqual, encryptGCM, decryptGCM } = require('../utils/security');
+  assert.equal(validateStrongPassword('short').valid, false);
+  assert.equal(validateStrongPassword('lowercase1!').valid, false);
+  assert.equal(validateStrongPassword('UPPERCASE1!').valid, false);
+  assert.equal(validateStrongPassword('NoDigits!!').valid, false);
+  assert.equal(validateStrongPassword('NoSymbol123').valid, false);
+  assert.equal(validateStrongPassword('Flayra@2027!').valid, true);
+
+  assert.equal(safeEqual('123456', '123456'), true);
+  assert.equal(safeEqual('123456', '654321'), false);
+  assert.equal(safeEqual('12345', '123456'), false);
+
+  const secret = 'unit_test_secret_key_for_gcm';
+  const cipher = encryptGCM('sensitive-campus-payload', secret);
+  assert.notEqual(cipher, 'sensitive-campus-payload');
+  assert.equal(decryptGCM(cipher, secret), 'sensitive-campus-payload');
 });

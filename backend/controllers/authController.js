@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const EmailService = require('../services/EmailService');
 const { getJwtSecret } = require('../middleware/authMiddleware');
 const { checkUsernameAvailability, normalizeUsername } = require('../utils/username');
+const { validateStrongPassword, safeEqual } = require('../utils/security');
 
 // Helper to check valid domains and extract clean university name
 const getUniversityFromEmail = (email) => {
@@ -87,9 +88,9 @@ exports.verifyOTPAndSignup = async (req, res) => {
     const { email, otp, nickname, firstName, lastName, age, gender, password, invitedByHandle, invitedByName, invitedRelation } = req.body;
     if (!email || !otp) return res.status(400).json({ error: 'Email and OTP required' });
 
-    // Verify OTP
-    const validOtp = await OTP.findOne({ email, otp });
-    if (!validOtp) {
+    // Verify OTP (constant-time comparison against timing attacks)
+    const validOtp = await OTP.findOne({ email });
+    if (!validOtp || !safeEqual(validOtp.otp, otp)) {
       return res.status(400).json({ error: 'Invalid or expired OTP' });
     }
 
@@ -102,15 +103,13 @@ exports.verifyOTPAndSignup = async (req, res) => {
       });
     }
 
-    let passwordHash = null;
-    let hasPassword = false;
-    if (password && String(password).length > 0) {
-      if (String(password).length < 6) {
-        return res.status(400).json({ error: 'Password must be at least 6 characters.' });
-      }
-      passwordHash = await bcrypt.hash(String(password), 10);
-      hasPassword = true;
+    // Strong password is REQUIRED on signup
+    const pwCheck = validateStrongPassword(password);
+    if (!pwCheck.valid) {
+      return res.status(400).json({ error: pwCheck.error });
     }
+    const passwordHash = await bcrypt.hash(String(password), 12);
+    const hasPassword = true;
 
     const universityName = getUniversityFromEmail(email);
 
@@ -192,8 +191,8 @@ exports.verifyLoginOTP = async (req, res) => {
     const { email, otp } = req.body;
     if (!email || !otp) return res.status(400).json({ error: 'Email and OTP required' });
 
-    const validOtp = await OTP.findOne({ email, otp });
-    if (!validOtp) {
+    const validOtp = await OTP.findOne({ email });
+    if (!validOtp || !safeEqual(validOtp.otp, otp)) {
       return res.status(400).json({ error: 'Invalid or expired OTP' });
     }
 
@@ -255,11 +254,12 @@ exports.loginWithPassword = async (req, res) => {
 exports.setPassword = async (req, res) => {
   try {
     const { password } = req.body;
-    if (!password || String(password).length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    const pwCheck = validateStrongPassword(password);
+    if (!pwCheck.valid) {
+      return res.status(400).json({ error: pwCheck.error });
     }
 
-    const passwordHash = await bcrypt.hash(String(password), 10);
+    const passwordHash = await bcrypt.hash(String(password), 12);
     await User.findByIdAndUpdate(req.user._id, {
       passwordHash,
       hasPassword: true,

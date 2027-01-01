@@ -135,8 +135,13 @@ export default function LoginScreen({ route }) {
         setLocalError('Please fill in your name and username.');
         return;
       }
-      if (password && password.length < 6) {
-        setLocalError('Optional password must be at least 6 characters.');
+      const pw = password || '';
+      const hasUpper = /[A-Z]/.test(pw);
+      const hasLower = /[a-z]/.test(pw);
+      const hasDigit = /\d/.test(pw);
+      const hasSymbol = /[^A-Za-z0-9]/.test(pw);
+      if (pw.length < 8 || !hasUpper || !hasLower || !hasDigit || !hasSymbol) {
+        setLocalError('Password is required: min 8 chars with uppercase, lowercase, number & symbol.');
         return;
       }
       if (usernameStatus && usernameStatus.available === false) {
@@ -411,7 +416,7 @@ export default function LoginScreen({ route }) {
                         <View style={styles.halfInput}>
                           <PremiumInput
                             label="First Name"
-                            placeholder="Karthik"
+                            placeholder="Aarav"
                             value={firstName}
                             onChangeText={setFirstName}
                           />
@@ -419,7 +424,7 @@ export default function LoginScreen({ route }) {
                         <View style={styles.halfInput}>
                           <PremiumInput
                             label="Last Name"
-                            placeholder="S"
+                            placeholder="Mehta"
                             value={lastName}
                             onChangeText={setLastName}
                           />
@@ -429,7 +434,7 @@ export default function LoginScreen({ route }) {
                       <PremiumInput
                         label="Unique Username"
                         icon="at-outline"
-                        placeholder="karthik.campus"
+                        placeholder="your.handle"
                         autoCapitalize="none"
                         value={nickname}
                         onChangeText={(txt) => setNickname(txt.replace(/\s/g, ''))}
@@ -473,9 +478,9 @@ export default function LoginScreen({ route }) {
 
                       <View style={styles.passwordWrap}>
                         <PremiumInput
-                          label="Create Password (Optional)"
+                          label="Create Password"
                           icon="lock-closed-outline"
-                          placeholder="Min 6 chars — skip OTP next time"
+                          placeholder="8+ chars: A-Z, a-z, 0-9 & !@#"
                           secureTextEntry={!showPassword}
                           value={password}
                           onChangeText={setPassword}
@@ -491,6 +496,28 @@ export default function LoginScreen({ route }) {
                           />
                         </TouchableOpacity>
                       </View>
+                      {password.length > 0 && (() => {
+                        const checks = [
+                          password.length >= 8,
+                          /[A-Z]/.test(password),
+                          /[a-z]/.test(password),
+                          /\d/.test(password),
+                          /[^A-Za-z0-9]/.test(password),
+                        ];
+                        const score = checks.filter(Boolean).length;
+                        const barColor = score <= 2 ? '#EF4444' : score <= 4 ? '#F59E0B' : '#10B981';
+                        const label = score <= 2 ? 'Weak' : score <= 4 ? 'Almost strong' : 'Strong password';
+                        return (
+                          <View style={{ marginTop: -4, marginBottom: 4, gap: 4 }}>
+                            <View style={{ height: 4, borderRadius: 2, backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+                              <View style={{ height: 4, width: `${score * 20}%`, backgroundColor: barColor, borderRadius: 2 }} />
+                            </View>
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: barColor }}>
+                              {label} • Needs 8+ chars, A-Z, a-z, 0-9 & symbol
+                            </Text>
+                          </View>
+                        );
+                      })()}
                     </MotiView>
                   )}
                 </View>

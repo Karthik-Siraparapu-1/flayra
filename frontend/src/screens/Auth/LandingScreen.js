@@ -18,6 +18,7 @@ import ThemeToggle from '../../components/ui/ThemeToggle';
 import LanguageToggle from '../../components/ui/LanguageToggle';
 import FluidBackground from '../../components/ui/FluidBackground';
 import PageTransition from '../../components/ui/PageTransition';
+import ScrollReveal from '../../components/ui/ScrollReveal';
 import { useT } from '../../store/i18nStore';
 
 const FEATURES = [
@@ -523,7 +524,6 @@ export default function LandingScreen({ navigation, route }) {
             </View>
 
             <View style={styles.navActions}>
-              <LanguageToggle compact />
               <ThemeToggle compact={!isWide} />
               <Pressable
                 onPress={openSignIn}
@@ -985,13 +985,13 @@ export default function LandingScreen({ navigation, route }) {
           </View>
         </PageTransition>
 
-        {/* Bento Feature Grid — balanced 3x2 on desktop */}
-        <PageTransition delay={70} distance={14} duration={260} style={styles.section}>
+        {/* Bento Feature Grid — balanced 3x2 on desktop with smooth scroll reveal */}
+        <ScrollReveal delay={40} distance={26} duration={540} style={styles.section}>
           <Text style={[styles.sectionEyebrow, { color: isDark ? '#C4B5FD' : '#6D28D9' }]}>
-            ONE UNIFIED PLATFORM
+            {t('featuresEyebrow')}
           </Text>
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            Everything your campus needs
+            {t('featuresTitle')}
           </Text>
           <View style={styles.featureGrid}>
             {FEATURES.map((f) => (
@@ -1028,15 +1028,15 @@ export default function LandingScreen({ navigation, route }) {
               </Pressable>
             ))}
           </View>
-        </PageTransition>
+        </ScrollReveal>
 
-        {/* How It Works */}
-        <PageTransition delay={130} distance={14} duration={260} style={styles.section}>
+        {/* How It Works — smooth scroll reveal */}
+        <ScrollReveal delay={80} distance={26} duration={540} style={styles.section}>
           <Text style={[styles.sectionEyebrow, { color: isDark ? '#C4B5FD' : '#6D28D9' }]}>
-            FAST ONBOARDING
+            {t('stepsEyebrow')}
           </Text>
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            Up and running in under a minute
+            {t('stepsTitle')}
           </Text>
           <View style={styles.stepsGrid}>
             {STEPS.map((step) => (
@@ -1060,9 +1060,10 @@ export default function LandingScreen({ navigation, route }) {
               </View>
             ))}
           </View>
-        </PageTransition>
+        </ScrollReveal>
 
-        {/* Final Call to Action */}
+        {/* Final Call to Action — smooth scroll reveal */}
+        <ScrollReveal delay={100} distance={24} duration={560}>
         <LinearGradient
           colors={isDark ? ['rgba(139,92,246,0.22)', 'rgba(244,63,94,0.18)'] : ['rgba(139,92,246,0.12)', 'rgba(244,63,94,0.10)']}
           start={{ x: 0, y: 0 }}
@@ -1110,10 +1111,29 @@ export default function LandingScreen({ navigation, route }) {
             </Pressable>
           </View>
         </LinearGradient>
+        </ScrollReveal>
 
-        <Text style={[styles.copyright, { color: colors.textMuted }]}>
-          © {new Date().getFullYear()} Flayra • Verified Campus Network
-        </Text>
+        <View style={{ alignItems: 'center', gap: 14, marginTop: 32, paddingHorizontal: 20 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 16 }}>
+            <Pressable onPress={() => navigation.navigate('Legal', { tab: 'privacy' })}>
+              <Text style={[styles.copyright, { marginTop: 0, color: colors.textSecondary, fontWeight: '700' }]}>
+                {t('privacy')}
+              </Text>
+            </Pressable>
+            <Text style={{ color: colors.textMuted }}>•</Text>
+            <Pressable onPress={() => navigation.navigate('Legal', { tab: 'terms' })}>
+              <Text style={[styles.copyright, { marginTop: 0, color: colors.textSecondary, fontWeight: '700' }]}>
+                {t('terms')}
+              </Text>
+            </Pressable>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 14 }}>
+            <LanguageToggle />
+            <Text style={[styles.copyright, { marginTop: 0, color: colors.textMuted }]}>
+              © {new Date().getFullYear()} Flayra • Verified Campus Network
+            </Text>
+          </View>
+        </View>
       </ScrollView>
     </FluidBackground>
   );
