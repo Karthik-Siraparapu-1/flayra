@@ -225,17 +225,6 @@ const RELATION_OPTIONS = [
   'Other',
 ];
 
-const HERO_VIDEO_CLIPS =
-  Platform.OS === 'web'
-    ? [
-        require('../../../assets/videos/hero-walk.mp4'),
-        require('../../../assets/videos/hero-meet.mp4'),
-        require('../../../assets/videos/hero-spark.mp4'),
-      ]
-    : [];
-
-const HERO_POSTER = require('../../../assets/images/hero-poster.jpg');
-
 const INVITE_TAGLINES = [
   'Your campus already has a pulse — jump in before the weekend drops.',
   'Unlock anonymous Echo Wall thoughts, real-time hangouts & private Whispers.',
@@ -301,8 +290,6 @@ export default function LandingScreen({ navigation, route }) {
   const [mobileStep, setMobileStep] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [liveStats, setLiveStats] = useState({ users: 0, campuses: 0, wallPosts: 0 });
-  const [heroClipIdx, setHeroClipIdx] = useState(0);
-  const [heroMuted, setHeroMuted] = useState(true);
 
   useEffect(() => {
     api
@@ -677,108 +664,40 @@ export default function LandingScreen({ navigation, route }) {
           </View>
         )}
 
-        {/* Hero Section with Seamless 3-Act Campus Video Backdrop (web) */}
+        {/* Hero Section with continuous bidirectional scroll-depth tracking */}
         <PageTransition delay={0} distance={14} duration={260} style={[styles.section, isCompact && { marginTop: 28, paddingHorizontal: 16 }]}>
           <View
             style={[
-              {
-                borderRadius: 32,
-                overflow: 'hidden',
-                borderWidth: 1,
-                borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(109,40,217,0.18)',
-                padding: isWide ? 42 : 24,
-                position: 'relative',
-                backgroundColor: '#0D0B14',
+              styles.heroGrid,
+              isWide && styles.heroGridWide,
+              Platform.OS === 'web' && {
+                transform: [
+                  { translateY: scrollProgress * -18 },
+                  { scale: 1 - Math.min(scrollProgress, 0.35) * 0.04 },
+                ],
+                opacity: 1 - Math.min(scrollProgress, 0.6) * 0.25,
+                transition: 'transform 80ms linear, opacity 80ms linear',
+                willChange: 'transform, opacity',
               },
             ]}
           >
-            {Platform.OS === 'web' && HERO_VIDEO_CLIPS.length > 0 && (
-              <View style={StyleSheet.absoluteFill} pointerEvents="none">
-                <video
-                  key={heroClipIdx}
-                  src={HERO_VIDEO_CLIPS[heroClipIdx]}
-                  poster={HERO_POSTER}
-                  autoPlay
-                  muted={heroMuted}
-                  playsInline
-                  onEnded={() => setHeroClipIdx((prev) => (prev + 1) % HERO_VIDEO_CLIPS.length)}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    opacity: 0.62,
-                    display: 'block',
-                  }}
-                />
-                <LinearGradient
-                  colors={[
-                    'rgba(13, 11, 20, 0.92)',
-                    'rgba(13, 11, 20, 0.72)',
-                    'rgba(13, 11, 20, 0.82)',
-                  ]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={StyleSheet.absoluteFill}
-                />
-              </View>
-            )}
-
-            {/* Sound toggle pill for hero video */}
-            {Platform.OS === 'web' && HERO_VIDEO_CLIPS.length > 0 && (
-              <Pressable
-                onPress={() => {
-                  SoundService.playTap();
-                  setHeroMuted((m) => !m);
-                }}
-                accessibilityLabel={heroMuted ? 'Unmute background video' : 'Mute background video'}
-                style={({ hovered }) => [
-                  {
-                    position: 'absolute',
-                    top: 16,
-                    right: 16,
-                    zIndex: 20,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    paddingHorizontal: 12,
-                    paddingVertical: 7,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.22)',
-                    backgroundColor: hovered
-                      ? 'rgba(139, 92, 246, 0.45)'
-                      : 'rgba(13, 11, 20, 0.68)',
-                    cursor: 'pointer',
-                    backdropFilter: 'blur(12px)',
-                    transition: 'all 160ms ease',
-                  },
-                ]}
-              >
-                <Icon name={heroMuted ? 'volume-mute' : 'volume-high'} size={14} color="#FFFFFF" />
-                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
-                  {heroMuted ? 'Sound Off' : 'Sound On'}
-                </Text>
-              </Pressable>
-            )}
-
-          <View style={[styles.heroGrid, isWide && styles.heroGridWide, { zIndex: 2 }]}>
             <View style={[styles.heroLeft, isWide && { flex: 1.08 }]}>
               <Text
                 style={[
                   styles.heroTitle,
                   {
-                    color: '#FFFFFF',
+                    color: colors.textPrimary,
                     fontSize: isWide ? 56 : 38,
                     lineHeight: isWide ? 62 : 44,
                   },
                 ]}
               >
                 {t('heroLine1')}{'\n'}
-                <Text style={{ color: '#C084FC' }}>{t('heroAccent1')} </Text>
-                <Text style={{ color: '#FB7185' }}>{t('heroAccent2')}</Text>
+                <Text style={{ color: isDark ? '#A855F7' : '#7C3AED' }}>{t('heroAccent1')} </Text>
+                <Text style={{ color: '#F43F5E' }}>{t('heroAccent2')}</Text>
               </Text>
 
-              <Text style={[styles.heroSub, { color: 'rgba(244, 241, 255, 0.86)' }]}>
+              <Text style={[styles.heroSub, { color: colors.textSecondary }]}>
                 {t('heroSub')}
               </Text>
 
@@ -807,20 +726,16 @@ export default function LandingScreen({ navigation, route }) {
                   style={({ hovered, pressed }) => [
                     styles.secondaryCta,
                     {
-                      borderColor: 'rgba(255,255,255,0.28)',
+                      borderColor: glassBorder,
                       backgroundColor: hovered
-                        ? 'rgba(139,92,246,0.34)'
-                        : 'rgba(255,255,255,0.12)',
+                        ? (isDark ? 'rgba(139,92,246,0.20)' : 'rgba(109,40,217,0.08)')
+                        : glassBg,
                       opacity: pressed ? 0.85 : 1,
                     },
-                    Platform.OS === 'web' && {
-                      cursor: 'pointer',
-                      backdropFilter: 'blur(12px)',
-                      transition: 'all 160ms ease',
-                    },
+                    Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 160ms ease' },
                   ]}
                 >
-                  <Text style={[styles.secondaryCtaText, { color: '#FFFFFF' }]}>
+                  <Text style={[styles.secondaryCtaText, { color: colors.textPrimary }]}>
                     {t('haveAccount')}
                   </Text>
                 </Pressable>
@@ -833,22 +748,23 @@ export default function LandingScreen({ navigation, route }) {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 7,
-                      borderColor: hovered ? '#34D399' : 'rgba(52, 211, 153, 0.55)',
+                      borderColor: hovered ? '#34D399' : '#10B98166',
                       backgroundColor: hovered
-                        ? 'rgba(16, 185, 129, 0.30)'
-                        : 'rgba(16, 185, 129, 0.16)',
+                        ? 'rgba(16, 185, 129, 0.22)'
+                        : isDark
+                          ? 'rgba(16, 185, 129, 0.12)'
+                          : 'rgba(16, 185, 129, 0.08)',
                       transform: [{ translateY: pressed ? 0 : hovered ? -2 : 0 }],
                       opacity: pressed ? 0.85 : 1,
                     },
                     Platform.OS === 'web' && {
                       cursor: 'pointer',
-                      backdropFilter: 'blur(12px)',
                       transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
                     },
                   ]}
                 >
-                  <Icon name="download-outline" size={16} color="#6EE7B7" />
-                  <Text style={[styles.secondaryCtaText, { color: '#6EE7B7', fontSize: 14 }]}>
+                  <Icon name="download-outline" size={16} color={isDark ? '#6EE7B7' : '#047857'} />
+                  <Text style={[styles.secondaryCtaText, { color: isDark ? '#6EE7B7' : '#047857', fontSize: 14 }]}>
                     {t('downloadApk')}
                   </Text>
                 </Pressable>
@@ -861,8 +777,8 @@ export default function LandingScreen({ navigation, route }) {
                   { label: t('statPosts'), value: liveStats.wallPosts > 0 ? `${liveStats.wallPosts}+` : 'Active' },
                 ].map((stat) => (
                   <View key={stat.label} style={styles.statItem}>
-                    <Text style={[styles.statValue, { color: '#FFFFFF' }]}>{stat.value}</Text>
-                    <Text style={[styles.statLabel, { color: 'rgba(221, 214, 254, 0.78)' }]}>{stat.label}</Text>
+                    <Text style={[styles.statValue, { color: colors.textPrimary }]}>{stat.value}</Text>
+                    <Text style={[styles.statLabel, { color: colors.textMuted }]}>{stat.label}</Text>
                   </View>
                 ))}
               </View>
@@ -1101,7 +1017,6 @@ export default function LandingScreen({ navigation, route }) {
                 </View>
               </MotiView>
             </View>
-          </View>
           </View>
         </PageTransition>
 
