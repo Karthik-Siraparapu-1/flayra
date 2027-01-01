@@ -1,6 +1,7 @@
 name: Frontend CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
   pull_request:
@@ -28,27 +29,29 @@ jobs:
   build:
     name: Build Preview (Android APK)
     needs: lint
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     env:
       HAS_EXPO_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
       - name: Skip if EXPO_TOKEN is not configured
         if: env.HAS_EXPO_TOKEN != 'true'
         run: echo "EXPO_TOKEN secret is not configured; skipping EAS Android preview build."
       - uses: actions/checkout@v4
         if: env.HAS_EXPO_TOKEN == 'true'
-      - name: Setup Expo
+      - name: Setup Node.js
         if: env.HAS_EXPO_TOKEN == 'true'
-        uses: expo/expo-github-action@v8
+        uses: actions/setup-node@v4
         with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: 'frontend/package-lock.json'
       - name: Install dependencies
         if: env.HAS_EXPO_TOKEN == 'true'
-        run: npm install
+        run: npm ci
         working-directory: frontend
       - name: Build Android Preview
         if: env.HAS_EXPO_TOKEN == 'true'
-        run: eas build -p android --profile preview --non-interactive
+        run: npx --yes eas-cli@latest build -p android --profile preview --non-interactive
         working-directory: frontend

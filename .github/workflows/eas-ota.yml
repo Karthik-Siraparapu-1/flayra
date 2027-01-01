@@ -8,6 +8,7 @@ on:
       - 'frontend/App.js'
       - 'frontend/src/**'
       - 'frontend/assets/**'
+      - '.github/workflows/eas-ota.yml'
 
 concurrency:
   group: eas-ota-preview
@@ -20,6 +21,7 @@ jobs:
     timeout-minutes: 10
     env:
       HAS_EXPO_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
       - name: Skip if EXPO_TOKEN is not configured
         if: env.HAS_EXPO_TOKEN != 'true'
@@ -38,13 +40,6 @@ jobs:
           cache: 'npm'
           cache-dependency-path: 'frontend/package-lock.json'
 
-      - name: Setup Expo & EAS CLI
-        if: env.HAS_EXPO_TOKEN == 'true'
-        uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
-
       - name: Install frontend dependencies
         if: env.HAS_EXPO_TOKEN == 'true'
         working-directory: frontend
@@ -53,4 +48,4 @@ jobs:
       - name: Publish OTA update to preview channel
         if: env.HAS_EXPO_TOKEN == 'true'
         working-directory: frontend
-        run: eas update --branch preview --non-interactive --message "${{ github.event.head_commit.message }}"
+        run: npx --yes eas-cli@latest update --branch preview --non-interactive --message "${{ github.event.head_commit.message || 'Auto OTA update' }}"
