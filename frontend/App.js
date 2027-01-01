@@ -1,3 +1,4 @@
+// Flayra Mobile & Web Entry — Silent OTA updates enabled (preview channel)
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';

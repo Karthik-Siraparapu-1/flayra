@@ -1,6 +1,7 @@
 name: Auto OTA Update (Mobile)
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
     paths:
