@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
+  TouchableOpacity,
   Platform,
   Linking,
   useWindowDimensions,
@@ -555,91 +556,71 @@ export default function LandingScreen({ navigation, route }) {
             {!isLast ? (
               <View key="onboarding-nav-row" style={styles.mobileBtnRow}>
                 {mobileStep > 0 && (
-                  <Pressable
+                  <TouchableOpacity
+                    activeOpacity={0.82}
                     onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep - 1); }}
                     accessibilityLabel="Previous step"
-                    style={({ pressed }) => [
+                    style={[
                       styles.mobileBackBtn,
                       {
                         borderColor: glassBorder,
                         backgroundColor: glassBg,
-                        opacity: pressed ? 0.85 : 1,
                       },
                     ]}
                   >
                     <Icon name="arrow-back" size={20} color={colors.textPrimary} />
-                  </Pressable>
+                  </TouchableOpacity>
                 )}
-                <Pressable
+                <TouchableOpacity
+                  activeOpacity={0.88}
                   onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep + 1); }}
-                  style={({ pressed }) => [
-                    styles.mobileContinueFlex,
-                    { backgroundColor: '#8B5CF6', opacity: pressed ? 0.9 : 1 },
-                  ]}
+                  style={styles.mobileSolidCtaFlex}
                 >
-                  <LinearGradient
-                    colors={['#8B5CF6', '#EC4899', '#F43F5E']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={StyleSheet.absoluteFill}
-                  />
-                  <View style={styles.mobileContinueInner}>
-                    <Text style={styles.mobileContinueText}>Continue</Text>
-                    <Icon name="arrow-forward" size={18} color="#FFFFFF" />
-                  </View>
-                </Pressable>
+                  <Text style={styles.mobileContinueText}>Continue</Text>
+                  <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+                </TouchableOpacity>
               </View>
             ) : (
               <View key="onboarding-final-ctas" style={{ width: '100%', gap: 10 }}>
                 <View style={styles.mobileBtnRow}>
-                  <Pressable
+                  <TouchableOpacity
+                    activeOpacity={0.82}
                     onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep - 1); }}
                     accessibilityLabel="Previous step"
-                    style={({ pressed }) => [
+                    style={[
                       styles.mobileBackBtn,
                       {
                         borderColor: glassBorder,
                         backgroundColor: glassBg,
-                        opacity: pressed ? 0.85 : 1,
                       },
                     ]}
                   >
                     <Icon name="arrow-back" size={20} color={colors.textPrimary} />
-                  </Pressable>
-                  <Pressable
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.88}
                     onPress={() => { SoundService.playTap(); openSignUp(); }}
-                    style={({ pressed }) => [
-                      styles.mobileContinueFlex,
-                      { backgroundColor: '#8B5CF6', opacity: pressed ? 0.9 : 1 },
-                    ]}
+                    style={styles.mobileSolidCtaFlex}
                   >
-                    <LinearGradient
-                      colors={['#8B5CF6', '#EC4899', '#F43F5E']}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={StyleSheet.absoluteFill}
-                    />
-                    <View style={styles.mobileContinueInner}>
-                      <Text style={styles.mobileContinueText}>{t('createAccount')}</Text>
-                      <Icon name="arrow-forward" size={18} color="#FFFFFF" />
-                    </View>
-                  </Pressable>
+                    <Text style={styles.mobileContinueText}>{t('createAccount') || 'Create Account'}</Text>
+                    <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+                  </TouchableOpacity>
                 </View>
-                <Pressable
+                <TouchableOpacity
+                  activeOpacity={0.85}
                   onPress={() => { SoundService.playTap(); openSignIn(); }}
-                  style={({ pressed }) => [
+                  style={[
                     styles.mobileSignInBtn,
                     {
                       borderColor: glassBorder,
                       backgroundColor: glassBg,
-                      opacity: pressed ? 0.88 : 1,
                     },
                   ]}
                 >
                   <Text style={[styles.mobileSignInText, { color: colors.textPrimary }]}>
-                    {t('haveAccount')}
+                    {t('haveAccount') || 'I Have an Account'}
                   </Text>
-                </Pressable>
+                </TouchableOpacity>
               </View>
             )}
 
@@ -1937,6 +1918,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+  },
+  mobileSolidCtaFlex: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 52,
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: '#8B5CF6',
+    borderWidth: 1,
+    borderColor: '#A78BFA',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 24,
+    shadowColor: '#F43F5E',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    elevation: 6,
   },
   mobileContinueFlex: {
     flex: 1,
