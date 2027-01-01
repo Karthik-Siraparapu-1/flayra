@@ -236,10 +236,11 @@ const INVITE_TAGLINES = [
 export default function LandingScreen({ navigation, route }) {
   const { isDark, colors } = useAppTheme();
   const { t } = useT();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isWide = width >= 920;
   const isCompact = width < 480;
+  const isShortPhone = height < 720;
   const topInset = Platform.OS === 'web' ? 14 : Math.max(insets.top, 28) + 8;
   const bottomInset = Platform.OS === 'web' ? 56 : Math.max(insets.bottom, 20) + 32;
 
@@ -329,12 +330,15 @@ export default function LandingScreen({ navigation, route }) {
     setLikedReactions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Native / Mobile Step-by-Step Onboarding Flow (no long vertical scrolling!)
+  // Native / Mobile Step-by-Step Onboarding Flow (responsive for all phone ratios!)
   if (isMobileFlow) {
     const step = MOBILE_ONBOARDING_STEPS[mobileStep];
     const isLast = mobileStep === MOBILE_ONBOARDING_STEPS.length - 1;
-    const mobileTop = Platform.OS === 'web' ? 16 : Math.max(insets.top, 24) + 10;
-    const mobileBottom = Platform.OS === 'web' ? 28 : Math.max(insets.bottom, 16) + 18;
+    const mobileTop = Platform.OS === 'web' ? 14 : Math.max(insets.top, 24) + 8;
+    const mobileBottom = Platform.OS === 'web' ? 20 : Math.max(insets.bottom, 16) + 14;
+    const orbOuterSize = isShortPhone ? 104 : 124;
+    const orbInnerSize = isShortPhone ? 84 : 100;
+    const orbIconSize = isShortPhone ? 40 : 46;
 
     return (
       <FluidBackground variant="royal">
@@ -351,7 +355,7 @@ export default function LandingScreen({ navigation, route }) {
               <ThemeToggle compact />
               {!isLast && (
                 <Pressable
-                  onPress={openSignIn}
+                  onPress={() => { SoundService.playTap(); openSignIn(); }}
                   style={[styles.skipPill, { borderColor: glassBorder, backgroundColor: glassBg }]}
                 >
                   <Text style={[styles.skipText, { color: colors.textSecondary }]}>Skip</Text>
@@ -360,24 +364,85 @@ export default function LandingScreen({ navigation, route }) {
             </View>
           </View>
 
+          {/* Compact Personalized Invite Banner on Mobile */}
+          {inviteInfo && (
+            <View
+              style={{
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: '#8B5CF6',
+                backgroundColor: isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(139, 92, 246, 0.08)',
+                paddingHorizontal: 14,
+                paddingVertical: 10,
+                marginTop: 10,
+                gap: 6,
+              }}
+            >
+              <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+                ✨ Invited by {inviteInfo.name}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {RELATION_OPTIONS.slice(0, 6).map((rel) => {
+                  const active = selectedRelation === rel;
+                  return (
+                    <Pressable
+                      key={rel}
+                      onPress={() => setSelectedRelation(active ? '' : rel)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 4,
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: active ? '#F43F5E' : glassBorder,
+                        backgroundColor: active ? '#F43F5E' : glassBg,
+                      }}
+                    >
+                      <Text style={{ color: active ? '#FFFFFF' : colors.textPrimary, fontSize: 11, fontWeight: '700' }}>
+                        {rel}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
           {/* Animated Step Content */}
-          <View style={styles.mobileStage}>
+          <View style={[styles.mobileStage, { paddingVertical: isShortPhone ? 8 : 16 }]}>
             <MotiView
               key={step.key}
-              from={{ opacity: 0, translateX: 28, scale: 0.96 }}
+              from={{ opacity: 0, translateX: 24, scale: 0.96 }}
               animate={{ opacity: 1, translateX: 0, scale: 1 }}
-              transition={{ type: 'timing', duration: 280 }}
-              style={styles.mobileStepCardWrap}
+              transition={{ type: 'timing', duration: 260 }}
+              style={[styles.mobileStepCardWrap, { gap: isShortPhone ? 10 : 14 }]}
             >
               {/* Luminous Center Orb */}
-              <View style={[styles.mobileOrbHalo, { borderColor: `${step.grad[0]}44` }]}>
+              <View
+                style={[
+                  styles.mobileOrbHalo,
+                  {
+                    width: orbOuterSize,
+                    height: orbOuterSize,
+                    borderRadius: orbOuterSize / 2,
+                    borderColor: `${step.grad[0]}44`,
+                    marginBottom: isShortPhone ? 2 : 6,
+                  },
+                ]}
+              >
                 <LinearGradient
                   colors={step.grad}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
-                  style={styles.mobileOrb}
+                  style={[
+                    styles.mobileOrb,
+                    {
+                      width: orbInnerSize,
+                      height: orbInnerSize,
+                      borderRadius: isShortPhone ? 26 : 32,
+                    },
+                  ]}
                 >
-                  <Icon name={step.icon} size={50} color="#FFFFFF" />
+                  <Icon name={step.icon} size={orbIconSize} color="#FFFFFF" />
                 </LinearGradient>
               </View>
 
@@ -390,11 +455,31 @@ export default function LandingScreen({ navigation, route }) {
                   },
                 ]}
               >
-                <Text style={[styles.mobileBadgeText, { color: step.grad[0] }]}>{step.badge}</Text>
+                <Text style={[styles.mobileBadgeText, { color: isDark ? '#DDD6FE' : '#5B21B6' }]}>
+                  {step.badge}
+                </Text>
               </View>
 
-              <Text style={[styles.mobileTitle, { color: colors.textPrimary }]}>{step.title}</Text>
-              <Text style={[styles.mobileSubtitle, { color: colors.textSecondary }]}>{step.subtitle}</Text>
+              <Text
+                style={[
+                  styles.mobileTitle,
+                  {
+                    color: colors.textPrimary,
+                    fontSize: isShortPhone ? 26 : 30,
+                    lineHeight: isShortPhone ? 32 : 36,
+                  },
+                ]}
+              >
+                {step.title}
+              </Text>
+              <Text
+                style={[
+                  styles.mobileSubtitle,
+                  { color: colors.textSecondary, fontSize: isShortPhone ? 13 : 15, lineHeight: isShortPhone ? 20 : 22 },
+                ]}
+              >
+                {step.subtitle}
+              </Text>
 
               <View style={styles.mobilePillsRow}>
                 {step.pills.map((pill) => (
@@ -417,15 +502,15 @@ export default function LandingScreen({ navigation, route }) {
             </MotiView>
           </View>
 
-          {/* Bottom Progress & Step Controls */}
-          <View style={styles.mobileFooter}>
+          {/* Bottom Progress, Step Controls & Direct APK Download (web mobile) */}
+          <View style={[styles.mobileFooter, { gap: isShortPhone ? 12 : 14 }]}>
             <View style={styles.dotsRow}>
               {MOBILE_ONBOARDING_STEPS.map((s, idx) => {
                 const active = idx === mobileStep;
                 return (
                   <Pressable
                     key={s.key}
-                    onPress={() => setMobileStep(idx)}
+                    onPress={() => { SoundService.playTap(); setMobileStep(idx); }}
                     style={[
                       styles.mobileDot,
                       {
@@ -442,14 +527,14 @@ export default function LandingScreen({ navigation, route }) {
               <View style={styles.mobileBtnRow}>
                 {mobileStep > 0 && (
                   <Pressable
-                    onPress={() => setMobileStep((prev) => Math.max(0, prev - 1))}
+                    onPress={() => { SoundService.playTap(); setMobileStep((prev) => Math.max(0, prev - 1)); }}
                     style={[styles.mobileBackBtn, { borderColor: glassBorder, backgroundColor: glassBg }]}
                   >
                     <Icon name="arrow-back" size={20} color={colors.textPrimary} />
                   </Pressable>
                 )}
                 <Pressable
-                  onPress={() => setMobileStep((prev) => prev + 1)}
+                  onPress={() => { SoundService.playTap(); setMobileStep((prev) => prev + 1); }}
                   style={({ pressed }) => [
                     styles.mobileContinueWrap,
                     { opacity: pressed ? 0.9 : 1 },
@@ -469,7 +554,7 @@ export default function LandingScreen({ navigation, route }) {
             ) : (
               <View style={{ gap: 10 }}>
                 <Pressable
-                  onPress={openSignUp}
+                  onPress={() => { SoundService.playTap(); openSignUp(); }}
                   style={({ pressed }) => [
                     styles.mobileContinueWrap,
                     { opacity: pressed ? 0.9 : 1 },
@@ -481,19 +566,45 @@ export default function LandingScreen({ navigation, route }) {
                     end={{ x: 1, y: 0 }}
                     style={styles.mobileContinueGrad}
                   >
-                    <Text style={styles.mobileContinueText}>Create Account</Text>
+                    <Text style={styles.mobileContinueText}>{t('createAccount')}</Text>
                     <Icon name="arrow-forward" size={18} color="#FFFFFF" />
                   </LinearGradient>
                 </Pressable>
                 <Pressable
-                  onPress={openSignIn}
+                  onPress={() => { SoundService.playTap(); openSignIn(); }}
                   style={[styles.mobileSignInBtn, { borderColor: glassBorder, backgroundColor: glassBg }]}
                 >
                   <Text style={[styles.mobileSignInText, { color: colors.textPrimary }]}>
-                    I Have an Account
+                    {t('haveAccount')}
                   </Text>
                 </Pressable>
               </View>
+            )}
+
+            {/* Direct APK Download Button for Mobile Web Visitors */}
+            {Platform.OS === 'web' && (
+              <Pressable
+                onPress={() => { SoundService.playTap(); triggerApkDownload(); }}
+                style={({ pressed }) => [
+                  {
+                    height: 44,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: isDark ? 'rgba(52, 211, 153, 0.5)' : 'rgba(5, 150, 105, 0.45)',
+                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.10)',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <Icon name="download-outline" size={16} color={isDark ? '#6EE7B7' : '#047857'} />
+                <Text style={{ color: isDark ? '#6EE7B7' : '#047857', fontSize: 13, fontWeight: '800' }}>
+                  {t('downloadApk')} (Android)
+                </Text>
+              </Pressable>
             )}
           </View>
         </View>
