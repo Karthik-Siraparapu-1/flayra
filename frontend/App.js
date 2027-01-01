@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator, StyleSheet, Platform, Text } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Platform, Text, AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,6 +18,8 @@ import MainTabNavigator from './src/navigation/MainTabNavigator';
 import useAuthStore from './src/store/authStore';
 import useThemeStore, { useAppTheme } from './src/store/themeStore';
 import useI18nStore from './src/store/i18nStore';
+import api from './src/config/api';
+import { setupNotificationChannels } from './src/services/PermissionService';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,15 +32,8 @@ Notifications.setNotificationHandler({
 });
 
 async function registerForPushNotificationsAsync() {
-  let token;
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'default',
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#FF231F7C',
-    });
-  }
+  if (Platform.OS === 'web') return null;
+  await setupNotificationChannels();
 
   if (Device.isDevice) {
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
@@ -50,14 +45,14 @@ async function registerForPushNotificationsAsync() {
     if (finalStatus !== 'granted') {
       return null;
     }
-    
     try {
-      token = (await Notifications.getExpoPushTokenAsync()).data;
+      const res = await Notifications.getExpoPushTokenAsync();
+      return res?.data || null;
     } catch (e) {
-      console.log("Push token fetch failed. Run `eas init` to configure project ID.", e);
+      console.log('Push token fetch failed:', e?.message || e);
     }
   }
-  return token;
+  return null;
 }
 
 import HangoutRadar from './src/components/HangoutRadar';
@@ -235,27 +230,64 @@ export default function App() {
       await SplashScreen.hideAsync().catch(console.warn);
     }, 400);
 
-    // Silent background Over-The-Air (OTA) update — downloads quietly and applies on next launch (no popup!)
-    if (Platform.OS !== 'web' && !__DEV__) {
-      (async () => {
-        try {
-          const check = await Updates.checkForUpdateAsync();
-          if (check.isAvailable) {
-            await Updates.fetchUpdateAsync();
-          }
-        } catch (err) {
-          console.log('OTA background update skipped:', err?.message || err);
+    // Silent background Over-The-Air (OTA) updater:
+    // checks on launch AND whenever the user returns to the app (throttled to every 10 min)
+    let appStateSub = null;
+    let lastOtaCheck = 0;
+    const runSilentOtaCheck = async () => {
+      if (Platform.OS === 'web' || __DEV__) return;
+      const now = Date.now();
+      if (now - lastOtaCheck < 10 * 60 * 1000) return;
+      lastOtaCheck = now;
+      try {
+        const check = await Updates.checkForUpdateAsync();
+        if (check.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          // Downloaded quietly — automatically applied on next launch/resume with zero popups
         }
-      })();
+      } catch (err) {
+        console.log('OTA background update skipped:', err?.message || err);
+      }
+    };
+
+    if (Platform.OS !== 'web' && !__DEV__) {
+      runSilentOtaCheck();
+      appStateSub = AppState.addEventListener('change', (nextState) => {
+        if (nextState === 'active') {
+          runSilentOtaCheck();
+        }
+      });
     }
+
+    // Handle tapping a real mobile push notification -> navigate directly to that screen
+    const notifSub =
+      Platform.OS !== 'web'
+        ? Notifications.addNotificationResponseReceivedListener((response) => {
+            const targetRoute = response?.notification?.request?.content?.data?.route;
+            if (targetRoute && navigationRef.isReady()) {
+              try {
+                navigationRef.navigate(targetRoute);
+              } catch {
+                // Ignore if route is not yet mounted
+              }
+            }
+          })
+        : null;
+
+    return () => {
+      appStateSub?.remove?.();
+      notifSub?.remove?.();
+    };
   }, []);
 
   useEffect(() => {
     if (isAuthenticated && user?.id) {
-      registerForPushNotificationsAsync().then(token => {
-        if (token && token !== user.pushToken) {
-          console.log('Push token:', token);
-          updateUser({ pushToken: token });
+      registerForPushNotificationsAsync().then((token) => {
+        if (token) {
+          api.post('/user/push-token', { token, pushEnabled: true }).catch(() => {});
+          if (token !== user.pushToken) {
+            updateUser({ pushToken: token });
+          }
         }
       });
     }

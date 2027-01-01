@@ -537,3 +537,13 @@ test('security utils validate strong passwords, compare in constant time, and en
   assert.notEqual(cipher, 'sensitive-campus-payload');
   assert.equal(decryptGCM(cipher, secret), 'sensitive-campus-payload');
 });
+
+test('PushService.isValidExpoPushToken validates official Expo push tokens strictly', () => {
+  const { isValidExpoPushToken } = require('../services/PushService');
+  assert.equal(isValidExpoPushToken('ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]'), true);
+  assert.equal(isValidExpoPushToken('ExpoPushToken[abc-123_XYZ]'), true);
+  assert.equal(isValidExpoPushToken('not-a-valid-token'), false);
+  assert.equal(isValidExpoPushToken('https://evil.example/hook'), false);
+  assert.equal(isValidExpoPushToken(''), false);
+  assert.equal(isValidExpoPushToken(null), false);
+});

@@ -38,6 +38,7 @@ import {
 import AnimatedGlassCard from '../../components/ui/AnimatedGlassCard';
 import RoyalBadge from '../../components/ui/RoyalBadge';
 import PhotoEditorModal from '../../components/ui/PhotoEditorModal';
+import PermissionsModal from '../../components/ui/PermissionsModal';
 import SelectDropdown from '../../components/ui/SelectDropdown';
 import SoundService from '../../services/SoundService';
 import ThemeToggle from '../../components/ui/ThemeToggle';
@@ -73,6 +74,7 @@ export default function ProfileScreen({ navigation }) {
   const [connectionTab, setConnectionTab] = useState('followers'); // 'followers' | 'following'
   const [myPosts, setMyPosts] = useState([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [openSettingSection, setOpenSettingSection] = useState(null); // null | 'account' | 'express' | 'privacy' | 'security' | 'appearance'
 
   const toggleSettingSection = (id) => {
@@ -1218,6 +1220,39 @@ export default function ProfileScreen({ navigation }) {
               )}
 
               <TouchableOpacity
+                onPress={() => {
+                  SoundService.playTap();
+                  setPermissionsOpen(true);
+                }}
+                activeOpacity={0.8}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 12,
+                  paddingHorizontal: 14,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: borderSubtle,
+                  backgroundColor: surfaceCardBg,
+                  marginBottom: 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Icon name="lock-closed-outline" size={18} color="#8B5CF6" />
+                  <View>
+                    <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '800' }}>
+                      Permissions & Notifications
+                    </Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>
+                      Camera, mic, photos, location & push alerts
+                    </Text>
+                  </View>
+                </View>
+                <Icon name="chevron-forward" size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
                 activeOpacity={0.8}
                 style={[
                   styles.logoutButton,
@@ -1270,6 +1305,11 @@ export default function ProfileScreen({ navigation }) {
         uri={rawPhotoUri || safeAvatarUri}
         onCancel={() => setEditorOpen(false)}
         onSave={handleSavePhoto}
+      />
+
+      <PermissionsModal
+        visible={permissionsOpen}
+        onClose={() => setPermissionsOpen(false)}
       />
     </View>
   );

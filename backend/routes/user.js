@@ -6,6 +6,8 @@ const { protect } = require('../middleware/authMiddleware');
 router.get('/profile', protect, userController.getProfile);
 router.put('/update', protect, userController.updateProfile);
 router.put('/privacy', protect, userController.updatePrivacy);
+router.post('/push-token', protect, userController.registerPushToken);
+router.delete('/push-token', protect, userController.clearPushToken);
 router.get('/connections', protect, userController.getConnections);
 router.get('/catalog', protect, userController.getCampusCatalog);
 router.get('/search/facets', protect, userController.getSearchFacets);

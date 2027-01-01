@@ -13,6 +13,7 @@ const CacheService = require('../services/CacheService');
 const SpatialService = require('../services/SpatialService');
 const AnalyticsService = require('../services/AnalyticsService');
 const { checkUsernameAvailability } = require('../utils/username');
+const { isValidExpoPushToken } = require('../services/PushService');
 
 // GET /user/profile
 exports.getProfile = async (req, res) => {
@@ -585,6 +586,37 @@ exports.updatePrivacy = async (req, res) => {
   } catch (err) {
     console.error('Error updating privacy settings:', err);
     res.status(500).json({ error: 'Server error updating privacy settings' });
+  }
+};
+
+// POST /user/push-token
+exports.registerPushToken = async (req, res) => {
+  try {
+    const token = String(req.body?.token || '').trim();
+    const pushEnabled = req.body?.pushEnabled !== false;
+    if (!isValidExpoPushToken(token)) {
+      return res.status(400).json({ error: 'Invalid Expo push token format' });
+    }
+    await User.findByIdAndUpdate(req.user._id, {
+      $set: { expoPushToken: token, pushEnabled },
+    });
+    res.json({ ok: true, pushEnabled });
+  } catch (err) {
+    console.error('Error registering push token:', err);
+    res.status(500).json({ error: 'Server error saving push token' });
+  }
+};
+
+// DELETE /user/push-token
+exports.clearPushToken = async (req, res) => {
+  try {
+    await User.findByIdAndUpdate(req.user._id, {
+      $set: { expoPushToken: '', pushEnabled: false },
+    });
+    res.json({ ok: true, pushEnabled: false });
+  } catch (err) {
+    console.error('Error clearing push token:', err);
+    res.status(500).json({ error: 'Server error clearing push token' });
   }
 };
 

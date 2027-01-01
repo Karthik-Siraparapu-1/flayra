@@ -167,6 +167,8 @@ const UserSchema = new mongoose.Schema({
   },
   crushhVotes: { type: Number, default: 0 },
   isPrivateProfile: { type: Boolean, default: false },
+  expoPushToken: { type: String, default: '', select: false },
+  pushEnabled: { type: Boolean, default: true },
   profileCompleted: { type: Boolean, default: false },
   blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
 }, { timestamps: true });

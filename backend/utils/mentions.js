@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const Notification = require('../models/Notification');
+const PushService = require('../services/PushService');
 
 /**
  * Extracts @mentions from text (supports handles with letters, numbers, ., _, and inner @)
@@ -27,7 +28,7 @@ const dispatchMentionNotifications = async ({
 
     const handles = mentions.map((m) => m.replace(/^@+/, '').toLowerCase());
     const recipients = await User.find({ nicknameLower: { $in: handles } })
-      .select('_id firstName nickname')
+      .select('_id firstName nickname expoPushToken pushEnabled')
       .lean();
 
     if (!recipients.length) return [];
@@ -62,6 +63,32 @@ const dispatchMentionNotifications = async ({
 
       if (io) {
         io.to(`user_${recipient._id.toString()}`).emit('new_notification', payload);
+      }
+
+      // Send real background mobile push notification (strictly preserves anonymity)
+      if (recipient.expoPushToken && recipient.pushEnabled !== false) {
+        const pushTitle = isAnonymous
+          ? 'Anonymous mention on Flayra'
+          : `${payload.senderName} mentioned you`;
+        const channelId = type?.startsWith('wall')
+          ? 'campus_wall'
+          : type === 'message_mention'
+            ? 'messages'
+            : 'default';
+        PushService.sendPushToUser(recipient, {
+          title: pushTitle,
+          body: preview || 'Tap to view on Flayra',
+          channelId,
+          data: {
+            type: notif.type,
+            sourceId: notif.sourceId,
+            route: type?.startsWith('wall')
+              ? 'CampusWall'
+              : type === 'message_mention'
+                ? 'Chats'
+                : 'PostsFeed',
+          },
+        }).catch(() => {});
       }
     }
 
