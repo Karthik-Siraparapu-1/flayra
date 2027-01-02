@@ -2,18 +2,17 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Text } from 'react-native';
 
 /**
- * Smooth multi-segment typewriter heading with blinking cursor.
+ * Smooth multi-segment typewriter heading with baseline-aligned blinking cursor.
  * segments: Array<{ text: string, color?: string }>
- * Loops gently after a comfortable pause or stays complete (loop=false by default).
  */
 export default function TypingText({
   segments = [],
-  speed = 32,
-  startDelay = 120,
+  speed = 62,
+  startDelay = 200,
   cursorColor = '#F43F5E',
   showCursor = true,
   loop = false,
-  pauseMs = 2800,
+  pauseMs = 3000,
   style,
 }) {
   const fullText = useMemo(
@@ -34,7 +33,12 @@ export default function TypingText({
       if (idx <= fullText.length) {
         setCount(idx);
         const char = fullText[idx - 1];
-        const delay = char === '\n' || char === ',' ? speed * 4.5 : speed;
+        const delay =
+          char === '\n'
+            ? speed * 5
+            : char === ',' || char === '.'
+              ? speed * 3.5
+              : speed;
         timer = setTimeout(() => tick(idx + 1), delay);
       } else if (loop) {
         timer = setTimeout(() => tick(0), pauseMs);
@@ -50,7 +54,7 @@ export default function TypingText({
 
   useEffect(() => {
     if (!showCursor) return undefined;
-    const blink = setInterval(() => setCursorVisible((v) => !v), 520);
+    const blink = setInterval(() => setCursorVisible((v) => !v), 540);
     return () => clearInterval(blink);
   }, [showCursor]);
 
@@ -75,11 +79,12 @@ export default function TypingText({
         <Text
           style={{
             color: cursorColor,
-            opacity: cursorVisible ? (isDone ? 0.85 : 1) : 0,
-            fontWeight: '400',
+            opacity: cursorVisible ? (isDone ? 0.78 : 1) : 0,
+            fontWeight: '200',
+            transform: [{ translateY: -2 }],
           }}
         >
-          |
+          {'\u200A'}|
         </Text>
       )}
     </Text>

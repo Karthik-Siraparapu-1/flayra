@@ -131,6 +131,18 @@ const PREVIEW_SLIDES = [
     cta: 'Share a Vibe',
     reactions: ['📸 57', '💚 24', '💬 12'],
   },
+  {
+    key: 'whispers',
+    ringLabel: 'Whispers',
+    icon: 'chatbubbles',
+    grad: ['#8B5CF6', '#6D28D9'],
+    title: 'Whispers • Encrypted Chat',
+    meta: 'Real-time Socket.IO • Read receipts',
+    tag: '#Private',
+    body: 'Instant campus messaging with @mentions, typing indicators, and private message encryption.',
+    cta: 'Open Whispers',
+    reactions: ['💬 39', '🔒 18', '⚡ 12'],
+  },
 ];
 
 const STEPS = [
@@ -138,7 +150,7 @@ const STEPS = [
     num: '01',
     icon: 'mail-open-outline',
     title: 'Verify Your Campus Email',
-    desc: 'Create an account with your .edu, .ac.in, or .edu.in email and set a password for instant future logins.',
+    desc: 'Create an account with your university or college email worldwide and set a strong password for instant logins.',
   },
   {
     num: '02',
@@ -517,18 +529,18 @@ export default function LandingScreen({ navigation, route }) {
                     <TypingText
                       segments={[
                         { text: 'Your entire campus,\n', color: colors.textPrimary },
-                        { text: 'reimagined ', color: isDark ? '#A855F7' : '#7C3AED' },
+                        { text: 'reimagined\n', color: isDark ? '#A855F7' : '#7C3AED' },
                         { text: 'for real life.', color: '#F43F5E' },
                       ]}
-                      speed={30}
+                      speed={62}
                       cursorColor="#F43F5E"
                       style={[
                         styles.mobileTitle,
                         {
                           color: colors.textPrimary,
-                          fontSize: isShortPhone ? 26 : 30,
-                          lineHeight: isShortPhone ? 32 : 36,
-                          minHeight: isShortPhone ? 68 : 76,
+                          fontSize: isShortPhone ? 25 : 29,
+                          lineHeight: isShortPhone ? 31 : 35,
+                          minHeight: isShortPhone ? 96 : 108,
                         },
                       ]}
                     />
@@ -699,27 +711,36 @@ export default function LandingScreen({ navigation, route }) {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Glass Navigation Bar */}
+        {/* Floating Frosted Pill Header (ramp / loopsii inspired) */}
         <View
-          style={[
-            styles.navBar,
-            {
-              paddingTop: topInset,
-              paddingBottom: 12,
-              paddingHorizontal: isCompact ? 16 : 20,
-              borderBottomColor: glassBorder,
-              backgroundColor: isDark ? 'rgba(13, 11, 20, 0.78)' : 'rgba(250, 249, 254, 0.88)',
-            },
-            Platform.OS === 'web' && { backdropFilter: 'blur(16px)' },
-          ]}
+          style={{
+            paddingTop: Math.max(topInset, 12),
+            paddingHorizontal: isCompact ? 12 : 20,
+            paddingBottom: 6,
+            zIndex: 100,
+          }}
         >
-          <View style={styles.navInner}>
+          <View
+            style={[
+              styles.floatingPillNav,
+              {
+                borderColor: glassBorder,
+                backgroundColor: isDark ? 'rgba(18, 14, 30, 0.84)' : 'rgba(255, 255, 255, 0.90)',
+              },
+              Platform.OS === 'web' && {
+                backdropFilter: 'blur(20px)',
+                boxShadow: isDark
+                  ? '0 14px 40px rgba(0,0,0,0.42), 0 0 0 1px rgba(139,92,246,0.14)'
+                  : '0 12px 32px rgba(91,33,182,0.09)',
+              },
+            ]}
+          >
             <View style={styles.brandRow}>
               <LinearGradient
                 colors={['#8B5CF6', '#F43F5E']}
-                style={[styles.brandIcon, isCompact && { width: 34, height: 34, borderRadius: 10 }]}
+                style={[styles.brandIcon, isCompact && { width: 32, height: 32, borderRadius: 10 }]}
               >
-                <Icon name="flame" size={isCompact ? 18 : 20} color="#FFFFFF" />
+                <Icon name="flame" size={isCompact ? 17 : 19} color="#FFFFFF" />
               </LinearGradient>
               <View style={{ marginLeft: isCompact ? 8 : 10 }}>
                 <Text style={[styles.brandName, { color: colors.textPrimary }, isCompact && { fontSize: 15, letterSpacing: 1.6 }]}>
@@ -739,15 +760,15 @@ export default function LandingScreen({ navigation, route }) {
                 onPress={openSignIn}
                 style={({ hovered, pressed }) => [
                   styles.navGhostBtn,
-                  isCompact && { paddingHorizontal: 13, paddingVertical: 7 },
+                  isCompact && { paddingHorizontal: 12, paddingVertical: 7 },
                   {
                     borderColor: glassBorder,
                     backgroundColor: hovered
-                      ? (isDark ? 'rgba(139, 92, 246, 0.20)' : 'rgba(109, 40, 217, 0.08)')
+                      ? (isDark ? 'rgba(139, 92, 246, 0.22)' : 'rgba(109, 40, 217, 0.08)')
                       : 'transparent',
                     opacity: pressed ? 0.85 : 1,
                   },
-                  Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 150ms ease' },
+                  Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 180ms ease' },
                 ]}
               >
                 <Text style={[styles.navGhostText, { color: colors.textPrimary }]}>{t('signIn')}</Text>
@@ -757,8 +778,8 @@ export default function LandingScreen({ navigation, route }) {
                   onPress={openSignUp}
                   style={({ hovered, pressed }) => [
                     styles.navSolidBtn,
-                    { transform: [{ scale: pressed ? 0.96 : hovered ? 1.03 : 1 }] },
-                    Platform.OS === 'web' && { cursor: 'pointer', transition: 'transform 150ms ease' },
+                    { transform: [{ scale: pressed ? 0.96 : hovered ? 1.04 : 1 }] },
+                    Platform.OS === 'web' && { cursor: 'pointer', transition: 'transform 180ms ease' },
                   ]}
                 >
                   <LinearGradient
@@ -852,11 +873,11 @@ export default function LandingScreen({ navigation, route }) {
             <View style={[styles.heroLeft, isWide && { flex: 1.08 }]}>
               <TypingText
                 segments={[
-                  { text: `${t('heroLine1')}\n`, color: colors.textPrimary },
-                  { text: `${t('heroAccent1')} `, color: isDark ? '#A855F7' : '#7C3AED' },
-                  { text: t('heroAccent2'), color: '#F43F5E' },
+                  { text: 'Your entire campus,\n', color: colors.textPrimary },
+                  { text: 'reimagined\n', color: isDark ? '#A855F7' : '#7C3AED' },
+                  { text: 'for real life.', color: '#F43F5E' },
                 ]}
-                speed={28}
+                speed={62}
                 cursorColor="#F43F5E"
                 style={[
                   styles.heroTitle,
@@ -864,7 +885,7 @@ export default function LandingScreen({ navigation, route }) {
                     color: colors.textPrimary,
                     fontSize: isWide ? 56 : 38,
                     lineHeight: isWide ? 62 : 44,
-                    minHeight: isWide ? 186 : 132,
+                    minHeight: isWide ? 188 : 134,
                   },
                 ]}
               />
@@ -1085,23 +1106,31 @@ export default function LandingScreen({ navigation, route }) {
                         {currentSlide.reactions.map((rx) => {
                           const rxKey = `${currentSlide.key}-${rx}`;
                           const liked = !!likedReactions[rxKey];
+                          const match = rx.match(/^(.*?)(\d+)$/);
+                          const emojiPart = match ? match[1] : rx;
+                          const baseNum = match ? parseInt(match[2], 10) : null;
+                          const displayRx = baseNum !== null ? `${emojiPart}${baseNum + (liked ? 1 : 0)}` : rx;
                           return (
                             <Pressable
                               key={rxKey}
                               onPress={(e) => {
                                 e?.stopPropagation?.();
+                                SoundService.playTap();
                                 toggleReaction(rxKey);
                               }}
-                              style={[
+                              style={({ hovered }) => [
                                 styles.reactionChip,
                                 {
-                                  backgroundColor: isDark ? 'rgba(244, 63, 94, 0.16)' : 'rgba(225, 29, 72, 0.10)',
+                                  backgroundColor: liked
+                                    ? (isDark ? 'rgba(139, 92, 246, 0.34)' : 'rgba(109, 40, 217, 0.16)')
+                                    : (isDark ? 'rgba(244, 63, 94, 0.14)' : 'rgba(225, 29, 72, 0.08)'),
                                   borderWidth: 1,
                                   borderColor: liked
                                     ? '#8B5CF6'
-                                    : isDark ? 'rgba(244, 63, 94, 0.28)' : 'rgba(225, 29, 72, 0.22)',
+                                    : isDark ? 'rgba(244, 63, 94, 0.28)' : 'rgba(225, 29, 72, 0.20)',
+                                  transform: [{ scale: hovered ? 1.07 : 1 }],
                                 },
-                                liked && { backgroundColor: isDark ? 'rgba(139, 92, 246, 0.32)' : 'rgba(109, 40, 217, 0.16)' },
+                                Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)' },
                               ]}
                             >
                               <Text
@@ -1110,7 +1139,7 @@ export default function LandingScreen({ navigation, route }) {
                                   { color: liked ? (isDark ? '#FFFFFF' : '#5B21B6') : (isDark ? '#FDA4AF' : '#BE123C') },
                                 ]}
                               >
-                                {rx}
+                                {displayRx}
                               </Text>
                             </Pressable>
                           );
@@ -1146,17 +1175,17 @@ export default function LandingScreen({ navigation, route }) {
                   })}
                 </View>
 
-                {/* Bottom dual quick-jump tiles */}
+                {/* Bottom dual quick-jump tiles — both consistently switch the live showcase slide */}
                 <View style={styles.mockDualRow}>
                   <Pressable
-                    onPress={openSignUp}
+                    onPress={() => { SoundService.playTap(); handleSelectSlide(5); }}
                     style={({ hovered }) => [
                       styles.mockMiniTile,
                       {
-                        backgroundColor: innerCardBg,
-                        borderColor: hovered ? '#8B5CF6' : glassBorder,
+                        backgroundColor: activeSlide === 5 ? (isDark ? 'rgba(139,92,246,0.16)' : 'rgba(139,92,246,0.10)') : innerCardBg,
+                        borderColor: activeSlide === 5 || hovered ? '#8B5CF6' : glassBorder,
                       },
-                      Platform.OS === 'web' && { cursor: 'pointer', transition: 'border-color 160ms ease' },
+                      Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 200ms cubic-bezier(0.22, 1, 0.36, 1)' },
                     ]}
                   >
                     <LinearGradient colors={['#8B5CF6', '#6D28D9']} style={styles.miniTileIcon}>
@@ -1168,14 +1197,14 @@ export default function LandingScreen({ navigation, route }) {
                     </View>
                   </Pressable>
                   <Pressable
-                    onPress={() => handleSelectSlide(1)}
+                    onPress={() => { SoundService.playTap(); handleSelectSlide(1); }}
                     style={({ hovered }) => [
                       styles.mockMiniTile,
                       {
-                        backgroundColor: innerCardBg,
-                        borderColor: hovered ? '#38BDF8' : glassBorder,
+                        backgroundColor: activeSlide === 1 ? (isDark ? 'rgba(56,189,248,0.16)' : 'rgba(56,189,248,0.10)') : innerCardBg,
+                        borderColor: activeSlide === 1 || hovered ? '#38BDF8' : glassBorder,
                       },
-                      Platform.OS === 'web' && { cursor: 'pointer', transition: 'border-color 160ms ease' },
+                      Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 200ms cubic-bezier(0.22, 1, 0.36, 1)' },
                     ]}
                   >
                     <LinearGradient colors={['#38BDF8', '#0284C7']} style={styles.miniTileIcon}>
@@ -1201,43 +1230,51 @@ export default function LandingScreen({ navigation, route }) {
             {t('featuresTitle')}
           </Text>
           <View style={styles.featureGrid}>
-            {FEATURES.map((f) => (
-              <Pressable
+            {FEATURES.map((f, idx) => (
+              <ScrollReveal
                 key={f.title}
-                onPress={openSignUp}
-                style={({ hovered }) => [
-                  styles.featureCard,
-                  {
-                    width: isWide ? '31.5%' : width >= 600 ? '48%' : '100%',
-                    backgroundColor: glassBg,
-                    borderColor: hovered ? f.grad[0] : glassBorder,
-                    transform: [{ translateY: hovered ? -6 : 0 }, { scale: hovered ? 1.015 : 1 }],
-                  },
-                  Platform.OS === 'web' && {
-                    cursor: 'pointer',
-                    transition: 'all 220ms cubic-bezier(0.22, 1, 0.36, 1)',
-                    boxShadow: hovered
-                      ? `0 18px 38px ${f.grad[0]}33`
-                      : '0 6px 20px rgba(0,0,0,0.16)',
-                  },
-                ]}
+                delay={idx * 70}
+                distance={24}
+                duration={520}
+                style={{ width: isWide ? '31.5%' : width >= 600 ? '48%' : '100%' }}
               >
-                <View style={styles.featureCardTop}>
-                  <LinearGradient colors={f.grad} style={styles.featureIcon}>
-                    <Icon name={f.icon} size={20} color="#FFFFFF" />
-                  </LinearGradient>
-                  <View style={[styles.featureTag, { borderColor: glassBorder, backgroundColor: innerCardBg }]}>
-                    <Text style={[styles.featureTagText, { color: colors.textMuted }]}>{f.tag}</Text>
+                <Pressable
+                  onPress={openSignUp}
+                  style={({ hovered }) => [
+                    styles.featureCard,
+                    {
+                      width: '100%',
+                      height: '100%',
+                      backgroundColor: glassBg,
+                      borderColor: hovered ? f.grad[0] : glassBorder,
+                      transform: [{ translateY: hovered ? -8 : 0 }, { scale: hovered ? 1.018 : 1 }],
+                    },
+                    Platform.OS === 'web' && {
+                      cursor: 'pointer',
+                      transition: 'all 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+                      boxShadow: hovered
+                        ? `0 22px 44px ${f.grad[0]}35`
+                        : '0 8px 24px rgba(0,0,0,0.14)',
+                    },
+                  ]}
+                >
+                  <View style={styles.featureCardTop}>
+                    <LinearGradient colors={f.grad} style={styles.featureIcon}>
+                      <Icon name={f.icon} size={20} color="#FFFFFF" />
+                    </LinearGradient>
+                    <View style={[styles.featureTag, { borderColor: glassBorder, backgroundColor: innerCardBg }]}>
+                      <Text style={[styles.featureTagText, { color: colors.textMuted }]}>{f.tag}</Text>
+                    </View>
                   </View>
-                </View>
-                <Text style={[styles.featureTitle, { color: colors.textPrimary }]}>{f.title}</Text>
-                <Text style={[styles.featureDesc, { color: colors.textSecondary }]}>{f.desc}</Text>
-              </Pressable>
+                  <Text style={[styles.featureTitle, { color: colors.textPrimary }]}>{f.title}</Text>
+                  <Text style={[styles.featureDesc, { color: colors.textSecondary }]}>{f.desc}</Text>
+                </Pressable>
+              </ScrollReveal>
             ))}
           </View>
         </ScrollReveal>
 
-        {/* How It Works — smooth scroll reveal */}
+        {/* How It Works — staggered loopsii-style numbered cards */}
         <ScrollReveal delay={80} distance={26} duration={540} style={styles.section}>
           <Text style={[styles.sectionEyebrow, { color: isDark ? '#C4B5FD' : '#6D28D9' }]}>
             {t('stepsEyebrow')}
@@ -1246,25 +1283,48 @@ export default function LandingScreen({ navigation, route }) {
             {t('stepsTitle')}
           </Text>
           <View style={styles.stepsGrid}>
-            {STEPS.map((step) => (
-              <View
+            {STEPS.map((step, idx) => (
+              <ScrollReveal
                 key={step.num}
-                style={[
-                  styles.stepCard,
-                  {
-                    width: isWide ? '31.5%' : '100%',
-                    backgroundColor: glassBg,
-                    borderColor: glassBorder,
-                  },
-                ]}
+                delay={idx * 90}
+                distance={28}
+                duration={560}
+                style={{ width: isWide ? '31.5%' : '100%' }}
               >
-                <View style={styles.stepHeader}>
-                  <Text style={styles.stepNum}>{step.num}</Text>
-                  <Icon name={step.icon} size={20} color={isDark ? '#C4B5FD' : '#6D28D9'} />
+                <View
+                  {...(Platform.OS === 'web' ? { className: 'flayra-card-hover' } : {})}
+                  style={[
+                    styles.stepCard,
+                    {
+                      width: '100%',
+                      backgroundColor: glassBg,
+                      borderColor: glassBorder,
+                      position: 'relative',
+                      overflow: 'hidden',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      position: 'absolute',
+                      right: 16,
+                      top: -10,
+                      fontSize: 82,
+                      fontWeight: '900',
+                      color: isDark ? 'rgba(139,92,246,0.10)' : 'rgba(109,40,217,0.07)',
+                      lineHeight: 86,
+                    }}
+                  >
+                    {step.num}
+                  </Text>
+                  <View style={styles.stepHeader}>
+                    <Text style={styles.stepNum}>{step.num}</Text>
+                    <Icon name={step.icon} size={20} color={isDark ? '#C4B5FD' : '#6D28D9'} />
+                  </View>
+                  <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>{step.title}</Text>
+                  <Text style={[styles.stepDesc, { color: colors.textSecondary }]}>{step.desc}</Text>
                 </View>
-                <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>{step.title}</Text>
-                <Text style={[styles.stepDesc, { color: colors.textSecondary }]}>{step.desc}</Text>
-              </View>
+              </ScrollReveal>
             ))}
           </View>
         </ScrollReveal>
@@ -1320,24 +1380,57 @@ export default function LandingScreen({ navigation, route }) {
         </LinearGradient>
         </ScrollReveal>
 
-        <View style={{ alignItems: 'center', gap: 14, marginTop: 32, paddingHorizontal: 20 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 16 }}>
-            <Pressable onPress={() => navigation.navigate('Legal', { tab: 'privacy' })}>
-              <Text style={[styles.copyright, { marginTop: 0, color: colors.textSecondary, fontWeight: '700' }]}>
-                {t('privacy')}
+        {/* Architectural Multi-Column Footer */}
+        <View
+          style={[
+            styles.archFooter,
+            {
+              borderTopColor: glassBorder,
+              backgroundColor: isDark ? 'rgba(13, 11, 20, 0.72)' : 'rgba(244, 241, 252, 0.72)',
+            },
+          ]}
+        >
+          <View style={[styles.archFooterInner, isWide && { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }]}>
+            <View style={{ gap: 10, maxWidth: 320 }}>
+              <View style={styles.brandRow}>
+                <LinearGradient colors={['#8B5CF6', '#F43F5E']} style={[styles.brandIcon, { width: 32, height: 32, borderRadius: 10 }]}>
+                  <Icon name="flame" size={17} color="#FFFFFF" />
+                </LinearGradient>
+                <Text style={[styles.brandName, { color: colors.textPrimary, marginLeft: 10, fontSize: 16 }]}>FLAYRA</Text>
+              </View>
+              <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 20 }}>
+                Privacy-first social discovery built for university students worldwide.
               </Text>
-            </Pressable>
-            <Text style={{ color: colors.textMuted }}>•</Text>
-            <Pressable onPress={() => navigation.navigate('Legal', { tab: 'terms' })}>
-              <Text style={[styles.copyright, { marginTop: 0, color: colors.textSecondary, fontWeight: '700' }]}>
-                {t('terms')}
-              </Text>
-            </Pressable>
+            </View>
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 36 }}>
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.footerColHeading, { color: colors.textMuted }]}>PLATFORM</Text>
+                <Pressable onPress={openSignUp}><Text style={[styles.footerLinkItem, { color: colors.textSecondary }]}>Pulse & Vibes</Text></Pressable>
+                <Pressable onPress={openSignUp}><Text style={[styles.footerLinkItem, { color: colors.textSecondary }]}>Echo Wall</Text></Pressable>
+                <Pressable onPress={openSignUp}><Text style={[styles.footerLinkItem, { color: colors.textSecondary }]}>Orbit & Whispers</Text></Pressable>
+              </View>
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.footerColHeading, { color: colors.textMuted }]}>LEGAL</Text>
+                <Pressable onPress={() => navigation.navigate('Legal', { tab: 'privacy' })}>
+                  <Text style={[styles.footerLinkItem, { color: colors.textSecondary }]}>{t('privacy')}</Text>
+                </Pressable>
+                <Pressable onPress={() => navigation.navigate('Legal', { tab: 'terms' })}>
+                  <Text style={[styles.footerLinkItem, { color: colors.textSecondary }]}>{t('terms')}</Text>
+                </Pressable>
+              </View>
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.footerColHeading, { color: colors.textMuted }]}>LANGUAGE</Text>
+                <LanguageToggle />
+              </View>
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 14 }}>
-            <LanguageToggle />
-            <Text style={[styles.copyright, { marginTop: 0, color: colors.textMuted }]}>
-              © {new Date().getFullYear()} Flayra • Verified Campus Network
+          <View style={[styles.archFooterBottom, { borderTopColor: glassBorder }]}>
+            <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '600' }}>
+              © {new Date().getFullYear()} Flayra • Global Campus Network
+            </Text>
+            <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '600' }}>
+              Encrypted • Privacy-First
             </Text>
           </View>
         </View>
@@ -1349,6 +1442,55 @@ export default function LandingScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 56,
+  },
+  floatingPillNav: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  archFooter: {
+    width: '100%',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: 56,
+    paddingTop: 40,
+    paddingBottom: 28,
+    paddingHorizontal: 24,
+  },
+  archFooterInner: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    gap: 28,
+    marginBottom: 28,
+  },
+  archFooterBottom: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 18,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  footerColHeading: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.6,
+    marginBottom: 2,
+  },
+  footerLinkItem: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   navBar: {
     borderBottomWidth: StyleSheet.hairlineWidth,
