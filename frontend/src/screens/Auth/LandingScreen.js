@@ -1489,9 +1489,9 @@ export default function LandingScreen({ navigation, route }) {
           />
           {expandedFeature && (
             <MotiView
-              from={{ opacity: 0, scale: 0.92, translateY: 16 }}
+              from={{ opacity: 0, scale: 0.72, translateY: 28 }}
               animate={{ opacity: 1, scale: 1, translateY: 0 }}
-              transition={{ type: 'timing', duration: 240 }}
+              transition={{ type: 'timing', duration: 360 }}
               style={[
                 styles.featureModalCard,
                 {
@@ -1504,7 +1504,12 @@ export default function LandingScreen({ navigation, route }) {
                 },
               ]}
             >
-              <View style={styles.featureCardTop}>
+              <MotiView
+                from={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ type: 'timing', duration: 420, delay: 70 }}
+                style={styles.featureCardTop}
+              >
                 <LinearGradient colors={expandedFeature.grad} style={[styles.featureIcon, { width: 52, height: 52, borderRadius: 16 }]}>
                   <Icon name={expandedFeature.icon} size={26} color="#FFFFFF" />
                 </LinearGradient>
@@ -1515,16 +1520,21 @@ export default function LandingScreen({ navigation, route }) {
                 >
                   <Icon name="close" size={18} color={colors.textPrimary} />
                 </TouchableOpacity>
-              </View>
+              </MotiView>
 
-              <View style={{ gap: 4 }}>
+              <MotiView
+                from={{ opacity: 0, translateY: 20 }}
+                animate={{ opacity: 1, translateY: 0 }}
+                transition={{ type: 'timing', duration: 360, delay: 90 }}
+                style={{ gap: 4 }}
+              >
                 <Text style={{ color: expandedFeature.grad[0], fontSize: 11, fontWeight: '800', letterSpacing: 1.5, textTransform: 'uppercase' }}>
                   {expandedFeature.tag}
                 </Text>
-                <Text style={{ color: colors.textPrimary, fontSize: 28, fontWeight: '900', letterSpacing: -0.6 }}>
+                <Text style={{ color: colors.textPrimary, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 }}>
                   {expandedFeature.title}
                 </Text>
-              </View>
+              </MotiView>
 
               <Text style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 22 }}>
                 {expandedFeature.desc}

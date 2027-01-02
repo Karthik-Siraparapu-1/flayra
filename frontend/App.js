@@ -21,6 +21,7 @@ import useThemeStore, { useAppTheme } from './src/store/themeStore';
 import useI18nStore from './src/store/i18nStore';
 import api from './src/config/api';
 import { setupNotificationChannels } from './src/services/PermissionService';
+import MagneticCursor from './src/components/ui/MagneticCursor';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -387,6 +388,7 @@ export default function App() {
           )}
         </NavigationContainer>
         <StatusBar style={isDark ? 'light' : 'dark'} />
+        <MagneticCursor isDark={isDark} />
       </AppErrorBoundary>
     </SafeAreaProvider>
   );
