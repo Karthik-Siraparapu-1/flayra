@@ -107,10 +107,10 @@ const PREVIEW_SLIDES = [
     ringLabel: 'Afterglow',
     icon: 'moon',
     grad: ['#A78BFA', '#6D28D9'],
-    title: 'Afterglow • Night Lounge',
-    meta: 'Echo Wall • Live campus energy',
-    tag: '#LateNight',
-    body: 'Huge shoutout to the evening hackathon crew near Block C — best energy on campus all semester!',
+    title: 'Afterglow • Echo Wall',
+    meta: 'Your college only • Anonymous option',
+    tag: '#CampusFeed',
+    body: 'Post appreciation, campus updates, or anonymous thoughts exclusively to your own university. Other colleges can react and hype without posting.',
     cta: 'Open Echo Wall',
     reactions: ['🔥 42', '💜 19', '💬 8'],
   },
@@ -119,10 +119,10 @@ const PREVIEW_SLIDES = [
     ringLabel: 'Orbit',
     icon: 'compass',
     grad: ['#38BDF8', '#0284C7'],
-    title: 'Orbit • Nearby Radar',
-    meta: '3 active hangout pings within 2 km',
-    tag: '#ChaiBreak',
-    body: 'Coffee & DSA prep at the Central Lawn gazebo in 15 mins — tap to join safely with nearby classmates.',
+    title: 'Orbit • Live Hangouts',
+    meta: 'Interactive map • Ghost Mode built in',
+    tag: '#MeetNearby',
+    body: 'See classmates hosting study groups, coffee runs, or club meetups nearby on a live map — hide your location anytime with one tap.',
     cta: 'Explore Orbit Map',
     reactions: ['☕ 14', '📍 6', '👋 11'],
   },
@@ -132,9 +132,9 @@ const PREVIEW_SLIDES = [
     icon: 'heart',
     grad: ['#FB7185', '#E11D48'],
     title: 'Veil Date • Blind Match',
-    meta: '94% aura & schedule overlap',
-    tag: '#MutualOnly',
-    body: 'Identity stays masked until both students confirm a midpoint campus meetup and verify codes.',
+    meta: 'Mutual opt-in • Safe midpoint spots',
+    tag: '#AuraMatch',
+    body: 'Matches students by real shared interests, schedule overlap, and campus intent. Profiles stay veiled until both students confirm.',
     cta: 'Try Veil Date',
     reactions: ['💗 28', '✨ 16', '🔐 9'],
   },
@@ -143,10 +143,10 @@ const PREVIEW_SLIDES = [
     ringLabel: 'Spark',
     icon: 'videocam',
     grad: ['#C084FC', '#8B5CF6'],
-    title: 'Spark Live • Instant Calls',
-    meta: 'WebRTC queue • Verified peers only',
+    title: 'Spark Live • Voice & Video',
+    meta: 'Real-time calls • Zero public phone numbers',
     tag: '#LiveTalk',
-    body: 'Jump into spontaneous voice or video conversations with students across your campus network.',
+    body: 'Meet verified classmates face-to-face or voice-only through instant peer-to-peer matching — end or skip anytime with one tap.',
     cta: 'Join Spark Live',
     reactions: ['🎙️ 21', '⚡ 13', '🙌 7'],
   },
@@ -740,7 +740,7 @@ export default function LandingScreen({ navigation, route }) {
         style={{ flex: 1 }}
         onScroll={handleScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomInset }]}
+        contentContainerStyle={{ paddingBottom: 0 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Floating Frosted Pill Header (ramp / loopsii inspired) */}
@@ -1206,48 +1206,6 @@ export default function LandingScreen({ navigation, route }) {
                     );
                   })}
                 </View>
-
-                {/* Bottom dual quick-jump tiles — both consistently switch the live showcase slide */}
-                <View style={styles.mockDualRow}>
-                  <Pressable
-                    onPress={() => { SoundService.playTap(); handleSelectSlide(5); }}
-                    style={({ hovered }) => [
-                      styles.mockMiniTile,
-                      {
-                        backgroundColor: activeSlide === 5 ? (isDark ? 'rgba(139,92,246,0.16)' : 'rgba(139,92,246,0.10)') : innerCardBg,
-                        borderColor: activeSlide === 5 || hovered ? '#8B5CF6' : glassBorder,
-                      },
-                      Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 200ms cubic-bezier(0.22, 1, 0.36, 1)' },
-                    ]}
-                  >
-                    <LinearGradient colors={['#8B5CF6', '#6D28D9']} style={styles.miniTileIcon}>
-                      <Icon name="chatbubbles" size={14} color="#FFFFFF" />
-                    </LinearGradient>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.miniTileTitle, { color: colors.textPrimary }]}>Whispers</Text>
-                      <Text style={[styles.miniTileSub, { color: colors.textMuted }]}>Encrypted & instant</Text>
-                    </View>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => { SoundService.playTap(); handleSelectSlide(1); }}
-                    style={({ hovered }) => [
-                      styles.mockMiniTile,
-                      {
-                        backgroundColor: activeSlide === 1 ? (isDark ? 'rgba(56,189,248,0.16)' : 'rgba(56,189,248,0.10)') : innerCardBg,
-                        borderColor: activeSlide === 1 || hovered ? '#38BDF8' : glassBorder,
-                      },
-                      Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 200ms cubic-bezier(0.22, 1, 0.36, 1)' },
-                    ]}
-                  >
-                    <LinearGradient colors={['#38BDF8', '#0284C7']} style={styles.miniTileIcon}>
-                      <Icon name="radio" size={14} color="#FFFFFF" />
-                    </LinearGradient>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.miniTileTitle, { color: colors.textPrimary }]}>Orbit Radar</Text>
-                      <Text style={[styles.miniTileSub, { color: colors.textMuted }]}>Nearby hangouts</Text>
-                    </View>
-                  </Pressable>
-                </View>
               </MotiView>
             </View>
           </View>
@@ -1309,91 +1267,90 @@ export default function LandingScreen({ navigation, route }) {
           </View>
         </ScrollReveal>
 
-        {/* How It Works — staggered loopsii-style numbered cards */}
+        {/* Connected Onboarding Timeline (replaces 3 generic boxes!) */}
         <ScrollReveal delay={80} distance={26} duration={540} style={styles.section}>
           <Text style={[styles.sectionEyebrow, { color: isDark ? '#C4B5FD' : '#6D28D9' }]}>
-            {t('stepsEyebrow')}
+            HOW IT WORKS
           </Text>
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t('stepsTitle')}
+            Three steps to your campus circle
           </Text>
-          <View style={styles.stepsGrid}>
-            {STEPS.map((step, idx) => (
-              <ScrollReveal
-                key={step.num}
-                delay={idx * 90}
-                distance={28}
-                duration={560}
-                style={{ width: isWide ? '31.5%' : '100%' }}
-              >
-                <View
-                  {...(Platform.OS === 'web' ? { className: 'flayra-card-hover' } : {})}
-                  style={[
-                    styles.stepCard,
-                    {
-                      width: '100%',
-                      backgroundColor: glassBg,
-                      borderColor: glassBorder,
-                      position: 'relative',
-                      overflow: 'hidden',
-                    },
-                  ]}
+
+          <View style={styles.timelineWrap}>
+            {isWide && (
+              <LinearGradient
+                colors={['#8B5CF6', '#EC4899', '#F43F5E']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.timelineRail}
+              />
+            )}
+            <View style={[styles.timelineRow, !isWide && { flexDirection: 'column', gap: 28 }]}>
+              {[
+                { num: '1', time: '~20 sec', icon: 'mail-open-outline', title: 'Verify Your Campus Email', desc: 'Sign up with your university email worldwide and set a strong unique password.' },
+                { num: '2', time: '~30 sec', icon: 'sparkles-outline', title: 'Build Your Aura Profile', desc: 'Choose your branch, class, interests & photo — organize straight into your gang.' },
+                { num: '3', time: 'Instant', icon: 'flame-outline', title: 'Meet, Post & Hang Out', desc: 'Explore Pulse, drop anonymous Echo Wall thoughts, share Vibes & chat privately.' },
+              ].map((step, idx) => (
+                <ScrollReveal
+                  key={step.num}
+                  delay={idx * 110}
+                  distance={22}
+                  duration={500}
+                  style={{ flex: isWide ? 1 : undefined, width: isWide ? undefined : '100%', alignItems: 'center' }}
                 >
-                  <Text
-                    style={{
-                      position: 'absolute',
-                      right: 16,
-                      top: -10,
-                      fontSize: 82,
-                      fontWeight: '900',
-                      color: isDark ? 'rgba(139,92,246,0.10)' : 'rgba(109,40,217,0.07)',
-                      lineHeight: 86,
-                    }}
+                  <LinearGradient
+                    colors={idx === 0 ? ['#8B5CF6', '#A855F7'] : idx === 1 ? ['#A855F7', '#EC4899'] : ['#EC4899', '#F43F5E']}
+                    style={styles.timelineNode}
                   >
-                    {step.num}
-                  </Text>
-                  <View style={styles.stepHeader}>
-                    <Text style={styles.stepNum}>{step.num}</Text>
-                    <Icon name={step.icon} size={20} color={isDark ? '#C4B5FD' : '#6D28D9'} />
+                    <Icon name={step.icon} size={22} color="#FFFFFF" />
+                  </LinearGradient>
+                  <View
+                    style={[
+                      styles.timelineTimePill,
+                      {
+                        backgroundColor: isDark ? 'rgba(139,92,246,0.18)' : 'rgba(139,92,246,0.10)',
+                        borderColor: isDark ? 'rgba(167,139,250,0.35)' : 'rgba(109,40,217,0.22)',
+                      },
+                    ]}
+                  >
+                    <Text style={{ color: isDark ? '#DDD6FE' : '#5B21B6', fontSize: 11, fontWeight: '800' }}>
+                      STEP {step.num} • {step.time}
+                    </Text>
                   </View>
-                  <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>{step.title}</Text>
-                  <Text style={[styles.stepDesc, { color: colors.textSecondary }]}>{step.desc}</Text>
-                </View>
-              </ScrollReveal>
-            ))}
+                  <Text style={[styles.timelineTitle, { color: colors.textPrimary }]}>{step.title}</Text>
+                  <Text style={[styles.timelineDesc, { color: colors.textSecondary }]}>{step.desc}</Text>
+                </ScrollReveal>
+              ))}
+            </View>
           </View>
         </ScrollReveal>
 
-        {/* Final Call to Action — smooth scroll reveal */}
-        <ScrollReveal delay={100} distance={24} duration={560}>
-        <LinearGradient
-          colors={isDark ? ['rgba(139,92,246,0.22)', 'rgba(244,63,94,0.18)'] : ['rgba(139,92,246,0.12)', 'rgba(244,63,94,0.10)']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.footerCta, { borderColor: glassBorder }]}
-        >
-          <Text style={[styles.footerTitle, { color: colors.textPrimary }]}>
-            Ready to join your campus circle?
+        {/* Open-Canvas Editorial Finale (no heavy rectangle box!) */}
+        <ScrollReveal delay={80} distance={24} duration={560} style={styles.openFinale}>
+          <Text style={[styles.openFinaleEyebrow, { color: '#F43F5E' }]}>GLOBAL CAMPUS NETWORK</Text>
+          <Text style={[styles.openFinaleTitle, { color: colors.textPrimary, fontSize: isWide ? 48 : 34, lineHeight: isWide ? 54 : 40 }]}>
+            Built for your campus.{'\n'}
+            <Text style={{ color: isDark ? '#A855F7' : '#7C3AED' }}>Ready when you are.</Text>
           </Text>
-          <Text style={[styles.footerSub, { color: colors.textSecondary }]}>
-            Create your free account with your university email or sign back in anytime.
+          <Text style={[styles.openFinaleSub, { color: colors.textSecondary }]}>
+            Free for university students worldwide. Verify your email in seconds and step inside.
           </Text>
-          <View style={styles.ctaRow}>
+          <View style={[styles.ctaRow, { justifyContent: 'center' }]}>
             <Pressable
               onPress={openSignUp}
               style={({ hovered, pressed }) => [
                 styles.primaryCta,
                 { transform: [{ scale: pressed ? 0.97 : hovered ? 1.03 : 1 }] },
-                Platform.OS === 'web' && { cursor: 'pointer', transition: 'transform 160ms ease' },
+                Platform.OS === 'web' && { cursor: 'pointer', transition: 'transform 180ms ease' },
               ]}
             >
               <LinearGradient
-                colors={['#8B5CF6', '#F43F5E']}
+                colors={['#8B5CF6', '#EC4899', '#F43F5E']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.primaryCtaGrad}
               >
-                <Text style={styles.primaryCtaText}>Create Account</Text>
+                <Text style={styles.primaryCtaText}>Create Free Account</Text>
                 <Icon name="arrow-forward" size={18} color="#FFFFFF" />
               </LinearGradient>
             </Pressable>
@@ -1406,22 +1363,22 @@ export default function LandingScreen({ navigation, route }) {
                   backgroundColor: hovered ? (isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF') : glassBg,
                   opacity: pressed ? 0.85 : 1,
                 },
-                Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 160ms ease' },
+                Platform.OS === 'web' && { cursor: 'pointer', transition: 'all 180ms ease' },
               ]}
             >
               <Text style={[styles.secondaryCtaText, { color: colors.textPrimary }]}>Sign In</Text>
             </Pressable>
           </View>
-        </LinearGradient>
         </ScrollReveal>
 
-        {/* Architectural Multi-Column Footer */}
+        {/* Architectural Multi-Column Footer — sits flush at bottom edge */}
         <View
           style={[
             styles.archFooter,
             {
+              paddingBottom: Math.max(bottomInset, 28),
               borderTopColor: glassBorder,
-              backgroundColor: isDark ? 'rgba(13, 11, 20, 0.72)' : 'rgba(244, 241, 252, 0.72)',
+              backgroundColor: isDark ? 'rgba(13, 11, 20, 0.86)' : 'rgba(244, 241, 252, 0.86)',
             },
           ]}
         >
@@ -1576,6 +1533,84 @@ export default function LandingScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 56,
+  },
+  timelineWrap: {
+    position: 'relative',
+    marginTop: 28,
+    paddingHorizontal: 12,
+  },
+  timelineRail: {
+    position: 'absolute',
+    top: 28,
+    left: '16%',
+    right: '16%',
+    height: 3,
+    borderRadius: 2,
+    opacity: 0.7,
+  },
+  timelineRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 28,
+  },
+  timelineNode: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.35,
+    shadowRadius: 20,
+    elevation: 6,
+  },
+  timelineTimePill: {
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginBottom: 10,
+  },
+  timelineTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  timelineDesc: {
+    fontSize: 13.5,
+    lineHeight: 21,
+    textAlign: 'center',
+    maxWidth: 300,
+  },
+  openFinale: {
+    width: '100%',
+    maxWidth: 820,
+    alignSelf: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    marginTop: 84,
+    marginBottom: 24,
+    gap: 14,
+  },
+  openFinaleEyebrow: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 2,
+  },
+  openFinaleTitle: {
+    fontWeight: '900',
+    textAlign: 'center',
+    letterSpacing: -1.1,
+  },
+  openFinaleSub: {
+    fontSize: 15,
+    lineHeight: 23,
+    textAlign: 'center',
+    maxWidth: 500,
+    marginBottom: 8,
   },
   featureModalBackdrop: {
     flex: 1,

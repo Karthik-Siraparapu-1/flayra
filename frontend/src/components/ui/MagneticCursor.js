@@ -17,7 +17,6 @@ export default function MagneticCursor({ isDark = true }) {
     if (!canHover) return undefined;
 
     const ring = document.createElement('div');
-    const dot = document.createElement('div');
 
     Object.assign(ring.style, {
       position: 'fixed',
@@ -36,24 +35,7 @@ export default function MagneticCursor({ isDark = true }) {
       willChange: 'transform',
     });
 
-    Object.assign(dot.style, {
-      position: 'fixed',
-      top: '0',
-      left: '0',
-      width: '6px',
-      height: '6px',
-      borderRadius: '999px',
-      backgroundColor: '#F43F5E',
-      pointerEvents: 'none',
-      zIndex: '100000',
-      transform: 'translate3d(-100px, -100px, 0) translate(-50%, -50%)',
-      transition: 'opacity 180ms ease, transform 120ms ease',
-      opacity: '0',
-      willChange: 'transform',
-    });
-
     document.body.appendChild(ring);
-    document.body.appendChild(dot);
 
     let mouseX = -100;
     let mouseY = -100;
@@ -78,9 +60,7 @@ export default function MagneticCursor({ isDark = true }) {
       if (!visible) {
         visible = true;
         ring.style.opacity = '1';
-        dot.style.opacity = '1';
       }
-      dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
 
       const nextHover = isInteractive(e.target);
       if (nextHover !== hovered) {
@@ -113,7 +93,6 @@ export default function MagneticCursor({ isDark = true }) {
     const onLeave = () => {
       visible = false;
       ring.style.opacity = '0';
-      dot.style.opacity = '0';
     };
 
     const loop = () => {
@@ -136,7 +115,6 @@ export default function MagneticCursor({ isDark = true }) {
       document.removeEventListener('mouseleave', onLeave);
       if (rafId) window.cancelAnimationFrame(rafId);
       ring.remove();
-      dot.remove();
     };
   }, [isDark]);
 

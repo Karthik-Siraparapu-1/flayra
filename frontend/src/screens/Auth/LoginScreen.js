@@ -1104,6 +1104,6 @@ const styles = StyleSheet.create({
   },
   smallToggle: { padding: 6 },
   smallToggleText: { fontSize: 13, fontWeight: '700' },
-  footer: { marginTop: 24, alignItems: 'center' },
+  footer: { marginTop: 46, alignItems: 'center' },
   footerText: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6 },
 });
