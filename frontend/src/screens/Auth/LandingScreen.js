@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Pressable,
   TouchableOpacity,
+  Modal,
   Platform,
   Linking,
   useWindowDimensions,
@@ -32,6 +33,11 @@ const FEATURES = [
     tag: 'Discovery',
     desc: 'Smart student matching powered by aura chemistry, branch, class & shared interests.',
     grad: ['#8B5CF6', '#EC4899'],
+    highlights: [
+      'Sub-millisecond Aura Chemistry & intent scoring',
+      'Smart filtering by campus, branch, year & shared interests',
+      'Instant Mutual Spark notifications & zero spam',
+    ],
   },
   {
     icon: 'megaphone',
@@ -39,6 +45,11 @@ const FEATURES = [
     tag: 'Anonymous',
     desc: 'Post inside your own college, hype trending hashtags, and stay protected with real-time safety filters.',
     grad: ['#EC4899', '#F43F5E'],
+    highlights: [
+      'Only students of each campus can post on their own wall',
+      'Other campuses can view, hype & react without cluttering',
+      'Trie + regex abuse shield keeps campus culture positive',
+    ],
   },
   {
     icon: 'images',
@@ -46,6 +57,11 @@ const FEATURES = [
     tag: 'Media',
     desc: 'Clean, ad-free campus photo & video gallery right inside your profile with granular privacy controls.',
     grad: ['#34D399', '#059669'],
+    highlights: [
+      'Upload crisp photos & short campus clips right on your profile',
+      'Choose Public or Followers & Friends visibility per post',
+      'Delete, react, comment & mention classmates effortlessly',
+    ],
   },
   {
     icon: 'compass',
@@ -53,6 +69,11 @@ const FEATURES = [
     tag: 'Live Map',
     desc: 'OpenStreetMap radar & privacy-first hangout pings that notify only nearby classmates.',
     grad: ['#38BDF8', '#0284C7'],
+    highlights: [
+      'Real interactive campus map powered by OpenStreetMap',
+      'Drop live hangout pings without broadcasting exact GPS',
+      'One-tap Ghost Mode keeps your radar presence private anytime',
+    ],
   },
   {
     icon: 'chatbubbles',
@@ -60,6 +81,11 @@ const FEATURES = [
     tag: 'Encrypted',
     desc: 'Real-time Socket.IO messaging with @mentions, typing indicators & persisted read receipts.',
     grad: ['#A78BFA', '#6D28D9'],
+    highlights: [
+      'Real-time encrypted messaging with push alerts on mobile',
+      'Smart @handle autocomplete right inside your chat composer',
+      'Typing indicators, read receipts & instant message delivery',
+    ],
   },
   {
     icon: 'library',
@@ -67,6 +93,11 @@ const FEATURES = [
     tag: 'Directory',
     desc: 'Instantly find your classmates, gang & college groups organized by enrollment ID.',
     grad: ['#F472B6', '#BE185D'],
+    highlights: [
+      'Organized automatically by college, branch, class & gang',
+      'Connect with classmates using enrollment ID tags',
+      'Search across campuses with instant faceted filters',
+    ],
   },
 ];
 
@@ -265,6 +296,7 @@ export default function LandingScreen({ navigation, route }) {
 
   const [inviteInfo, setInviteInfo] = useState(null);
   const [selectedRelation, setSelectedRelation] = useState('');
+  const [expandedFeature, setExpandedFeature] = useState(null);
   const [inviteLine] = useState(
     () => INVITE_TAGLINES[Math.floor(Math.random() * INVITE_TAGLINES.length)]
   );
@@ -1239,7 +1271,10 @@ export default function LandingScreen({ navigation, route }) {
                 style={{ width: isWide ? '31.5%' : width >= 600 ? '48%' : '100%' }}
               >
                 <Pressable
-                  onPress={openSignUp}
+                  onPress={() => {
+                    SoundService.playTap();
+                    setExpandedFeature(f);
+                  }}
                   style={({ hovered }) => [
                     styles.featureCard,
                     {
@@ -1435,6 +1470,95 @@ export default function LandingScreen({ navigation, route }) {
           </View>
         </View>
       </ScrollView>
+
+      {/* Ramp-style Expandable Feature Detail Overlay (tap anywhere outside to return cleanly to grid) */}
+      <Modal
+        visible={!!expandedFeature}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setExpandedFeature(null)}
+      >
+        <View style={styles.featureModalBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              SoundService.playTap();
+              setExpandedFeature(null);
+            }}
+            accessibilityLabel="Close feature details"
+          />
+          {expandedFeature && (
+            <MotiView
+              from={{ opacity: 0, scale: 0.92, translateY: 16 }}
+              animate={{ opacity: 1, scale: 1, translateY: 0 }}
+              transition={{ type: 'timing', duration: 240 }}
+              style={[
+                styles.featureModalCard,
+                {
+                  backgroundColor: isDark ? 'rgba(20, 16, 32, 0.94)' : 'rgba(255, 255, 255, 0.96)',
+                  borderColor: `${expandedFeature.grad[0]}66`,
+                },
+                Platform.OS === 'web' && {
+                  backdropFilter: 'blur(26px) saturate(160%)',
+                  boxShadow: `0 28px 70px ${expandedFeature.grad[0]}38`,
+                },
+              ]}
+            >
+              <View style={styles.featureCardTop}>
+                <LinearGradient colors={expandedFeature.grad} style={[styles.featureIcon, { width: 52, height: 52, borderRadius: 16 }]}>
+                  <Icon name={expandedFeature.icon} size={26} color="#FFFFFF" />
+                </LinearGradient>
+                <TouchableOpacity
+                  onPress={() => setExpandedFeature(null)}
+                  accessibilityLabel="Close"
+                  style={[styles.featureCloseBtn, { borderColor: glassBorder, backgroundColor: innerCardBg }]}
+                >
+                  <Icon name="close" size={18} color={colors.textPrimary} />
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ gap: 4 }}>
+                <Text style={{ color: expandedFeature.grad[0], fontSize: 11, fontWeight: '800', letterSpacing: 1.5, textTransform: 'uppercase' }}>
+                  {expandedFeature.tag}
+                </Text>
+                <Text style={{ color: colors.textPrimary, fontSize: 28, fontWeight: '900', letterSpacing: -0.6 }}>
+                  {expandedFeature.title}
+                </Text>
+              </View>
+
+              <Text style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 22 }}>
+                {expandedFeature.desc}
+              </Text>
+
+              <View style={{ gap: 10, marginVertical: 4 }}>
+                {(expandedFeature.highlights || []).map((item) => (
+                  <View key={item} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                    <Icon name="checkmark-circle" size={18} color={expandedFeature.grad[0]} style={{ marginTop: 1 }} />
+                    <Text style={{ flex: 1, color: colors.textPrimary, fontSize: 13.5, fontWeight: '600', lineHeight: 20 }}>
+                      {item}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  onPress={() => {
+                    SoundService.playTap();
+                    setExpandedFeature(null);
+                    openSignUp();
+                  }}
+                  style={[styles.mobileSolidCtaFlex, { backgroundColor: expandedFeature.grad[0], borderColor: expandedFeature.grad[0] }]}
+                >
+                  <Text style={styles.mobileContinueText}>Try {expandedFeature.title}</Text>
+                  <Icon name="arrow-forward" size={17} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+            </MotiView>
+          )}
+        </View>
+      </Modal>
     </FluidBackground>
   );
 }
@@ -1442,6 +1566,29 @@ export default function LandingScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 56,
+  },
+  featureModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(8, 6, 16, 0.68)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  featureModalCard: {
+    width: '100%',
+    maxWidth: 460,
+    borderRadius: 28,
+    borderWidth: 1,
+    padding: 26,
+    gap: 14,
+  },
+  featureCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   floatingPillNav: {
     width: '100%',

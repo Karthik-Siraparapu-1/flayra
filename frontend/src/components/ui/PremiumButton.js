@@ -125,12 +125,14 @@ export default function PremiumButton({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
+    borderRadius: 999,
+    backgroundColor: 'transparent',
   },
   pressable: {
     width: '100%',
     paddingVertical: 15,
     paddingHorizontal: 28,
-    borderRadius: 14,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

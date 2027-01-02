@@ -399,13 +399,54 @@ export default function LoginScreen({ route, navigation }) {
                 </MotiView>
               )}
 
-              {/* Main Auth Form Card */}
-              <AnimatedGlassCard
-                style={[styles.card, isCompactMobile && styles.cardCompact]}
-                delay={100}
-                intensity={60}
-                variant="royal"
-              >
+              {/* Main Liquid Glass Auth Card (frosted depth inspired by reference) */}
+              <View style={styles.glassStackWrap}>
+                {isSplit && (
+                  <>
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        styles.glassStackCard,
+                        {
+                          transform: [{ rotate: '-6deg' }, { translateX: -22 }, { translateY: 16 }],
+                          backgroundColor: isDark ? 'rgba(139,92,246,0.16)' : 'rgba(139,92,246,0.10)',
+                          borderColor: isDark ? 'rgba(139,92,246,0.34)' : 'rgba(139,92,246,0.22)',
+                        },
+                      ]}
+                    />
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        styles.glassStackCard,
+                        {
+                          transform: [{ rotate: '5deg' }, { translateX: 20 }, { translateY: 20 }],
+                          backgroundColor: isDark ? 'rgba(244,63,94,0.14)' : 'rgba(244,63,94,0.09)',
+                          borderColor: isDark ? 'rgba(244,63,94,0.32)' : 'rgba(244,63,94,0.22)',
+                        },
+                      ]}
+                    />
+                  </>
+                )}
+                <AnimatedGlassCard
+                  style={[
+                    styles.card,
+                    isCompactMobile && styles.cardCompact,
+                    styles.liquidGlassCard,
+                    {
+                      backgroundColor: isDark ? 'rgba(22, 18, 36, 0.72)' : 'rgba(255, 255, 255, 0.78)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(139, 92, 246, 0.20)',
+                    },
+                    Platform.OS === 'web' && {
+                      backdropFilter: 'blur(28px) saturate(165%)',
+                      boxShadow: isDark
+                        ? '0 28px 80px rgba(0,0,0,0.58), inset 0 1px 0 rgba(255,255,255,0.22)'
+                        : '0 24px 64px rgba(91,33,182,0.14), inset 0 1px 0 rgba(255,255,255,0.9)',
+                    },
+                  ]}
+                  delay={100}
+                  intensity={75}
+                  variant="royal"
+                >
                 <MotiText
                   key={otpSent ? 'verification' : isLogin ? `login-${authMethod}` : 'join'}
                   from={{ opacity: 0, translateY: -6 }}
@@ -754,6 +795,7 @@ export default function LoginScreen({ route, navigation }) {
                 </View>
               )}
             </AnimatedGlassCard>
+              </View>
 
             {/* Footer */}
             <MotiView
@@ -930,6 +972,24 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 3,
+  },
+  glassStackWrap: {
+    width: '100%',
+    position: 'relative',
+    alignItems: 'center',
+  },
+  glassStackCard: {
+    position: 'absolute',
+    top: 10,
+    bottom: -6,
+    left: 8,
+    right: 8,
+    borderRadius: 32,
+    borderWidth: 1,
+  },
+  liquidGlassCard: {
+    borderRadius: 32,
+    borderWidth: 1,
   },
   card: {
     width: '100%',
