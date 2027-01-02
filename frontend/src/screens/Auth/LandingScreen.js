@@ -20,6 +20,7 @@ import LanguageToggle from '../../components/ui/LanguageToggle';
 import FluidBackground from '../../components/ui/FluidBackground';
 import PageTransition from '../../components/ui/PageTransition';
 import ScrollReveal from '../../components/ui/ScrollReveal';
+import TypingText from '../../components/ui/TypingText';
 import { useT } from '../../store/i18nStore';
 import SoundService from '../../services/SoundService';
 import api from '../../config/api';
@@ -159,9 +160,9 @@ const MOBILE_ONBOARDING_STEPS = [
     badge: 'FLAYRA CAMPUS',
     icon: 'flame',
     grad: ['#8B5CF6', '#EC4899', '#F43F5E'],
-    title: 'Your entire campus,\nin one sleek app.',
-    subtitle: 'Verified exclusively for .edu, .ac.in & .edu.in university students.',
-    pills: ['100% Student Verified', 'Fast & Private'],
+    title: 'Your entire campus,\nreimagined for real life.',
+    subtitle: 'Built for university & college students worldwide.',
+    pills: ['Global Campuses', 'Fast & Private'],
   },
   {
     key: 'pulse-echo',
@@ -353,9 +354,20 @@ export default function LandingScreen({ navigation, route }) {
           {/* Clean Top Bar */}
           <View style={styles.mobileHeader}>
             <View style={styles.brandRow}>
-              <LinearGradient colors={['#8B5CF6', '#F43F5E']} style={styles.mobileLogoMark}>
-                <Icon name="flame" size={18} color="#FFFFFF" />
-              </LinearGradient>
+              {mobileStep > 0 ? (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep - 1); }}
+                  accessibilityLabel="Previous step"
+                  style={[styles.mobileTopBackBtn, { borderColor: glassBorder, backgroundColor: glassBg }]}
+                >
+                  <Icon name="arrow-back" size={18} color={colors.textPrimary} />
+                </TouchableOpacity>
+              ) : (
+                <LinearGradient colors={['#8B5CF6', '#F43F5E']} style={styles.mobileLogoMark}>
+                  <Icon name="flame" size={18} color="#FFFFFF" />
+                </LinearGradient>
+              )}
               <Text style={[styles.mobileBrandText, { color: colors.textPrimary }]}>FLAYRA</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -449,29 +461,42 @@ export default function LandingScreen({ navigation, route }) {
                     style={[
                       styles.mobileOrbHalo,
                       {
-                        width: orbOuterSize,
-                        height: orbOuterSize,
-                        borderRadius: orbOuterSize / 2,
-                        borderColor: `${s.grad[0]}44`,
-                        marginBottom: isShortPhone ? 2 : 6,
+                        width: orbOuterSize + 10,
+                        height: orbOuterSize + 10,
+                        borderRadius: (orbOuterSize + 10) / 2,
+                        borderColor: `${s.grad[0]}38`,
+                        backgroundColor: isDark ? `${s.grad[0]}12` : `${s.grad[0]}0D`,
+                        marginBottom: isShortPhone ? 8 : 14,
                       },
                     ]}
                   >
-                    <LinearGradient
-                      colors={s.grad}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={[
-                        styles.mobileOrb,
-                        {
-                          width: orbInnerSize,
-                          height: orbInnerSize,
-                          borderRadius: isShortPhone ? 26 : 32,
-                        },
-                      ]}
+                    <View
+                      style={{
+                        width: orbInnerSize + 12,
+                        height: orbInnerSize + 12,
+                        borderRadius: (orbInnerSize + 12) / 2,
+                        borderWidth: 1,
+                        borderColor: `${s.grad[0]}55`,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
                     >
-                      <Icon name={s.icon} size={orbIconSize} color="#FFFFFF" />
-                    </LinearGradient>
+                      <LinearGradient
+                        colors={s.grad}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={[
+                          styles.mobileOrb,
+                          {
+                            width: orbInnerSize,
+                            height: orbInnerSize,
+                            borderRadius: orbInnerSize / 2,
+                          },
+                        ]}
+                      >
+                        <Icon name={s.icon} size={orbIconSize} color="#FFFFFF" />
+                      </LinearGradient>
+                    </View>
                   </View>
 
                   <View
@@ -488,18 +513,39 @@ export default function LandingScreen({ navigation, route }) {
                     </Text>
                   </View>
 
-                  <Text
-                    style={[
-                      styles.mobileTitle,
-                      {
-                        color: colors.textPrimary,
-                        fontSize: isShortPhone ? 26 : 30,
-                        lineHeight: isShortPhone ? 32 : 36,
-                      },
-                    ]}
-                  >
-                    {s.title}
-                  </Text>
+                  {s.key === 'welcome' ? (
+                    <TypingText
+                      segments={[
+                        { text: 'Your entire campus,\n', color: colors.textPrimary },
+                        { text: 'reimagined ', color: isDark ? '#A855F7' : '#7C3AED' },
+                        { text: 'for real life.', color: '#F43F5E' },
+                      ]}
+                      speed={30}
+                      cursorColor="#F43F5E"
+                      style={[
+                        styles.mobileTitle,
+                        {
+                          color: colors.textPrimary,
+                          fontSize: isShortPhone ? 26 : 30,
+                          lineHeight: isShortPhone ? 32 : 36,
+                          minHeight: isShortPhone ? 68 : 76,
+                        },
+                      ]}
+                    />
+                  ) : (
+                    <Text
+                      style={[
+                        styles.mobileTitle,
+                        {
+                          color: colors.textPrimary,
+                          fontSize: isShortPhone ? 26 : 30,
+                          lineHeight: isShortPhone ? 32 : 36,
+                        },
+                      ]}
+                    >
+                      {s.title}
+                    </Text>
+                  )}
                   <Text
                     style={[
                       styles.mobileSubtitle,
@@ -555,22 +601,6 @@ export default function LandingScreen({ navigation, route }) {
 
             {!isLast ? (
               <View key="onboarding-nav-row" style={styles.mobileBtnRow}>
-                {mobileStep > 0 && (
-                  <TouchableOpacity
-                    activeOpacity={0.82}
-                    onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep - 1); }}
-                    accessibilityLabel="Previous step"
-                    style={[
-                      styles.mobileBackBtn,
-                      {
-                        borderColor: glassBorder,
-                        backgroundColor: glassBg,
-                      },
-                    ]}
-                  >
-                    <Icon name="arrow-back" size={20} color={colors.textPrimary} />
-                  </TouchableOpacity>
-                )}
                 <TouchableOpacity
                   activeOpacity={0.88}
                   onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep + 1); }}
@@ -582,30 +612,14 @@ export default function LandingScreen({ navigation, route }) {
               </View>
             ) : (
               <View key="onboarding-final-ctas" style={{ width: '100%', gap: 10 }}>
-                <View style={styles.mobileBtnRow}>
-                  <TouchableOpacity
-                    activeOpacity={0.82}
-                    onPress={() => { SoundService.playTap(); goToMobileStep(mobileStep - 1); }}
-                    accessibilityLabel="Previous step"
-                    style={[
-                      styles.mobileBackBtn,
-                      {
-                        borderColor: glassBorder,
-                        backgroundColor: glassBg,
-                      },
-                    ]}
-                  >
-                    <Icon name="arrow-back" size={20} color={colors.textPrimary} />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.88}
-                    onPress={() => { SoundService.playTap(); openSignUp(); }}
-                    style={styles.mobileSolidCtaFlex}
-                  >
-                    <Text style={styles.mobileContinueText}>{t('createAccount') || 'Create Account'}</Text>
-                    <Icon name="arrow-forward" size={18} color="#FFFFFF" />
-                  </TouchableOpacity>
-                </View>
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  onPress={() => { SoundService.playTap(); openSignUp(); }}
+                  style={styles.mobileSolidCtaFull}
+                >
+                  <Text style={styles.mobileContinueText}>{t('createAccount') || 'Create Account'}</Text>
+                  <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+                </TouchableOpacity>
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={() => { SoundService.playTap(); openSignIn(); }}
@@ -836,20 +850,24 @@ export default function LandingScreen({ navigation, route }) {
             ]}
           >
             <View style={[styles.heroLeft, isWide && { flex: 1.08 }]}>
-              <Text
+              <TypingText
+                segments={[
+                  { text: `${t('heroLine1')}\n`, color: colors.textPrimary },
+                  { text: `${t('heroAccent1')} `, color: isDark ? '#A855F7' : '#7C3AED' },
+                  { text: t('heroAccent2'), color: '#F43F5E' },
+                ]}
+                speed={28}
+                cursorColor="#F43F5E"
                 style={[
                   styles.heroTitle,
                   {
                     color: colors.textPrimary,
                     fontSize: isWide ? 56 : 38,
                     lineHeight: isWide ? 62 : 44,
+                    minHeight: isWide ? 186 : 132,
                   },
                 ]}
-              >
-                {t('heroLine1')}{'\n'}
-                <Text style={{ color: isDark ? '#A855F7' : '#7C3AED' }}>{t('heroAccent1')} </Text>
-                <Text style={{ color: '#F43F5E' }}>{t('heroAccent2')}</Text>
-              </Text>
+              />
 
               <Text style={[styles.heroSub, { color: colors.textSecondary }]}>
                 {t('heroSub')}
@@ -1808,6 +1826,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  mobileTopBackBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   mobileBrandText: {
     marginLeft: 9,
     fontSize: 16,
@@ -1918,6 +1944,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+  },
+  mobileSolidCtaFull: {
+    width: '100%',
+    minHeight: 52,
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: '#8B5CF6',
+    borderWidth: 1,
+    borderColor: '#A78BFA',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 24,
+    shadowColor: '#F43F5E',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    elevation: 6,
   },
   mobileSolidCtaFlex: {
     flex: 1,

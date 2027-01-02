@@ -9,19 +9,19 @@ import { Easing } from 'react-native-reanimated';
 export default function PageTransition({
   children,
   delay = 0,
-  distance = 12,
-  duration = 220,
+  distance = 16,
+  duration = 360,
   style,
 }) {
   return (
     <MotiView
-      from={{ opacity: 0, translateY: distance }}
-      animate={{ opacity: 1, translateY: 0 }}
+      from={{ opacity: 0, translateY: distance, scale: 0.985 }}
+      animate={{ opacity: 1, translateY: 0, scale: 1 }}
       transition={{
         type: 'timing',
         duration,
         delay,
-        easing: Easing.out(Easing.cubic),
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
       }}
       style={style}
     >

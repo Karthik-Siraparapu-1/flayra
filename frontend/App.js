@@ -176,52 +176,53 @@ export default function App() {
           }
           * { -webkit-tap-highlight-color: transparent; }
           .flayra-nav-item {
-            transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-                        transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+            transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
                         color 180ms ease;
           }
           .flayra-nav-item:hover {
             background-color: rgba(139, 92, 246, 0.16) !important;
-            transform: translateX(3px);
+            transform: translateX(4px);
           }
           .flayra-ring-item {
-            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                        filter 220ms ease;
+            transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 280ms cubic-bezier(0.22, 1, 0.36, 1);
           }
           .flayra-ring-item:hover {
-            transform: translateY(-5px) scale(1.07);
-            filter: drop-shadow(0 8px 18px rgba(139, 92, 246, 0.35));
+            transform: translateY(-6px) scale(1.08);
+            filter: drop-shadow(0 12px 24px rgba(139, 92, 246, 0.38));
           }
           .flayra-card-hover {
-            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                        border-color 220ms ease,
-                        box-shadow 220ms ease;
+            transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 260ms ease,
+                        box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
           }
           .flayra-card-hover:hover {
-            transform: translateY(-4px);
-            border-color: rgba(139, 92, 246, 0.55) !important;
-            box-shadow: 0 16px 36px rgba(139, 92, 246, 0.22) !important;
+            transform: translateY(-6px) scale(1.012);
+            border-color: rgba(139, 92, 246, 0.58) !important;
+            box-shadow: 0 22px 48px rgba(139, 92, 246, 0.24), 0 0 0 1px rgba(244, 63, 94, 0.18) !important;
           }
           .flayra-btn-hover {
-            transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-                        filter 180ms ease,
-                        box-shadow 180ms ease;
+            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 220ms ease,
+                        box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
           }
           .flayra-btn-hover:hover {
-            transform: translateY(-2px) scale(1.03);
+            transform: translateY(-2px) scale(1.035);
             filter: brightness(1.08);
-            box-shadow: 0 10px 26px rgba(244, 63, 94, 0.28);
+            box-shadow: 0 14px 32px rgba(244, 63, 94, 0.32);
           }
           .flayra-rail-transition {
-            transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1),
-                        box-shadow 240ms ease;
+            transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 280ms ease;
           }
           .flayra-fade-in {
-            animation: flayraFadeSlide 220ms cubic-bezier(0.22, 1, 0.36, 1);
+            animation: flayraFadeSlide 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
           }
           @keyframes flayraFadeSlide {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; transform: translateY(16px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
           }
         `;
         document.head.appendChild(s);
